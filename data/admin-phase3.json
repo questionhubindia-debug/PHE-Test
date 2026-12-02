@@ -1,0 +1,153 @@
+{
+  "subjects": [
+    {
+      "subject_id": "sub-anatomy-physiology",
+      "name": "Anatomy & Physiology",
+      "slug": "anatomy-physiology",
+      "description": "Human skeletal, muscular, cardiovascular, and respiratory systems in exercise.",
+      "display_order": 1,
+      "status": "active",
+      "created_by": null,
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "subject_id": "sub-sports-science",
+      "name": "Biomechanics & Kinesiology",
+      "slug": "biomechanics-kinesiology",
+      "description": "Planes, axes, levers, kinematics, and movement efficiency in sports.",
+      "display_order": 2,
+      "status": "active",
+      "created_by": null,
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "subject_id": "sub-training-coaching",
+      "name": "Sports Training & Psychology",
+      "slug": "sports-training-psychology",
+      "description": "Periodization, overload, motivation, arousal, and coaching pedagogy.",
+      "display_order": 3,
+      "status": "active",
+      "created_by": null,
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "subject_id": "sub-test-measurement",
+      "name": "Test, Measurement & Evaluation",
+      "slug": "test-measurement-evaluation",
+      "description": "Physical fitness batteries, anthropometry, reliability, and validity.",
+      "display_order": 4,
+      "status": "active",
+      "created_by": null,
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    }
+  ],
+  "topics": [
+    {
+      "topic_id": "top-anatomy",
+      "subject_id": "sub-anatomy-physiology",
+      "parent_topic_id": null,
+      "name": "Anatomy",
+      "slug": "anatomy",
+      "display_order": 1,
+      "status": "active",
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "topic_id": "top-exercise-phys",
+      "subject_id": "sub-anatomy-physiology",
+      "parent_topic_id": null,
+      "name": "Exercise Physiology",
+      "slug": "exercise-physiology",
+      "display_order": 2,
+      "status": "active",
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "topic_id": "top-biomechanics",
+      "subject_id": "sub-sports-science",
+      "parent_topic_id": null,
+      "name": "Biomechanics",
+      "slug": "biomechanics",
+      "display_order": 1,
+      "status": "active",
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "topic_id": "top-sports-training",
+      "subject_id": "sub-training-coaching",
+      "parent_topic_id": null,
+      "name": "Sports Training",
+      "slug": "sports-training",
+      "display_order": 1,
+      "status": "active",
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "topic_id": "top-sports-psych",
+      "subject_id": "sub-training-coaching",
+      "parent_topic_id": null,
+      "name": "Sports Psychology",
+      "slug": "sports-psychology",
+      "display_order": 2,
+      "status": "active",
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "topic_id": "top-sports-coaching",
+      "subject_id": "sub-training-coaching",
+      "parent_topic_id": null,
+      "name": "Sports Coaching",
+      "slug": "sports-coaching",
+      "display_order": 3,
+      "status": "active",
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    },
+    {
+      "topic_id": "top-test-measure",
+      "subject_id": "sub-test-measurement",
+      "parent_topic_id": null,
+      "name": "Test & Measurement",
+      "slug": "test-measurement",
+      "display_order": 1,
+      "status": "active",
+      "created_at": "2026-12-02T11:36:36.070Z",
+      "updated_at": "2026-12-02T11:36:36.070Z"
+    }
+  ],
+  "question_meta": {},
+  "import_jobs": [],
+  "ai_jobs": [],
+  "test_meta": {},
+  "student_meta": {},
+  "admin_tiers": {},
+  "explanation_cache": {},
+  "ai_usage_logs": [],
+  "audit_logs": [],
+  "settings": {
+    "platform_name": "PE CBT",
+    "default_language": "English",
+    "default_marks": 1,
+    "default_negative_marks": 0.25,
+    "default_instructions": "Each question carries 1 mark.\n0.25 marks will be deducted for each incorrect answer.\nUse Mark for Review to revisit items before submission.\nThe test submits automatically when the timer reaches zero.",
+    "default_review_policy": "after_submit",
+    "ai_explanation_enabled": true,
+    "ai_pdf_import_enabled": true,
+    "ai_mcq_generator_enabled": true,
+    "ai_mcq_provider": "nvidia",
+    "nvidia_nim_model": "meta/llama-3.3-70b-instruct",
+    "gemini_model": "gemini-4-hydrogen",
+    "ai_rate_limit_per_hour": 40,
+    "updated_at": "2026-12-02T11:36:36.070Z",
+    "updated_by": null
+  }
+}

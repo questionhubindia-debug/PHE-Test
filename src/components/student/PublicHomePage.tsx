@@ -1,0 +1,541 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Activity,
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Compass,
+  FileText,
+  Layers,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Timer,
+} from 'lucide-react';
+import { studentApi } from '../../lib/studentApi.ts';
+import type { Profile } from '../../types/database.ts';
+import type { PublicHomePayload } from '../../types/student.ts';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  StatusBadge,
+  SubjectCard,
+  TestCard,
+} from './StudentUiKit.tsx';
+
+const FAQS = [
+  {
+    q: 'Which Physical Education exams does Kinesis PE CBT support?',
+    a: 'The platform is structured for UGC NET Physical Education, TGT/PGT PE, KVS/NVS/DSSSB Physical Education, State PET/SET, and B.P.Ed / M.P.Ed entrance examinations.',
+  },
+  {
+    q: 'How does the Computer-Based Test (CBT) interface work?',
+    a: 'Every published mock test runs in a timed CBT interface with section-wise switching, question status palette (answered, unanswered, marked for review), autosaved responses, and server-verified grading upon submission.',
+  },
+  {
+    q: 'When are answer keys and AI concept explanations unlocked?',
+    a: 'To protect exam integrity, answer keys are never transmitted during an active test. Once you submit your attempt (and when review is enabled by the test policy), full solutions and detailed concept explanations unlock inside My Results.',
+  },
+  {
+    q: 'Can I track my scores and resume an exam if I get disconnected?',
+    a: 'Yes. Your responses are saved continuously to your authenticated account, and your dashboard tracks attempted tests, accuracy trends, and recent performance.',
+  },
+];
+
+export function PublicHomePage({
+  user,
+  onNavigate,
+}: {
+  user: Profile | null;
+  onNavigate: (path: string) => void;
+}) {
+  const [data, setData] = useState<PublicHomePayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const loadHome = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const payload = await studentApi.getPublicHome();
+      setData(payload);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load platform catalog.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadHome();
+  }, [loadHome]);
+
+  const quickTiles = [
+    {
+      title: 'Test Series',
+      desc: 'Timed full-length & sectional PE mock tests',
+      icon: FileText,
+      accent: 'from-[#6d28d9] to-[#7c3aed]',
+      path: '/student/tests',
+      requiresAuth: false,
+    },
+    {
+      title: 'Practice Questions',
+      desc: 'Topic-by-topic concept drills across PE syllabus',
+      icon: BookOpen,
+      accent: 'from-[#db2777] to-[#ec4899]',
+      path: '/student/practice',
+      requiresAuth: false,
+    },
+    {
+      title: 'Subject Preparation',
+      desc: 'Anatomy, Physiology, Biomechanics & Training',
+      icon: Layers,
+      accent: 'from-[#5b21b6] to-[#9333ea]',
+      path: '/student/practice',
+      requiresAuth: false,
+    },
+    {
+      title: 'Results & Progress',
+      desc: user ? 'View your completed reports & analytics' : 'Sign in to track scores & review solutions',
+      icon: BarChart3,
+      accent: 'from-[#be185d] to-[#6d28d9]',
+      path: user ? '/student/results' : '/login?next=%2Fstudent%2Fresults',
+      requiresAuth: !user,
+    },
+  ];
+
+  return (
+    <div className="bg-[#f8f7fc] text-[#181326]">
+      {/* 2. Hero Banner */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#2e1065] via-[#5b21b6] to-[#9d174d] text-white">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 18% 25%, #f472b6 0%, transparent 45%), radial-gradient(circle at 82% 70%, #a78bfa 0%, transparent 45%)',
+          }}
+        />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-12 lg:px-8 lg:py-20">
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-[#f3e8ff]">
+              <Activity className="h-3.5 w-3.5 text-[#f9a8d4]" />
+              Physical Education &amp; Sports Science CBT Platform
+            </div>
+
+            <h1 className="mt-5 text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl">
+              Prepare Smarter for Physical Education Exams
+            </h1>
+
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#ede9fe] sm:text-lg">
+              Practice subject-wise questions, attempt mock tests, and track your preparation with a structured PE exam platform.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('/student/tests')}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#5b21b6] shadow-lg transition hover:bg-[#f3e8ff]"
+              >
+                Explore Test Series
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate(user ? '/student' : '/register')}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
+              >
+                {user ? 'Open My Dashboard' : 'Create Free Account'}
+              </button>
+            </div>
+
+            {data && (
+              <div className="mt-9 grid max-w-lg grid-cols-3 gap-4 border-t border-white/15 pt-6">
+                <div>
+                  <div className="text-2xl font-extrabold tabular-nums text-white">
+                    {data.stats.published_tests}
+                  </div>
+                  <div className="text-xs text-[#ddd6fe]">Published Tests</div>
+                </div>
+                <div>
+                  <div className="text-2xl font-extrabold tabular-nums text-white">
+                    {data.stats.active_subjects}
+                  </div>
+                  <div className="text-xs text-[#ddd6fe]">Core PE Subjects</div>
+                </div>
+                <div>
+                  <div className="text-2xl font-extrabold tabular-nums text-white">
+                    {data.stats.approved_questions}
+                  </div>
+                  <div className="text-xs text-[#ddd6fe]">Approved Questions</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Branded Educational PE Visual Panel */}
+          <div className="lg:col-span-5">
+            <div className="rounded-[22px] border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-md">
+              <div className="rounded-2xl bg-white p-5 text-[#181326] shadow-sm">
+                <div className="flex items-center justify-between gap-2 border-b border-[#e8e3ef] pb-3.5">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3e8ff] text-[#6d28d9]">
+                      <Target className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <div className="text-xs font-bold text-[#181326]">Live CBT Exam Environment</div>
+                      <div className="text-[11px] text-[#6b6479]">Anatomy, Kinesiology &amp; Training</div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#fdf2f8] px-2.5 py-1 text-[11px] font-bold text-[#be185d]">
+                    <Timer className="h-3.5 w-3.5" />
+                    Timed Mode
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-2.5">
+                  <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#6d28d9]">
+                      Structured PE Coverage
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-xs font-semibold text-[#181326]">
+                      <div className="flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
+                        Exercise Physiology
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
+                        Biomechanics
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
+                        Sports Training
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
+                        Test &amp; Measurement
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
+                      <div className="text-[11px] text-[#6b6479]">Palette</div>
+                      <div className="mt-1 flex justify-center gap-1">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#16a34a]" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#7c3aed]" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#dc2626]" />
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
+                      <div className="text-[11px] text-[#6b6479]">Scoring</div>
+                      <div className="mt-0.5 text-xs font-extrabold text-[#6d28d9]">Server-Side</div>
+                    </div>
+                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
+                      <div className="text-[11px] text-[#6b6479]">Solutions</div>
+                      <div className="mt-0.5 text-xs font-extrabold text-[#db2777]">Post-Submit</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Quick-Access Category Tiles */}
+      <section className="mx-auto -mt-7 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {quickTiles.map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <button
+                key={tile.title}
+                type="button"
+                onClick={() => onNavigate(tile.path)}
+                className="group flex items-start gap-3.5 rounded-[18px] border border-[#e8e3ef] bg-white p-5 text-left shadow-[0_10px_30px_rgba(36,20,65,0.08)] transition hover:-translate-y-0.5 hover:border-[#cdb8f6]"
+              >
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tile.accent} text-white shadow-sm`}
+                >
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-[#181326] group-hover:text-[#6d28d9]">
+                    {tile.title}
+                    {tile.requiresAuth && <Lock className="h-3.5 w-3.5 text-[#8d859c]" />}
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#6b6479]">{tile.desc}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4. Featured Test Series */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <StatusBadge tone="purple">Live Exam Catalog</StatusBadge>
+            <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+              Featured Test Series
+            </h2>
+            <p className="mt-1.5 text-sm text-[#6b6479]">
+              Published Physical Education mock exams ready for immediate CBT practice.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('/student/tests')}
+            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto"
+          >
+            View All Tests
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        {loading ? (
+          <LoadingSkeleton cards={3} />
+        ) : error ? (
+          <ErrorState message={error} onRetry={() => void loadHome()} />
+        ) : !data || data.featured_tests.length === 0 ? (
+          <EmptyState
+            title="No published tests available yet"
+            description="Published mock tests will appear here automatically as soon as they are released."
+          />
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {data.featured_tests.map((test) => (
+              <TestCard
+                key={test.exam_id}
+                test={test}
+                onViewTest={(id) => onNavigate(`/student/tests/${id}`)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 5. Subject-Wise Preparation */}
+      <section className="border-y border-[#e8e3ef] bg-white py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <StatusBadge tone="magenta">Structured Syllabus</StatusBadge>
+              <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+                Subject-Wise Preparation
+              </h2>
+              <p className="mt-1.5 text-sm text-[#6b6479]">
+                Strengthen your fundamentals across every core Physical Education domain.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('/student/practice')}
+              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto"
+            >
+              Explore All Subjects
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          {loading ? (
+            <LoadingSkeleton cards={4} />
+          ) : error ? (
+            <ErrorState message={error} onRetry={() => void loadHome()} />
+          ) : !data || data.subjects.length === 0 ? (
+            <EmptyState
+              title="Subjects are being organized"
+              description="Active Physical Education subjects will appear here once configured."
+            />
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {data.subjects.map((sub) => (
+                <SubjectCard
+                  key={sub.subject_id}
+                  subject={sub}
+                  onSelectSubject={(s) =>
+                    onNavigate(`/student/practice?search=${encodeURIComponent(s.name)}`)
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 6. Platform Benefits + 7. AI-Assisted Learning Feature */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <StatusBadge tone="purple">Built for Exam Readiness</StatusBadge>
+            <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+              Everything You Need for Real CBT Confidence
+            </h2>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  icon: Clock,
+                  title: 'Authentic Exam Interface',
+                  text: 'Section tabs, live countdown timer, question palette, and mark-for-review workflow mirroring national PE CBT exams.',
+                },
+                {
+                  icon: ShieldCheck,
+                  title: 'Protected Server Scoring',
+                  text: 'Answer keys remain locked on the server during exams and unlock only after official submission.',
+                },
+                {
+                  icon: BarChart3,
+                  title: 'Section-Wise Accuracy',
+                  text: 'Pinpoint exact scoring patterns across Anatomy, Biomechanics, Sports Training, and Test & Measurement.',
+                },
+                {
+                  icon: Compass,
+                  title: 'Resume Without Losing Work',
+                  text: 'Responses autosave continuously so interrupted sessions can be resumed safely without duplicate attempts.',
+                },
+              ].map((benefit) => {
+                const Icon = benefit.icon;
+                return (
+                  <div
+                    key={benefit.title}
+                    className="rounded-[18px] border border-[#e8e3ef] bg-white p-5 shadow-[0_8px_28px_rgba(36,20,65,0.04)]"
+                  >
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f3e8ff] text-[#6d28d9]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="mt-3.5 text-base font-bold text-[#181326]">{benefit.title}</h3>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#6b6479]">{benefit.text}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="flex h-full flex-col justify-between rounded-[22px] bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#db2777] p-7 text-white shadow-xl">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold text-white">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  AI-Assisted Post-Exam Review
+                </div>
+                <h3 className="mt-4 text-2xl font-extrabold leading-tight">
+                  Understand Every Concept Behind Your Mistakes
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#f3e8ff]">
+                  After submitting any mock test, unlock step-by-step concept breakdowns for complex Biomechanics, Exercise Physiology, and Sports Training questions—cached for instant revision.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm text-white/95">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                    <span>Available strictly after exam submission to protect test integrity</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                    <span>Explains why the correct option works and where distractors fail</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                    <span>Paired with downloadable performance summaries</span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigate(user ? '/student/results' : '/register')}
+                className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#6d28d9] transition hover:bg-[#f3e8ff]"
+              >
+                {user ? 'Review My Results' : 'Start Free Preparation'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Latest / Recommended Mock Tests */}
+      {data && data.latest_tests.length > 0 && (
+        <section className="border-t border-[#e8e3ef] bg-white py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <StatusBadge tone="purple">Recently Added</StatusBadge>
+                <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326]">
+                  Recommended &amp; Latest Mock Tests
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('/student/tests?sort=latest')}
+                className="text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+              >
+                Browse full catalog →
+              </button>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {data.latest_tests.map((test) => (
+                <TestCard
+                  key={test.exam_id}
+                  test={test}
+                  onViewTest={(id) => onNavigate(`/student/tests/${id}`)}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 9. FAQ & Support */}
+      <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <StatusBadge tone="neutral">Help &amp; Guidance</StatusBadge>
+          <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+            Frequently Asked Questions
+          </h2>
+          <p className="mt-1.5 text-sm text-[#6b6479]">
+            Quick answers about registration, exam timing, scoring, and answer reviews.
+          </p>
+        </div>
+
+        <div className="mt-8 space-y-3">
+          {FAQS.map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div
+                key={item.q}
+                className="overflow-hidden rounded-[16px] border border-[#e8e3ef] bg-white"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-[#181326] hover:bg-[#f8f7fc]"
+                >
+                  <span>{item.q}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[#6d28d9] transition-transform ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="border-t border-[#f0ecf7] px-5 py-4 text-sm leading-relaxed text-[#6b6479]">
+                    {item.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

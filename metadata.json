@@ -1,0 +1,6 @@
+{
+  "name": "Kinesis CBT",
+  "description": "Physical Education Computer-Based Testing platform built on a 10-table relational exam architecture with protected server-side scoring, live question palettes, admin question bank studio, and ready-to-deploy Supabase PostgreSQL migrations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

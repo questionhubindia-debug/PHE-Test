@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PE CBT — UI/UX Prototype</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">PE</div><div><strong>PE CBT</strong><small>Exam Practice Platform</small></div></div>
+    <div class="nav-label">STUDENT</div>
+    <button class="nav-item active" data-page="dashboard">▦ <span>Dashboard</span></button>
+    <button class="nav-item" data-page="tests">▤ <span>Test Series</span></button>
+    <button class="nav-item" data-page="practice">◉ <span>Practice Questions</span></button>
+    <button class="nav-item" data-page="results">▥ <span>My Results</span></button>
+    <button class="nav-item" data-page="profile">♙ <span>My Profile</span></button>
+    <div class="nav-label admin-label">ADMIN PREVIEW</div>
+    <button class="nav-item" data-page="admin">⚙ <span>Admin Panel</span></button>
+    <div class="sidebar-bottom"><div class="avatar">AM</div><div><strong>Ashish Mehar</strong><small>Student account</small></div><span class="more">•••</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+      <div class="crumb">Workspace <span>/</span> <strong id="pageCrumb">Dashboard</strong></div>
+      <div class="top-actions"><button class="icon-btn" title="Notifications">♧</button><div class="avatar small">AM</div></div>
+    </header>
+
+    <section class="page active" id="dashboard">
+      <div class="page-heading"><div><p class="eyebrow">TUESDAY, DECEMBER 01, 2026</p><h1>Welcome back, Ashish 👋</h1><p class="muted">Ready to improve your Physical Education exam performance?</p></div><button class="primary" data-goto="tests">Explore tests <span>→</span></button></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon blue">▤</div><p>Tests attempted</p><strong>12</strong><small class="positive">+3 this week</small></div>
+        <div class="stat-card"><div class="stat-icon green">◈</div><p>Average score</p><strong>68<span class="unit">%</span></strong><small class="positive">+5% from last week</small></div>
+        <div class="stat-card"><div class="stat-icon violet">◷</div><p>Practice time</p><strong>18<span class="unit">h</span> 25<span class="unit">m</span></strong><small class="muted">Across all tests</small></div>
+        <div class="stat-card"><div class="stat-icon orange">✦</div><p>Best score</p><strong>92<span class="unit">%</span></strong><small class="muted">Mock Test 08</small></div>
+      </div>
+      <div class="content-grid">
+        <div class="panel feature-panel"><div class="panel-head"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2>Physical Education<br>Mock Test 04</h2></div><span class="tag blue-tag">Available</span></div><p class="muted">Full-length practice test designed to simulate the actual CBT experience.</p><div class="test-meta"><span>◷ 120 minutes</span><span>▤ 100 questions</span><span>★ 100 marks</span></div><button class="primary wide" data-goto="instructions">Start mock test <span>→</span></button></div>
+        <div class="panel progress-panel"><div class="panel-head"><h2>Weekly progress</h2><span class="select-like">This week⌄</span></div><div class="chart" aria-label="Weekly progress chart"><div class="chart-y"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><div class="chart-bars"><div class="bar-wrap"><div class="bar" style="height:42%"></div><small>Mon</small></div><div class="bar-wrap"><div class="bar" style="height:65%"></div><small>Tue</small></div><div class="bar-wrap"><div class="bar" style="height:52%"></div><small>Wed</small></div><div class="bar-wrap"><div class="bar" style="height:82%"></div><small>Thu</small></div><div class="bar-wrap"><div class="bar current" style="height:71%"></div><small>Fri</small></div><div class="bar-wrap"><div class="bar" style="height:36%"></div><small>Sat</small></div><div class="bar-wrap"><div class="bar" style="height:55%"></div><small>Sun</small></div></div></div></div>
+      </div>
+      <div class="panel recent-panel"><div class="panel-head"><h2>Recent activity</h2><button class="text-btn" data-goto="results">View all →</button></div><div class="table-wrap"><table><thead><tr><th>TEST NAME</th><th>DATE</th><th>SCORE</th><th>STATUS</th><th></th></tr></thead><tbody><tr><td><strong>PE Mock Test 03</strong><small>100 questions · 120 min</small></td><td>Nov 29, 2026</td><td><strong>72 / 100</strong></td><td><span class="status complete">Completed</span></td><td><button class="small-outline" data-goto="results">Review</button></td></tr><tr><td><strong>Sports Science Practice</strong><small>50 questions · 60 min</small></td><td>Nov 27, 2026</td><td><strong>38 / 50</strong></td><td><span class="status complete">Completed</span></td><td><button class="small-outline" data-goto="results">Review</button></td></tr><tr><td><strong>PE Mock Test 02</strong><small>100 questions · 120 min</small></td><td>Nov 25, 2026</td><td><strong>64 / 100</strong></td><td><span class="status complete">Completed</span></td><td><button class="small-outline" data-goto="results">Review</button></td></tr></tbody></table></div></div>
+    </section>
+
+    <section class="page" id="tests">
+      <div class="page-heading"><div><p class="eyebrow">YOUR PREPARATION</p><h1>Test Series</h1><p class="muted">Choose a test and experience a real exam-like environment.</p></div></div>
+      <div class="filter-row"><button class="filter active">All tests</button><button class="filter">Full length</button><button class="filter">Topic-wise</button><div class="search"><span>⌕</span><input placeholder="Search tests…" id="testSearch"></div></div>
+      <div class="test-grid">
+        <article class="test-card"><div class="card-top"><span class="tag blue-tag">Full length</span><span class="dots">•••</span></div><div class="test-symbol">PE</div><h3>Physical Education<br>Mock Test 01</h3><p class="muted">Complete exam pattern practice</p><div class="test-meta"><span>◷ 120 min</span><span>▤ 100 Qs</span></div><button class="primary wide" data-goto="instructions">View test <span>→</span></button></article>
+        <article class="test-card"><div class="card-top"><span class="tag violet-tag">Topic-wise</span><span class="dots">•••</span></div><div class="test-symbol purple">SP</div><h3>Sports Psychology<br>Practice Test</h3><p class="muted">Focus on psychology concepts</p><div class="test-meta"><span>◷ 45 min</span><span>▤ 40 Qs</span></div><button class="primary wide" data-goto="instructions">View test <span>→</span></button></article>
+        <article class="test-card"><div class="card-top"><span class="tag green-tag">Topic-wise</span><span class="dots">•••</span></div><div class="test-symbol green-bg">AN</div><h3>Anatomy & Physiology<br>Practice Test</h3><p class="muted">Human body and exercise science</p><div class="test-meta"><span>◷ 60 min</span><span>▤ 50 Qs</span></div><button class="primary wide" data-goto="instructions">View test <span>→</span></button></article>
+        <article class="test-card"><div class="card-top"><span class="tag orange-tag">Full length</span><span class="dots">•••</span></div><div class="test-symbol orange-bg">PE</div><h3>Physical Education<br>Mock Test 02</h3><p class="muted">Advanced level practice</p><div class="test-meta"><span>◷ 120 min</span><span>▤ 100 Qs</span></div><button class="primary wide" data-goto="instructions">View test <span>→</span></button></article>
+      </div>
+    </section>
+
+    <section class="page" id="instructions">
+      <div class="page-heading"><div><p class="eyebrow">BEFORE YOU BEGIN</p><h1>Exam Instructions</h1><p class="muted">Please read the instructions carefully before starting.</p></div></div>
+      <div class="panel instructions-panel"><div class="exam-title"><div class="test-symbol">PE</div><div><h2>Physical Education Mock Test 01</h2><p class="muted">Full-length practice examination</p></div></div><div class="test-meta large-meta"><span>◷ 120 minutes</span><span>▤ 100 questions</span><span>★ 100 marks</span><span>− 0.25 negative marks</span></div><hr><h3>General instructions</h3><ol class="instruction-list"><li>This test contains 100 multiple-choice questions.</li><li>Each question carries 1 mark. 0.25 marks will be deducted for each incorrect answer.</li><li>You can navigate between questions using the question palette.</li><li>Use “Mark for Review” to revisit a question before submission.</li><li>Your responses will be saved as you proceed through the test.</li><li>The test will be submitted automatically when the timer reaches zero.</li></ol><label class="checkline"><input type="checkbox" id="agree"> <span>I have read and understood the instructions.</span></label><button class="primary" id="beginExam" disabled>Start examination <span>→</span></button></div>
+    </section>
+
+    <section class="page" id="exam">
+      <div class="exam-app"><header class="exam-top"><div class="brand"><div class="brand-mark">PE</div><strong>PE CBT</strong></div><div class="exam-name">Physical Education Mock Test 01</div><div class="timer"><small>TIME LEFT</small><strong id="timer">01:59:58</strong></div><button class="submit-btn" id="submitExam">Submit test</button></header>
+      <div class="exam-body"><section class="question-area"><div class="section-strip"><span>Section 1: Sports Science</span><span id="questionCount">Question 1 of 100</span></div><div class="question-header"><strong id="questionTitle">Question 1</strong><div><span class="mark-info">+1</span><span class="mark-info negative">−0.25</span></div></div><div class="question-content"><h2 id="questionText">Which bone is located in the upper arm?</h2><div class="options" id="options"></div></div><div class="question-actions"><button class="outline-btn" id="clearAnswer">Clear response</button><button class="review-btn" id="markReview">☆ Mark for review</button><div class="push"></div><button class="outline-btn" id="prevQuestion">← Previous</button><button class="primary" id="saveNext">Save & Next →</button></div></section>
+      <aside class="palette-panel"><div class="palette-heading"><div><strong>Question palette</strong><small>Navigate to any question</small></div><button class="icon-btn">⌃</button></div><div class="legend"><span><i class="legend-dot answered"></i>Answered</span><span><i class="legend-dot unanswered"></i>Not answered</span><span><i class="legend-dot review"></i>Review</span><span><i class="legend-dot unseen"></i>Not visited</span></div><div class="palette" id="palette"></div><div class="palette-footer"><span id="answeredCount">0 answered</span><span id="reviewCount">0 review</span></div></aside></div>
+      </div>
+    </section>
+
+    <section class="page" id="results">
+      <div class="page-heading"><div><p class="eyebrow">YOUR PERFORMANCE</p><h1>Results & Analysis</h1><p class="muted">Review your progress and identify areas to improve.</p></div><button class="outline-btn" id="downloadResult">↓ Download report</button></div>
+      <div class="result-hero panel"><div><p class="eyebrow">PHYSICAL EDUCATION MOCK TEST 03</p><h2>Your score</h2><div class="score">72<span>/100</span></div><span class="status complete">Completed</span></div><div class="score-ring"><div><strong>72%</strong><small>Score</small></div></div></div>
+      <div class="stats-grid result-stats"><div class="stat-card"><p>Correct answers</p><strong class="green-text">76</strong></div><div class="stat-card"><p>Incorrect answers</p><strong class="red-text">20</strong></div><div class="stat-card"><p>Unanswered</p><strong>4</strong></div><div class="stat-card"><p>Time taken</p><strong>1h 42m</strong></div></div>
+      <div class="panel"><div class="panel-head"><h2>Topic-wise performance</h2><span class="muted">Accuracy</span></div><div class="topic-bars"><div><label>Anatomy & Physiology <b>85%</b></label><div class="progress"><span style="width:85%"></span></div></div><div><label>Sports Psychology <b>65%</b></label><div class="progress"><span style="width:65%"></span></div></div><div><label>Sports Training <b>58%</b></label><div class="progress"><span style="width:58%"></span></div></div><div><label>Sports Management <b>78%</b></label><div class="progress"><span style="width:78%"></span></div></div></div></div>
+    </section>
+
+    <section class="page" id="practice"><div class="page-heading"><div><p class="eyebrow">BUILD YOUR CONCEPTS</p><h1>Practice Questions</h1><p class="muted">Practice topic-wise questions at your own pace.</p></div></div><div class="test-grid"><article class="test-card"><div class="test-symbol">AN</div><h3>Anatomy & Physiology</h3><p class="muted">350 questions</p><button class="primary wide" data-goto="tests">Practice now →</button></article><article class="test-card"><div class="test-symbol purple">SP</div><h3>Sports Psychology</h3><p class="muted">240 questions</p><button class="primary wide" data-goto="tests">Practice now →</button></article><article class="test-card"><div class="test-symbol green-bg">ST</div><h3>Sports Training</h3><p class="muted">300 questions</p><button class="primary wide" data-goto="tests">Practice now →</button></article></div></section>
+
+    <section class="page" id="profile"><div class="page-heading"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>My Profile</h1><p class="muted">Manage your student profile.</p></div></div><div class="panel profile-panel"><div class="avatar profile-avatar">AM</div><h2>Ashish Mehar</h2><p class="muted">ashish@example.com</p><div class="profile-fields"><label>Full name<input value="Ashish Mehar"></label><label>Email address<input value="ashish@example.com" disabled></label><label>Target exam<select><option>Physical Education</option><option>Sports Coaching</option></select></label></div><button class="primary" id="saveProfile">Save changes</button><p class="muted" id="profileMsg"></p></div></section>
+
+    <section class="page" id="admin"><div class="page-heading"><div><p class="eyebrow">PLATFORM MANAGEMENT</p><h1>Admin Overview</h1><p class="muted">Manage tests, questions and student activity.</p></div><button class="primary" id="addExam">+ Create exam</button></div><div class="stats-grid"><div class="stat-card"><p>Total students</p><strong>1,284</strong><small class="positive">+12.8% this month</small></div><div class="stat-card"><p>Published exams</p><strong>18</strong><small class="muted">3 drafts</small></div><div class="stat-card"><p>Question bank</p><strong>5,240</strong><small class="muted">Across 12 topics</small></div><div class="stat-card"><p>Exam attempts</p><strong>8,632</strong><small class="positive">+18% this week</small></div></div><div class="panel recent-panel"><div class="panel-head"><h2>Exam management</h2><button class="text-btn" id="importQuestions">↑ Import questions</button></div><div class="table-wrap"><table><thead><tr><th>EXAM</th><th>QUESTIONS</th><th>DURATION</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody><tr><td><strong>PE Mock Test 01</strong><small>Full length</small></td><td>100</td><td>120 min</td><td><span class="status complete">Published</span></td><td><button class="small-outline">Edit</button></td></tr><tr><td><strong>Sports Psychology Test</strong><small>Topic-wise</small></td><td>40</td><td>45 min</td><td><span class="status draft">Draft</span></td><td><button class="small-outline">Edit</button></td></tr></tbody></table></div></div></section>
+
+    <footer class="footer">© 2026 PE CBT Platform <span>UI/UX prototype · Demo data</span></footer>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

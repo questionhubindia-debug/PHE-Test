@@ -1,0 +1,1399 @@
+import crypto from 'node:crypto';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type {
+  ActiveExamQuestion,
+  AdminOverviewPayload,
+  AdminQuestionRecord,
+  AttemptAnswer,
+  AttemptHistoryItem,
+  AttemptReviewPayload,
+  AttemptSessionPayload,
+  Exam,
+  ExamAttempt,
+  ExamCatalogItem,
+  ExamCategory,
+  ExamQuestionMap,
+  ExamSection,
+  Profile,
+  Question,
+  QuestionAnswerKey,
+  QuestionDifficulty,
+  QuestionOption,
+  QuestionType,
+  ReviewQuestionItem,
+  SectionPerformance,
+  TableRowCounts,
+} from '../types/database.ts';
+import { createSeedDatabase } from './seedData.ts';
+import { validateSafeImageUrl } from './store.ts';
+
+export const BLUEPRINT_TABLE_NAMES: Array<keyof TableRowCounts> = [
+  'profiles',
+  'exam_categories',
+  'exams',
+  'exam_sections',
+  'questions',
+  'question_options',
+  'question_answer_key',
+  'exam_question_map',
+  'exam_attempts',
+  'attempt_answers',
+];
+
+export interface TableVerificationResult {
+  table: keyof TableRowCounts;
+  exists: boolean;
+  row_count: number | null;
+  error: string | null;
+}
+
+export interface SupabaseVerificationPayload {
+  mode: 'supabase' | 'local_fallback';
+  configured: boolean;
+  has_url: boolean;
+  has_anon_key: boolean;
+  has_service_role_key: boolean;
+  connected: boolean;
+  all_tables_ready: boolean;
+  tables: TableVerificationResult[];
+  message: string;
+}
+
+function getEnvTrimmed(key: string): string {
+  return (process.env[key] || '').trim();
+}
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(getEnvTrimmed('SUPABASE_URL') && getEnvTrimmed('SUPABASE_SERVICE_ROLE_KEY'));
+}
+
+export function getSupabaseAuthCapability(): {
+  supabaseActive: boolean;
+  googleOAuthReady: boolean;
+} {
+  const hasUrl = Boolean(getEnvTrimmed('SUPABASE_URL'));
+  const hasService = Boolean(getEnvTrimmed('SUPABASE_SERVICE_ROLE_KEY'));
+  return {
+    supabaseActive: hasUrl && hasService,
+    googleOAuthReady: hasUrl,
+  };
+}
+
+let cachedAdminClient: SupabaseClient | null = null;
+let cachedAnonClient: SupabaseClient | null = null;
+let cachedUrl = '';
+let cachedServiceKey = '';
+let cachedAnonKey = '';
+
+function getAdminClient(): SupabaseClient {
+  const url = getEnvTrimmed('SUPABASE_URL');
+  const serviceKey = getEnvTrimmed('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !serviceKey) {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured.');
+  }
+  if (!cachedAdminClient || cachedUrl !== url || cachedServiceKey !== serviceKey) {
+    cachedAdminClient = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    cachedUrl = url;
+    cachedServiceKey = serviceKey;
+  }
+  return cachedAdminClient;
+}
+
+function getAnonClient(): SupabaseClient {
+  const url = getEnvTrimmed('SUPABASE_URL');
+  const anonKey = getEnvTrimmed('SUPABASE_ANON_KEY') || getEnvTrimmed('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !anonKey) {
+    throw new Error('SUPABASE_URL and SUPABASE_ANON_KEY must be configured.');
+  }
+  if (!cachedAnonClient || cachedUrl !== url || cachedAnonKey !== anonKey) {
+    cachedAnonClient = createClient(url, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    cachedAnonKey = anonKey;
+  }
+  return cachedAnonClient;
+}
+
+export function buildGoogleOAuthUrl(redirectTo: string): string {
+  const url = getEnvTrimmed('SUPABASE_URL');
+  if (!url) {
+    throw new Error('SUPABASE_URL is not configured yet. Add it in Settings -> Secrets.');
+  }
+  const base = url.replace(/\/$/, '');
+  const params = new URLSearchParams({
+    provider: 'google',
+    redirect_to: redirectTo,
+  });
+  return `${base}/auth/v1/authorize?${params.toString()}`;
+}
+
+export class SupabaseCbtStore {
+  public async verifyAllTables(): Promise<SupabaseVerificationPayload> {
+    const url = getEnvTrimmed('SUPABASE_URL');
+    const anonKey = getEnvTrimmed('SUPABASE_ANON_KEY');
+    const serviceKey = getEnvTrimmed('SUPABASE_SERVICE_ROLE_KEY');
+    const hasUrl = Boolean(url);
+    const hasAnon = Boolean(anonKey);
+    const hasService = Boolean(serviceKey);
+
+    if (!hasUrl || !hasService) {
+      return {
+        mode: 'local_fallback',
+        configured: false,
+        has_url: hasUrl,
+        has_anon_key: hasAnon,
+        has_service_role_key: hasService,
+        connected: false,
+        all_tables_ready: false,
+        tables: BLUEPRINT_TABLE_NAMES.map((table) => ({
+          table,
+          exists: false,
+          row_count: null,
+          error: 'Waiting for SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Settings -> Secrets.',
+        })),
+        message:
+          'Add SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY in Settings -> Secrets, then click Verify Supabase Tables.',
+      };
+    }
+
+    const looksLikePublishable =
+      serviceKey.startsWith('sb_publishable_') || (hasAnon && serviceKey === anonKey);
+
+    const client = getAdminClient();
+    const results = await Promise.all(
+      BLUEPRINT_TABLE_NAMES.map(async (table): Promise<TableVerificationResult> => {
+        try {
+          const { count, error, status } = await client
+            .from(table)
+            .select('*', { count: 'exact' })
+            .limit(0);
+          if (error || status >= 400) {
+            return {
+              table,
+              exists: false,
+              row_count: null,
+              error: error?.message || `HTTP ${status} — table not found in public schema`,
+            };
+          }
+          return { table, exists: true, row_count: count ?? 0, error: null };
+        } catch (err) {
+          return {
+            table,
+            exists: false,
+            row_count: null,
+            error: err instanceof Error ? err.message : 'Query failed',
+          };
+        }
+      })
+    );
+
+    const anyReachable = results.some((r) => r.exists);
+    const allReady = results.every((r) => r.exists);
+    const missing = results.filter((r) => !r.exists).map((r) => r.table);
+    const hasPermDenied = results.some((r) => (r.error || '').toLowerCase().includes('permission denied'));
+
+    let message: string;
+    if (allReady) {
+      message = 'Connected to Supabase — all 10 blueprint tables verified and live.';
+    } else if (looksLikePublishable) {
+      message =
+        'SUPABASE_SERVICE_ROLE_KEY appears to be a publishable/anon key instead of your Secret (service_role) key. Replace it in Settings -> Secrets with your Secret / service_role key.';
+    } else if (hasPermDenied) {
+      message =
+        'All 10 tables exist in Supabase, but PostgreSQL returned permission denied. Run the GRANT block at the bottom of 001_initial_schema.sql in Supabase SQL Editor and re-verify.';
+    } else if (anyReachable) {
+      message = `Connected to Supabase, but ${missing.length} table(s) are missing: ${missing.join(', ')}. Run 001_initial_schema.sql in Supabase SQL Editor.`;
+    } else {
+      message =
+        'Could not reach Supabase tables. Verify SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and confirm 001_initial_schema.sql has been executed.';
+    }
+
+    return {
+      mode: 'supabase',
+      configured: true,
+      has_url: hasUrl,
+      has_anon_key: hasAnon,
+      has_service_role_key: hasService,
+      connected: anyReachable,
+      all_tables_ready: allReady,
+      tables: results,
+      message,
+    };
+  }
+
+  public async seedCatalogToSupabase(): Promise<{ seeded: boolean; counts: TableRowCounts }> {
+    const client = getAdminClient();
+    const seed = createSeedDatabase();
+
+    // Upsert the 7 catalog/question tables (profiles/attempts require real auth.users UUIDs)
+    const { error: catErr } = await client
+      .from('exam_categories')
+      .upsert(seed.exam_categories, { onConflict: 'category_id' });
+    if (catErr) throw new Error(`exam_categories seed failed: ${catErr.message}`);
+
+    const { error: examErr } = await client.from('exams').upsert(seed.exams, { onConflict: 'exam_id' });
+    if (examErr) throw new Error(`exams seed failed: ${examErr.message}`);
+
+    const { error: secErr } = await client
+      .from('exam_sections')
+      .upsert(seed.exam_sections, { onConflict: 'section_id' });
+    if (secErr) throw new Error(`exam_sections seed failed: ${secErr.message}`);
+
+    const { error: qErr } = await client.from('questions').upsert(seed.questions, { onConflict: 'question_id' });
+    if (qErr) throw new Error(`questions seed failed: ${qErr.message}`);
+
+    const { error: optErr } = await client
+      .from('question_options')
+      .upsert(seed.question_options, { onConflict: 'option_id' });
+    if (optErr) throw new Error(`question_options seed failed: ${optErr.message}`);
+
+    const { error: keyErr } = await client
+      .from('question_answer_key')
+      .upsert(seed.question_answer_key, { onConflict: 'question_id' });
+    if (keyErr) throw new Error(`question_answer_key seed failed: ${keyErr.message}`);
+
+    const { error: mapErr } = await client
+      .from('exam_question_map')
+      .upsert(seed.exam_question_map, { onConflict: 'exam_id,question_id' });
+    if (mapErr) throw new Error(`exam_question_map seed failed: ${mapErr.message}`);
+
+    const counts = await this.getTableRowCounts();
+    return { seeded: true, counts };
+  }
+
+  // ---- Auth & Profiles (Table 1) ----
+
+  public async resolveUserFromAccessToken(accessToken: string): Promise<Profile | null> {
+    const client = getAdminClient();
+    const { data, error } = await client.auth.getUser(accessToken);
+    if (error || !data.user) return null;
+
+    const authUser = data.user;
+    const existing = await this.getProfileById(authUser.id);
+    if (existing) return existing;
+
+    const email = (authUser.email || '').trim().toLowerCase();
+    const meta = authUser.user_metadata || {};
+    const fullName =
+      (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+      (typeof meta.name === 'string' && meta.name.trim()) ||
+      (email ? email.split('@')[0] : 'Student');
+
+    const newProfile: Profile = {
+      user_id: authUser.id,
+      full_name: fullName,
+      email: email || `${authUser.id}@users.local`,
+      role: 'student',
+      created_at: new Date().toISOString(),
+    };
+
+    const { data: inserted, error: insertErr } = await client
+      .from('profiles')
+      .upsert(newProfile, { onConflict: 'user_id' })
+      .select()
+      .single();
+
+    if (insertErr) {
+      return newProfile;
+    }
+    return inserted as Profile;
+  }
+
+  public async registerStudent(
+    fullName: string,
+    email: string,
+    password: string
+  ): Promise<{ user: Profile; token: string }> {
+    const admin = getAdminClient();
+    const anon = getAnonClient();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const { data: created, error: createErr } = await admin.auth.admin.createUser({
+      email: normalizedEmail,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName.trim() },
+    });
+    if (createErr || !created.user) {
+      throw new Error(createErr?.message || 'Registration failed.');
+    }
+
+    const profile: Profile = {
+      user_id: created.user.id,
+      full_name: fullName.trim(),
+      email: normalizedEmail,
+      role: 'student',
+      created_at: new Date().toISOString(),
+    };
+    await admin.from('profiles').upsert(profile, { onConflict: 'user_id' });
+
+    const { data: signedIn, error: signInErr } = await anon.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+    if (signInErr || !signedIn.session) {
+      throw new Error(signInErr?.message || 'Account created, please sign in.');
+    }
+
+    return { user: profile, token: signedIn.session.access_token };
+  }
+
+  public async loginWithPassword(email: string, password: string): Promise<{ user: Profile; token: string } | null> {
+    const anon = getAnonClient();
+    const { data, error } = await anon.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    if (error || !data.session) return null;
+    const profile = await this.resolveUserFromAccessToken(data.session.access_token);
+    if (!profile) return null;
+    return { user: profile, token: data.session.access_token };
+  }
+
+  public async sendPasswordResetEmail(email: string, redirectTo: string): Promise<void> {
+    const anon = getAnonClient();
+    const normalized = email.trim().toLowerCase();
+    // Always attempt silently; caller returns a neutral message without exposing account existence
+    await anon.auth.resetPasswordForEmail(normalized, { redirectTo });
+  }
+
+  public async updateUserPasswordWithToken(accessToken: string, newPassword: string): Promise<Profile> {
+    const admin = getAdminClient();
+    const { data, error } = await admin.auth.getUser(accessToken);
+    if (error || !data.user) {
+      throw new Error('Recovery link is invalid or has expired. Please request a new password reset link.');
+    }
+    const { error: updErr } = await admin.auth.admin.updateUserById(data.user.id, {
+      password: newPassword,
+    });
+    if (updErr) {
+      throw new Error(updErr.message || 'Unable to update password.');
+    }
+    const profile = await this.resolveUserFromAccessToken(accessToken);
+    if (!profile) {
+      throw new Error('Password updated, please sign in with your new password.');
+    }
+    return profile;
+  }
+
+  public async getAdminAuthStatus(): Promise<{
+    configured: boolean;
+    mode: 'env_passcode' | 'claimed_password' | 'claim_required';
+  }> {
+    if (getEnvTrimmed('ADMIN_PASSCODE').length > 0) {
+      return { configured: true, mode: 'env_passcode' };
+    }
+    const client = getAdminClient();
+    const { count } = await client
+      .from('profiles')
+      .select('*', { count: 'exact', head: true })
+      .eq('role', 'admin');
+    if ((count ?? 0) > 0) {
+      return { configured: true, mode: 'claimed_password' };
+    }
+    return { configured: false, mode: 'claim_required' };
+  }
+
+  public async claimFirstRunAdmin(
+    fullName: string,
+    email: string,
+    password: string
+  ): Promise<{ user: Profile; token: string }> {
+    const status = await this.getAdminAuthStatus();
+    if (status.mode !== 'claim_required') {
+      throw new Error('Admin account has already been configured.');
+    }
+    const admin = getAdminClient();
+    const anon = getAnonClient();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const { data: created, error: createErr } = await admin.auth.admin.createUser({
+      email: normalizedEmail,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName.trim() },
+    });
+    if (createErr || !created.user) {
+      throw new Error(createErr?.message || 'Unable to create admin account.');
+    }
+
+    const profile: Profile = {
+      user_id: created.user.id,
+      full_name: fullName.trim(),
+      email: normalizedEmail,
+      role: 'admin',
+      created_at: new Date().toISOString(),
+    };
+    const { error: profErr } = await admin.from('profiles').upsert(profile, { onConflict: 'user_id' });
+    if (profErr) throw new Error(profErr.message);
+
+    const { data: signedIn, error: signInErr } = await anon.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+    if (signInErr || !signedIn.session) {
+      throw new Error(signInErr?.message || 'Admin account created, please sign in.');
+    }
+
+    return { user: profile, token: signedIn.session.access_token };
+  }
+
+  public async getProfileById(userId: string): Promise<Profile | null> {
+    const client = getAdminClient();
+    const { data, error } = await client.from('profiles').select('*').eq('user_id', userId).maybeSingle();
+    if (error || !data) return null;
+    return data as Profile;
+  }
+
+  public async updateProfileName(userId: string, fullName: string): Promise<Profile> {
+    const client = getAdminClient();
+    const { data, error } = await client
+      .from('profiles')
+      .update({ full_name: fullName.trim() })
+      .eq('user_id', userId)
+      .select()
+      .single();
+    if (error || !data) throw new Error(error?.message || 'Unable to update profile.');
+    return data as Profile;
+  }
+
+  public async listPracticeTopics(): Promise<Array<{ topic: string; count: number }>> {
+    const client = getAdminClient();
+    const { data, error } = await client.from('questions').select('topic').eq('is_active', true);
+    if (error) throw new Error(error.message);
+    const counts = new Map<string, number>();
+    for (const row of (data ?? []) as Array<{ topic: string }>) {
+      const t = (row.topic || 'General').trim();
+      counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .map(([topic, count]) => ({ topic, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  // ---- Categories & Exams (Tables 2, 3, 4, 8) ----
+
+  public async listCategories(): Promise<ExamCategory[]> {
+    const client = getAdminClient();
+    const { data, error } = await client.from('exam_categories').select('*').order('category_name');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ExamCategory[];
+  }
+
+  private async buildExamCatalogItems(exams: Exam[]): Promise<ExamCatalogItem[]> {
+    if (exams.length === 0) return [];
+    const client = getAdminClient();
+    const examIds = exams.map((e) => e.exam_id);
+
+    const [{ data: categories }, { data: sections }, { data: mappings }] = await Promise.all([
+      client.from('exam_categories').select('*'),
+      client.from('exam_sections').select('*').in('exam_id', examIds).order('section_order'),
+      client.from('exam_question_map').select('exam_id, question_id').in('exam_id', examIds),
+    ]);
+
+    const catMap = new Map<string, string>();
+    for (const c of (categories ?? []) as ExamCategory[]) {
+      catMap.set(c.category_id, c.category_name);
+    }
+
+    return exams.map((exam) => {
+      const examSections = ((sections ?? []) as ExamSection[])
+        .filter((s) => s.exam_id === exam.exam_id)
+        .sort((a, b) => a.section_order - b.section_order);
+      const qCount = ((mappings ?? []) as Array<{ exam_id: string }>).filter(
+        (m) => m.exam_id === exam.exam_id
+      ).length;
+      return {
+        ...exam,
+        total_marks: Number(exam.total_marks),
+        category_name: catMap.get(exam.category_id) ?? 'Uncategorized',
+        section_count: examSections.length,
+        question_count: qCount,
+        sections: examSections,
+      };
+    });
+  }
+
+  public async listExams(includeUnpublished: boolean): Promise<ExamCatalogItem[]> {
+    const client = getAdminClient();
+    let query = client.from('exams').select('*').order('created_at', { ascending: true });
+    if (!includeUnpublished) {
+      query = query.eq('is_published', true);
+    }
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return this.buildExamCatalogItems((data ?? []) as Exam[]);
+  }
+
+  // ---- Active Exam Session (NEVER reads Table 7: question_answer_key) ----
+
+  private async buildActiveQuestions(examId: string): Promise<ActiveExamQuestion[]> {
+    const client = getAdminClient();
+    const [{ data: sections }, { data: mappings }] = await Promise.all([
+      client.from('exam_sections').select('*').eq('exam_id', examId).order('section_order'),
+      client.from('exam_question_map').select('*').eq('exam_id', examId).order('question_number'),
+    ]);
+
+    const mapList = (mappings ?? []) as ExamQuestionMap[];
+    if (mapList.length === 0) return [];
+
+    const questionIds = mapList.map((m) => m.question_id);
+    const [{ data: questions }, { data: options }] = await Promise.all([
+      client.from('questions').select('*').in('question_id', questionIds),
+      client.from('question_options').select('*').in('question_id', questionIds).order('option_order'),
+    ]);
+
+    const secMap = new Map<string, string>();
+    for (const s of (sections ?? []) as ExamSection[]) secMap.set(s.section_id, s.section_name);
+
+    const qMap = new Map<string, Question>();
+    for (const q of (questions ?? []) as Question[]) qMap.set(q.question_id, q);
+
+    const optList = (options ?? []) as QuestionOption[];
+    const results: ActiveExamQuestion[] = [];
+
+    for (const m of mapList) {
+      const q = qMap.get(m.question_id);
+      if (!q) continue;
+      const qOpts = optList
+        .filter((o) => o.question_id === q.question_id)
+        .sort((a, b) => a.option_order - b.option_order);
+      results.push({
+        question_id: q.question_id,
+        question_number: m.question_number,
+        section_id: m.section_id,
+        section_name: secMap.get(m.section_id) ?? 'General',
+        question_text: q.question_text,
+        question_type: q.question_type,
+        image_url: q.image_url,
+        topic: q.topic,
+        difficulty: q.difficulty,
+        marks: Number(m.marks),
+        negative_marks: Number(m.negative_marks),
+        options: qOpts,
+      });
+    }
+    return results;
+  }
+
+  private async buildAttemptSession(attempt: ExamAttempt): Promise<AttemptSessionPayload> {
+    const client = getAdminClient();
+    const [{ data: examRow }, { data: answersRows }, questions] = await Promise.all([
+      client.from('exams').select('*').eq('exam_id', attempt.exam_id).single(),
+      client.from('attempt_answers').select('*').eq('attempt_id', attempt.attempt_id),
+      this.buildActiveQuestions(attempt.exam_id),
+    ]);
+
+    if (!examRow) throw new Error('Exam record not found.');
+    const [examCatalog] = await this.buildExamCatalogItems([examRow as Exam]);
+
+    const answersMap: Record<string, AttemptAnswer> = {};
+    for (const ans of (answersRows ?? []) as AttemptAnswer[]) {
+      answersMap[ans.question_id] = ans;
+    }
+
+    return {
+      attempt: {
+        ...attempt,
+        score: attempt.score !== null ? Number(attempt.score) : null,
+      },
+      exam: examCatalog,
+      questions,
+      answers: answersMap,
+      server_time: new Date().toISOString(),
+    };
+  }
+
+  public async startOrResumeAttempt(userId: string, examId: string, forceNew = false): Promise<AttemptSessionPayload> {
+    const client = getAdminClient();
+    const { data: examRow, error: examErr } = await client
+      .from('exams')
+      .select('*')
+      .eq('exam_id', examId)
+      .maybeSingle();
+    if (examErr || !examRow || !examRow.is_published) {
+      throw new Error('Exam not found or not currently published.');
+    }
+
+    let attempt: ExamAttempt | null = null;
+    if (!forceNew) {
+      const { data: existing } = await client
+        .from('exam_attempts')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('exam_id', examId)
+        .eq('status', 'in_progress')
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (existing) attempt = existing as ExamAttempt;
+    }
+
+    if (!attempt) {
+      const { data: created, error: createErr } = await client
+        .from('exam_attempts')
+        .insert({
+          user_id: userId,
+          exam_id: examId,
+          status: 'in_progress',
+        })
+        .select()
+        .single();
+      if (createErr || !created) throw new Error(createErr?.message || 'Unable to start attempt.');
+      attempt = created as ExamAttempt;
+    }
+
+    return this.buildAttemptSession(attempt);
+  }
+
+  public async getAttemptSession(attemptId: string, userId: string, isAdmin: boolean): Promise<AttemptSessionPayload> {
+    const client = getAdminClient();
+    const { data: attempt, error } = await client
+      .from('exam_attempts')
+      .select('*')
+      .eq('attempt_id', attemptId)
+      .maybeSingle();
+    if (error || !attempt) throw new Error('Attempt not found.');
+    if (!isAdmin && attempt.user_id !== userId) {
+      throw new Error('Forbidden: You can only access your own exam attempts.');
+    }
+    return this.buildAttemptSession(attempt as ExamAttempt);
+  }
+
+  public async upsertAttemptAnswer(
+    attemptId: string,
+    userId: string,
+    questionId: string,
+    selectedOptionId: string | null,
+    markedForReview: boolean
+  ): Promise<AttemptAnswer> {
+    const client = getAdminClient();
+    const { data: attempt } = await client
+      .from('exam_attempts')
+      .select('*')
+      .eq('attempt_id', attemptId)
+      .maybeSingle();
+    if (!attempt) throw new Error('Attempt not found.');
+    if (attempt.user_id !== userId) throw new Error('Forbidden: Attempt belongs to another user.');
+    if (attempt.status !== 'in_progress') throw new Error('This attempt has already been submitted and locked.');
+
+    const { data: mapped } = await client
+      .from('exam_question_map')
+      .select('question_id')
+      .eq('exam_id', attempt.exam_id)
+      .eq('question_id', questionId)
+      .maybeSingle();
+    if (!mapped) throw new Error('Question does not belong to this exam.');
+
+    if (selectedOptionId !== null) {
+      const { data: validOpt } = await client
+        .from('question_options')
+        .select('option_id')
+        .eq('option_id', selectedOptionId)
+        .eq('question_id', questionId)
+        .maybeSingle();
+      if (!validOpt) throw new Error('Selected option does not belong to this question.');
+    }
+
+    const record: AttemptAnswer = {
+      attempt_id: attemptId,
+      question_id: questionId,
+      selected_option_id: selectedOptionId,
+      marked_for_review: Boolean(markedForReview),
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data: saved, error: saveErr } = await client
+      .from('attempt_answers')
+      .upsert(record, { onConflict: 'attempt_id,question_id' })
+      .select()
+      .single();
+    if (saveErr || !saved) throw new Error(saveErr?.message || 'Unable to save answer.');
+    return saved as AttemptAnswer;
+  }
+
+  // ---- Server-Side Protected Scoring (Accesses Table 7: question_answer_key) ----
+
+  public async submitAttempt(attemptId: string, userId: string): Promise<AttemptReviewPayload> {
+    const client = getAdminClient();
+    const { data: attempt } = await client
+      .from('exam_attempts')
+      .select('*')
+      .eq('attempt_id', attemptId)
+      .maybeSingle();
+    if (!attempt) throw new Error('Attempt not found.');
+    if (attempt.user_id !== userId) throw new Error('Forbidden: You can only submit your own exam attempt.');
+
+    if (attempt.status !== 'submitted') {
+      const [{ data: mappings }, { data: answers }] = await Promise.all([
+        client.from('exam_question_map').select('*').eq('exam_id', attempt.exam_id),
+        client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
+      ]);
+      const mapList = (mappings ?? []) as ExamQuestionMap[];
+      const qIds = mapList.map((m) => m.question_id);
+      const { data: keys } = await client.from('question_answer_key').select('*').in('question_id', qIds);
+
+      const answerMap = new Map<string, AttemptAnswer>();
+      for (const a of (answers ?? []) as AttemptAnswer[]) answerMap.set(a.question_id, a);
+      const keyMap = new Map<string, QuestionAnswerKey>();
+      for (const k of (keys ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
+
+      let score = 0;
+      let correctCount = 0;
+      let incorrectCount = 0;
+      let unansweredCount = 0;
+
+      for (const m of mapList) {
+        const ans = answerMap.get(m.question_id);
+        const key = keyMap.get(m.question_id);
+        if (!ans || !ans.selected_option_id) {
+          unansweredCount += 1;
+        } else if (key && ans.selected_option_id === key.correct_option_id) {
+          correctCount += 1;
+          score += Number(m.marks);
+        } else {
+          incorrectCount += 1;
+          score -= Number(m.negative_marks);
+        }
+      }
+
+      const { error: updErr } = await client
+        .from('exam_attempts')
+        .update({
+          status: 'submitted',
+          submitted_at: new Date().toISOString(),
+          score: Number(score.toFixed(2)),
+          correct_count: correctCount,
+          incorrect_count: incorrectCount,
+          unanswered_count: unansweredCount,
+        })
+        .eq('attempt_id', attemptId);
+      if (updErr) throw new Error(updErr.message);
+    }
+
+    return this.getAttemptReview(attemptId, userId, false);
+  }
+
+  public async getAttemptReview(attemptId: string, userId: string, isAdmin: boolean): Promise<AttemptReviewPayload> {
+    const client = getAdminClient();
+    const { data: attemptRow } = await client
+      .from('exam_attempts')
+      .select('*')
+      .eq('attempt_id', attemptId)
+      .maybeSingle();
+    if (!attemptRow) throw new Error('Attempt not found.');
+    const attempt = attemptRow as ExamAttempt;
+    if (!isAdmin && attempt.user_id !== userId) {
+      throw new Error('Forbidden: You can only view your own attempt review.');
+    }
+    if (attempt.status !== 'submitted') {
+      throw new Error('Answer key review is locked until the exam attempt is submitted.');
+    }
+
+    const [{ data: examRow }, activeQuestions, { data: answersRows }] = await Promise.all([
+      client.from('exams').select('*').eq('exam_id', attempt.exam_id).single(),
+      this.buildActiveQuestions(attempt.exam_id),
+      client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
+    ]);
+    if (!examRow) throw new Error('Exam not found.');
+
+    const [examCatalog] = await this.buildExamCatalogItems([examRow as Exam]);
+    const qIds = activeQuestions.map((q) => q.question_id);
+    const { data: keysRows } = await client.from('question_answer_key').select('*').in('question_id', qIds);
+
+    const ansMap = new Map<string, AttemptAnswer>();
+    for (const a of (answersRows ?? []) as AttemptAnswer[]) ansMap.set(a.question_id, a);
+    const keyMap = new Map<string, QuestionAnswerKey>();
+    for (const k of (keysRows ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
+
+    const sectionStats = new Map<string, SectionPerformance>();
+    for (const sec of examCatalog.sections) {
+      sectionStats.set(sec.section_id, {
+        section_id: sec.section_id,
+        section_name: sec.section_name,
+        total_questions: 0,
+        correct: 0,
+        incorrect: 0,
+        unanswered: 0,
+        marks_obtained: 0,
+        max_marks: 0,
+      });
+    }
+
+    const reviewQuestions: ReviewQuestionItem[] = activeQuestions.map((q) => {
+      const answer = ansMap.get(q.question_id);
+      const key = keyMap.get(q.question_id);
+      const selectedId = answer?.selected_option_id ?? null;
+      const correctId = key?.correct_option_id ?? '';
+      const isCorrect = selectedId !== null && selectedId === correctId;
+      let marksAwarded = 0;
+      if (selectedId !== null) marksAwarded = isCorrect ? q.marks : -q.negative_marks;
+
+      const secStat = sectionStats.get(q.section_id);
+      if (secStat) {
+        secStat.total_questions += 1;
+        secStat.max_marks = Number((secStat.max_marks + q.marks).toFixed(2));
+        secStat.marks_obtained = Number((secStat.marks_obtained + marksAwarded).toFixed(2));
+        if (selectedId === null) secStat.unanswered += 1;
+        else if (isCorrect) secStat.correct += 1;
+        else secStat.incorrect += 1;
+      }
+
+      return {
+        ...q,
+        selected_option_id: selectedId,
+        marked_for_review: answer?.marked_for_review ?? false,
+        correct_option_id: correctId,
+        explanation: key?.explanation ?? '',
+        is_correct: isCorrect,
+        marks_awarded: Number(marksAwarded.toFixed(2)),
+      };
+    });
+
+    return {
+      attempt: {
+        ...attempt,
+        score: attempt.score !== null ? Number(attempt.score) : null,
+      },
+      exam: examCatalog,
+      section_performance: Array.from(sectionStats.values()),
+      questions: reviewQuestions,
+    };
+  }
+
+  public async listUserAttempts(userId: string): Promise<AttemptHistoryItem[]> {
+    const client = getAdminClient();
+    const { data: attemptsData, error } = await client
+      .from('exam_attempts')
+      .select('*')
+      .eq('user_id', userId)
+      .order('started_at', { ascending: false });
+    if (error) throw new Error(error.message);
+
+    const attempts = (attemptsData ?? []) as ExamAttempt[];
+    if (attempts.length === 0) return [];
+
+    const examIds = Array.from(new Set(attempts.map((a) => a.exam_id)));
+    const { data: examsData } = await client.from('exams').select('*').in('exam_id', examIds);
+    const catalogItems = await this.buildExamCatalogItems((examsData ?? []) as Exam[]);
+    const examMap = new Map<string, ExamCatalogItem>();
+    for (const item of catalogItems) examMap.set(item.exam_id, item);
+
+    return attempts.map((a) => {
+      const ex = examMap.get(a.exam_id);
+      return {
+        ...a,
+        score: a.score !== null ? Number(a.score) : null,
+        exam_name: ex?.exam_name ?? 'Archived Exam',
+        category_name: ex?.category_name ?? 'General',
+        total_marks: ex?.total_marks ?? 0,
+        duration_minutes: ex?.duration_minutes ?? 0,
+        question_count: ex?.question_count ?? 0,
+      };
+    });
+  }
+
+  // ---- Blueprint Counts & Admin Studio ----
+
+  public async getTableRowCounts(): Promise<TableRowCounts> {
+    const client = getAdminClient();
+    const entries = await Promise.all(
+      BLUEPRINT_TABLE_NAMES.map(async (table) => {
+        const { count, error, status } = await client
+          .from(table)
+          .select('*', { count: 'exact' })
+          .limit(0);
+        if (error || status >= 400) {
+          throw new Error(error?.message || `Table ${table} not found`);
+        }
+        return [table, count ?? 0] as const;
+      })
+    );
+    return Object.fromEntries(entries) as unknown as TableRowCounts;
+  }
+
+  public async getAdminOverview(): Promise<AdminOverviewPayload> {
+    const client = getAdminClient();
+    const [counts, { data: recentData }] = await Promise.all([
+      this.getTableRowCounts(),
+      client.from('exam_attempts').select('*').order('started_at', { ascending: false }).limit(20),
+    ]);
+
+    const attempts = (recentData ?? []) as ExamAttempt[];
+    const userIds = Array.from(new Set(attempts.map((a) => a.user_id)));
+    const examIds = Array.from(new Set(attempts.map((a) => a.exam_id)));
+
+    const [{ data: profiles }, { data: exams }] = await Promise.all([
+      userIds.length > 0 ? client.from('profiles').select('*').in('user_id', userIds) : Promise.resolve({ data: [] }),
+      examIds.length > 0 ? client.from('exams').select('*').in('exam_id', examIds) : Promise.resolve({ data: [] }),
+    ]);
+
+    const profMap = new Map<string, Profile>();
+    for (const p of (profiles ?? []) as Profile[]) profMap.set(p.user_id, p);
+    const examMap = new Map<string, Exam>();
+    for (const e of (exams ?? []) as Exam[]) examMap.set(e.exam_id, e);
+
+    return {
+      counts,
+      recent_attempts: attempts.map((a) => {
+        const student = profMap.get(a.user_id);
+        const exam = examMap.get(a.exam_id);
+        return {
+          ...a,
+          score: a.score !== null ? Number(a.score) : null,
+          student_name: student?.full_name ?? 'Unknown Student',
+          student_email: student?.email ?? '',
+          exam_name: exam?.exam_name ?? 'Unknown Exam',
+          total_marks: exam ? Number(exam.total_marks) : 0,
+        };
+      }),
+    };
+  }
+
+  public async listAdminQuestions(): Promise<AdminQuestionRecord[]> {
+    const client = getAdminClient();
+    const [{ data: questions }, { data: options }, { data: keys }, { data: mappings }, { data: exams }] =
+      await Promise.all([
+        client.from('questions').select('*').order('created_at', { ascending: false }),
+        client.from('question_options').select('*').order('option_order'),
+        client.from('question_answer_key').select('*'),
+        client.from('exam_question_map').select('*'),
+        client.from('exams').select('exam_id, exam_name'),
+      ]);
+
+    const examNameMap = new Map<string, string>();
+    for (const e of (exams ?? []) as Array<{ exam_id: string; exam_name: string }>) {
+      examNameMap.set(e.exam_id, e.exam_name);
+    }
+
+    const optList = (options ?? []) as QuestionOption[];
+    const keyMap = new Map<string, QuestionAnswerKey>();
+    for (const k of (keys ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
+    const mapList = (mappings ?? []) as ExamQuestionMap[];
+
+    return ((questions ?? []) as Question[]).map((q) => ({
+      ...q,
+      options: optList.filter((o) => o.question_id === q.question_id).sort((a, b) => a.option_order - b.option_order),
+      answer_key: keyMap.get(q.question_id) ?? {
+        question_id: q.question_id,
+        correct_option_id: '',
+        explanation: '',
+      },
+      used_in_exams: mapList
+        .filter((m) => m.question_id === q.question_id)
+        .map((m) => ({
+          exam_id: m.exam_id,
+          exam_name: examNameMap.get(m.exam_id) ?? 'Exam',
+          question_number: m.question_number,
+          marks: Number(m.marks),
+        })),
+    }));
+  }
+
+  public async createAdminQuestion(input: {
+    question_text: string;
+    question_type: QuestionType;
+    image_url?: string | null;
+    topic: string;
+    difficulty: QuestionDifficulty;
+    options: [string, string, string, string];
+    correct_index: number;
+    explanation: string;
+    assign_exam_id?: string;
+    assign_section_id?: string;
+    marks?: number;
+    negative_marks?: number;
+  }): Promise<AdminQuestionRecord> {
+    const client = getAdminClient();
+    const safeImg = validateSafeImageUrl(input.image_url);
+    const questionId = crypto.randomUUID();
+
+    const { error: qErr } = await client.from('questions').insert({
+      question_id: questionId,
+      question_text: input.question_text.trim(),
+      question_type: input.question_type,
+      image_url: safeImg,
+      topic: input.topic.trim(),
+      difficulty: input.difficulty,
+      is_active: true,
+    });
+    if (qErr) throw new Error(qErr.message);
+
+    const newOptions: QuestionOption[] = input.options.map((text, idx) => ({
+      option_id: crypto.randomUUID(),
+      question_id: questionId,
+      option_text: text.trim(),
+      option_order: idx + 1,
+    }));
+
+    const { error: optErr } = await client.from('question_options').insert(newOptions);
+    if (optErr) throw new Error(optErr.message);
+
+    const correctOpt = newOptions[input.correct_index];
+    if (!correctOpt) throw new Error('Correct option index must be between 0 and 3.');
+
+    const { error: keyErr } = await client.from('question_answer_key').insert({
+      question_id: questionId,
+      correct_option_id: correctOpt.option_id,
+      explanation: input.explanation.trim(),
+    });
+    if (keyErr) throw new Error(keyErr.message);
+
+    if (input.assign_exam_id && input.assign_section_id) {
+      await this.mapQuestionToExam({
+        exam_id: input.assign_exam_id,
+        question_id: questionId,
+        section_id: input.assign_section_id,
+        marks: input.marks ?? 1,
+        negative_marks: input.negative_marks ?? 0.25,
+      });
+    }
+
+    const all = await this.listAdminQuestions();
+    return all.find((q) => q.question_id === questionId)!;
+  }
+
+  public async mapQuestionToExam(input: {
+    exam_id: string;
+    question_id: string;
+    section_id: string;
+    marks: number;
+    negative_marks: number;
+  }): Promise<ExamQuestionMap> {
+    const client = getAdminClient();
+    const { data: existingMaps } = await client
+      .from('exam_question_map')
+      .select('question_number, marks')
+      .eq('exam_id', input.exam_id);
+
+    const rows = (existingMaps ?? []) as Array<{ question_number: number; marks: number }>;
+    const nextNum = rows.reduce((max, r) => Math.max(max, r.question_number), 0) + 1;
+
+    const { data: created, error } = await client
+      .from('exam_question_map')
+      .insert({
+        exam_id: input.exam_id,
+        question_id: input.question_id,
+        section_id: input.section_id,
+        question_number: nextNum,
+        marks: Number(input.marks),
+        negative_marks: Number(input.negative_marks),
+      })
+      .select()
+      .single();
+    if (error || !created) throw new Error(error?.message || 'Unable to map question to exam.');
+
+    const newTotalMarks = Number(
+      (rows.reduce((sum, r) => sum + Number(r.marks), 0) + Number(input.marks)).toFixed(2)
+    );
+    await client.from('exams').update({ total_marks: newTotalMarks }).eq('exam_id', input.exam_id);
+
+    return created as ExamQuestionMap;
+  }
+
+  public async createAdminExam(input: {
+    category_id: string;
+    exam_name: string;
+    duration_minutes: number;
+    instructions: string;
+    sections: string[];
+    is_published: boolean;
+  }): Promise<ExamCatalogItem> {
+    const client = getAdminClient();
+    const { data: examRow, error } = await client
+      .from('exams')
+      .insert({
+        category_id: input.category_id,
+        exam_name: input.exam_name.trim(),
+        duration_minutes: Math.max(5, Math.min(300, Math.round(input.duration_minutes))),
+        total_marks: 0,
+        instructions: input.instructions.trim(),
+        is_published: Boolean(input.is_published),
+      })
+      .select()
+      .single();
+    if (error || !examRow) throw new Error(error?.message || 'Unable to create exam.');
+
+    const cleanSections = input.sections.map((s) => s.trim()).filter(Boolean);
+    const finalSections = cleanSections.length > 0 ? cleanSections : ['General Physical Education'];
+    const { error: secErr } = await client.from('exam_sections').insert(
+      finalSections.map((name, idx) => ({
+        exam_id: examRow.exam_id,
+        section_name: name,
+        section_order: idx + 1,
+      }))
+    );
+    if (secErr) throw new Error(secErr.message);
+
+    const [catalogItem] = await this.buildExamCatalogItems([examRow as Exam]);
+    return catalogItem;
+  }
+
+  public async toggleExamPublished(examId: string, isPublished: boolean): Promise<ExamCatalogItem> {
+    const client = getAdminClient();
+    const { data: updated, error } = await client
+      .from('exams')
+      .update({ is_published: Boolean(isPublished) })
+      .eq('exam_id', examId)
+      .select()
+      .single();
+    if (error || !updated) throw new Error(error?.message || 'Exam not found.');
+    const [catalogItem] = await this.buildExamCatalogItems([updated as Exam]);
+    return catalogItem;
+  }
+
+  public async listPracticeQuestions(topic: string): Promise<Array<Question & { options: QuestionOption[] }>> {
+    const client = getAdminClient();
+    const { data: questions, error } = await client
+      .from('questions')
+      .select('*')
+      .eq('is_active', true)
+      .ilike('topic', topic.trim());
+    if (error) throw new Error(error.message);
+    const qList = (questions ?? []) as Question[];
+    if (qList.length === 0) return [];
+
+    const qIds = qList.map((q) => q.question_id);
+    const { data: options, error: optErr } = await client
+      .from('question_options')
+      .select('*')
+      .in('question_id', qIds)
+      .order('option_order');
+    if (optErr) throw new Error(optErr.message);
+
+    const optList = (options ?? []) as QuestionOption[];
+    return qList.map((q) => ({
+      ...q,
+      options: optList.filter((o) => o.question_id === q.question_id).sort((a, b) => a.option_order - b.option_order),
+    }));
+  }
+
+  public async checkPracticeAnswer(
+    questionId: string,
+    selectedOptionId: string
+  ): Promise<{ is_correct: boolean; correct_option_id: string; explanation: string }> {
+    const client = getAdminClient();
+    const [{ data: validOpt }, { data: key }] = await Promise.all([
+      client
+        .from('question_options')
+        .select('option_id')
+        .eq('option_id', selectedOptionId)
+        .eq('question_id', questionId)
+        .maybeSingle(),
+      client.from('question_answer_key').select('*').eq('question_id', questionId).maybeSingle(),
+    ]);
+    if (!validOpt) throw new Error('Selected option does not belong to this question.');
+    if (!key) throw new Error('Answer key not found for this question.');
+    return {
+      is_correct: key.correct_option_id === selectedOptionId,
+      correct_option_id: key.correct_option_id,
+      explanation: key.explanation,
+    };
+  }
+
+  public async updateAdminQuestion(
+    questionId: string,
+    input: {
+      question_text?: string;
+      question_type?: QuestionType;
+      image_url?: string | null;
+      topic?: string;
+      difficulty?: QuestionDifficulty;
+      is_active?: boolean;
+      options?: [string, string, string, string];
+      correct_index?: number;
+      explanation?: string;
+    }
+  ): Promise<AdminQuestionRecord> {
+    const client = getAdminClient();
+    const questionPatch: Record<string, unknown> = {};
+    if (input.question_text !== undefined) questionPatch.question_text = input.question_text.trim();
+    if (input.question_type !== undefined) questionPatch.question_type = input.question_type;
+    if (input.image_url !== undefined) questionPatch.image_url = input.image_url?.trim() || null;
+    if (input.topic !== undefined) questionPatch.topic = input.topic.trim();
+    if (input.difficulty !== undefined) questionPatch.difficulty = input.difficulty;
+    if (input.is_active !== undefined) questionPatch.is_active = Boolean(input.is_active);
+
+    if (Object.keys(questionPatch).length > 0) {
+      const { error } = await client.from('questions').update(questionPatch).eq('question_id', questionId);
+      if (error) throw new Error(error.message);
+    }
+
+    const { data: existingOpts, error: optErr } = await client
+      .from('question_options')
+      .select('*')
+      .eq('question_id', questionId)
+      .order('option_order');
+    if (optErr) throw new Error(optErr.message);
+    const orderedOpts = (existingOpts ?? []) as QuestionOption[];
+
+    if (input.options && input.options.length === 4) {
+      for (let i = 0; i < 4; i += 1) {
+        const target = orderedOpts[i];
+        if (target) {
+          const { error: uErr } = await client
+            .from('question_options')
+            .update({ option_text: input.options[i].trim() })
+            .eq('option_id', target.option_id);
+          if (uErr) throw new Error(uErr.message);
+        }
+      }
+    }
+
+    const keyPatch: Record<string, unknown> = {};
+    if (typeof input.correct_index === 'number' && orderedOpts[input.correct_index]) {
+      keyPatch.correct_option_id = orderedOpts[input.correct_index].option_id;
+    }
+    if (input.explanation !== undefined) {
+      keyPatch.explanation = input.explanation.trim();
+    }
+    if (Object.keys(keyPatch).length > 0) {
+      const { error: kErr } = await client
+        .from('question_answer_key')
+        .update(keyPatch)
+        .eq('question_id', questionId);
+      if (kErr) throw new Error(kErr.message);
+    }
+
+    const all = await this.listAdminQuestions();
+    const updated = all.find((q) => q.question_id === questionId);
+    if (!updated) throw new Error('Question not found after update.');
+    return updated;
+  }
+
+  public async listAllProfilesAndAttempts(): Promise<{
+    profiles: Profile[];
+    attempts: Array<ExamAttempt & { exam_name: string; total_marks: number }>;
+  }> {
+    const client = getAdminClient();
+    const [profRes, attRes, examRes] = await Promise.all([
+      client.from('profiles').select('*').order('created_at', { ascending: false }),
+      client.from('exam_attempts').select('*').order('started_at', { ascending: false }),
+      client.from('exams').select('exam_id, exam_name, total_marks'),
+    ]);
+    if (profRes.error) throw new Error(profRes.error.message);
+    if (attRes.error) throw new Error(attRes.error.message);
+
+    const examMap = new Map<string, { exam_name: string; total_marks: number }>();
+    for (const ex of (examRes.data ?? []) as Array<{ exam_id: string; exam_name: string; total_marks: number }>) {
+      examMap.set(ex.exam_id, { exam_name: ex.exam_name, total_marks: Number(ex.total_marks) });
+    }
+
+    const attempts = ((attRes.data ?? []) as ExamAttempt[]).map((a) => {
+      const ex = examMap.get(a.exam_id);
+      return {
+        ...a,
+        score: a.score === null ? null : Number(a.score),
+        exam_name: ex?.exam_name ?? 'Exam',
+        total_marks: ex?.total_marks ?? 0,
+      };
+    });
+
+    return {
+      profiles: (profRes.data ?? []) as Profile[],
+      attempts,
+    };
+  }
+
+  public async getExamAttemptCount(examId: string): Promise<number> {
+    const client = getAdminClient();
+    const { count, error } = await client
+      .from('exam_attempts')
+      .select('attempt_id', { count: 'exact' })
+      .eq('exam_id', examId)
+      .limit(0);
+    if (error) return 0;
+    return count ?? 0;
+  }
+
+  public async updateAdminExamAndQuestions(
+    examId: string,
+    input: {
+      exam_name?: string;
+      category_id?: string;
+      duration_minutes?: number;
+      instructions?: string;
+      is_published?: boolean;
+      question_ids?: string[];
+      marks?: number;
+      negative_marks?: number;
+    }
+  ): Promise<ExamCatalogItem> {
+    const client = getAdminClient();
+    const patch: Record<string, unknown> = {};
+    if (input.exam_name !== undefined) patch.exam_name = input.exam_name.trim();
+    if (input.category_id !== undefined) patch.category_id = input.category_id;
+    if (input.duration_minutes !== undefined) patch.duration_minutes = input.duration_minutes;
+    if (input.instructions !== undefined) patch.instructions = input.instructions.trim();
+    if (input.is_published !== undefined) patch.is_published = Boolean(input.is_published);
+
+    if (Object.keys(patch).length > 0) {
+      const { error } = await client.from('exams').update(patch).eq('exam_id', examId);
+      if (error) throw new Error(error.message);
+    }
+
+    if (Array.isArray(input.question_ids)) {
+      const { data: secData } = await client
+        .from('exam_sections')
+        .select('*')
+        .eq('exam_id', examId)
+        .order('section_order');
+      const sections = (secData ?? []) as ExamSection[];
+      let defaultSectionId = sections[0]?.section_id;
+      if (!defaultSectionId) {
+        defaultSectionId = crypto.randomUUID();
+        await client.from('exam_sections').insert({
+          section_id: defaultSectionId,
+          exam_id: examId,
+          section_name: 'General Physical Education',
+          section_order: 1,
+        });
+      }
+
+      await client.from('exam_question_map').delete().eq('exam_id', examId);
+      const uniqueIds = Array.from(new Set(input.question_ids));
+      const marks = input.marks && input.marks > 0 ? input.marks : 1;
+      const negMarks = input.negative_marks !== undefined && input.negative_marks >= 0 ? input.negative_marks : 0.25;
+
+      if (uniqueIds.length > 0) {
+        const rows = uniqueIds.map((qid, idx) => ({
+          exam_id: examId,
+          question_id: qid,
+          section_id: sections[idx % Math.max(1, sections.length)]?.section_id ?? defaultSectionId,
+          question_number: idx + 1,
+          marks,
+          negative_marks: negMarks,
+        }));
+        const { error: mapErr } = await client.from('exam_question_map').insert(rows);
+        if (mapErr) throw new Error(mapErr.message);
+      }
+
+      const totalMarks = Number((uniqueIds.length * marks).toFixed(2));
+      await client.from('exams').update({ total_marks: totalMarks }).eq('exam_id', examId);
+    }
+
+    const { data: examRow, error: fetchErr } = await client
+      .from('exams')
+      .select('*')
+      .eq('exam_id', examId)
+      .single();
+    if (fetchErr || !examRow) throw new Error(fetchErr?.message || 'Exam not found.');
+    const [catalogItem] = await this.buildExamCatalogItems([examRow as Exam]);
+    return catalogItem;
+  }
+
+  public async getExamMappedQuestionIds(examId: string): Promise<string[]> {
+    const client = getAdminClient();
+    const { data, error } = await client
+      .from('exam_question_map')
+      .select('question_id, question_number')
+      .eq('exam_id', examId)
+      .order('question_number');
+    if (error) return [];
+    return ((data ?? []) as Array<{ question_id: string }>).map((r) => r.question_id);
+  }
+}
+
+export const supabaseStore = new SupabaseCbtStore();
