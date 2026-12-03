@@ -113,6 +113,31 @@ export interface ExamCatalogItem extends Exam {
   sections: ExamSection[];
 }
 
+export interface QuestionStimulus {
+  group_id: string;
+  title: string;
+  directions: string;
+  paragraphs: string[];
+  highlighted_terms?: string[];
+}
+
+export type CbtLifecycleStatus = 'in_progress' | 'paused' | 'submitted' | 'expired';
+
+export interface AttemptLifecycleState {
+  deadline_at: string;
+  status: CbtLifecycleStatus;
+  pause_allowed: boolean;
+  paused_at: string | null;
+  remaining_seconds: number;
+  pause_count: number;
+  max_pauses: number;
+  max_pause_seconds: number;
+  visited_question_ids: string[];
+  question_time_seconds: Record<string, number>;
+  last_question_id: string | null;
+  language: string;
+}
+
 export interface ActiveExamQuestion {
   question_id: string;
   question_number: number;
@@ -126,6 +151,7 @@ export interface ActiveExamQuestion {
   marks: number;
   negative_marks: number;
   options: QuestionOption[];
+  stimulus?: QuestionStimulus | null;
   // Strictly NO correct_option_id or explanation while in_progress!
 }
 
@@ -135,6 +161,7 @@ export interface AttemptSessionPayload {
   questions: ActiveExamQuestion[];
   answers: Record<string, AttemptAnswer>;
   server_time: string;
+  lifecycle?: AttemptLifecycleState;
 }
 
 export interface ReviewQuestionItem extends ActiveExamQuestion {

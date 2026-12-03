@@ -48,6 +48,8 @@ export interface StudentTestCardItem {
   version: number;
   language: string;
   attempt_count_global: number;
+  pause_allowed: boolean;
+  is_free_mock: boolean;
   created_at: string;
 }
 

@@ -545,9 +545,14 @@ class AdminPhase3Store {
   // ---- Test Series Metadata & Versioning ----
 
   public getTestMeta(examId: string, isPublished: boolean): TestSeriesMeta {
+    const isFreeMock = examId === '33333333-3333-4333-8333-333333333300';
     const existing = this.state.test_meta[examId];
     if (existing) {
-      return existing;
+      return {
+        ...existing,
+        pause_allowed: existing.pause_allowed ?? isFreeMock,
+        is_free_mock: existing.is_free_mock ?? isFreeMock,
+      };
     }
     return {
       exam_id: examId,
@@ -563,6 +568,8 @@ class AdminPhase3Store {
       review_policy: this.state.settings.default_review_policy,
       randomize_questions: false,
       randomize_options: false,
+      pause_allowed: isFreeMock,
+      is_free_mock: isFreeMock,
       updated_at: new Date().toISOString(),
       versions: [],
     };

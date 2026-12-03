@@ -9,6 +9,7 @@ import type {
   Question,
   QuestionAnswerKey,
   QuestionOption,
+  QuestionStimulus,
 } from '../types/database.ts';
 
 export interface DatabaseState {
@@ -36,11 +37,15 @@ export const IDS = {
     recruitment: '22222222-2222-4222-8222-222222222203',
   },
   exams: {
+    freeMock: '33333333-3333-4333-8333-333333333300',
     mock1: '33333333-3333-4333-8333-333333333301',
     mock2: '33333333-3333-4333-8333-333333333302',
     mock3: '33333333-3333-4333-8333-333333333303',
   },
   sections: {
+    freePhysiology: '44444444-4444-4444-8444-444444444411',
+    freeBiomechanics: '44444444-4444-4444-8444-444444444412',
+    freeTraining: '44444444-4444-4444-8444-444444444413',
     e1Anatomy: '44444444-4444-4444-8444-444444444401',
     e1Psychology: '44444444-4444-4444-8444-444444444402',
     e1Training: '44444444-4444-4444-8444-444444444403',
@@ -54,6 +59,50 @@ export const IDS = {
     rahulSample: '99999999-9999-4999-8999-999999999901',
   },
 } as const;
+
+const PHYSIOLOGY_PASSAGE_STIMULUS: QuestionStimulus = {
+  group_id: 'stim-vo2-lactate-periodization',
+  title: 'Comprehension Passage — Exercise Physiology & Endurance Adaptation',
+  directions:
+    'Read the following scientific passage carefully and answer the questions given on the right. Key physiological terms are highlighted to assist quick reference.',
+  paragraphs: [
+    'Distance running performance depends on three interrelated physiological determinants: maximal oxygen uptake (VO2 max), fractional utilization at the lactate threshold, and running economy. While VO2 max defines the upper ceiling of aerobic ATP resynthesis, two athletes with identical VO2 max values frequently record markedly different 10 km race times because of differences in how high a percentage of VO2 max they can sustain without progressive blood lactate accumulation.',
+    'During a 12-week aerobic base mesocycle, consistent submaximal training induces central cardiovascular remodeling alongside peripheral skeletal-muscle adaptations. Centrally, expanded plasma volume and eccentric left-ventricular hypertrophy elevate stroke volume, enabling a greater maximal cardiac output even when maximal heart rate remains essentially unchanged.',
+    'Peripherally, slow-twitch Type I fibers exhibit pronounced increases in capillary density and mitochondrial density, enhancing oxidative enzyme activity and delaying the onset of blood lactate accumulation (OBLA). Consequently, a well-conditioned marathoner can cruise near 80–85% of VO2 max aerobically, whereas an untrained runner crosses the lactate threshold closer to 55–60% of VO2 max.',
+  ],
+  highlighted_terms: [
+    'VO2 max',
+    'lactate threshold',
+    'stroke volume',
+    'mitochondrial density',
+    'cardiac output',
+  ],
+};
+
+const BIOMECHANICS_CASE_STIMULUS: QuestionStimulus = {
+  group_id: 'stim-sprint-kinetics-case',
+  title: 'Applied Biomechanics Case Study — Track Sprint Acceleration',
+  directions:
+    'Analyze the following biomechanics laboratory case data and answer the questions that follow.',
+  paragraphs: [
+    'A sports biomechanics laboratory evaluated two collegiate 100m sprinters on an instrumented force-plate runway during the first 10 meters of block clearance. Sprinter A maintained a 45° shin angle at set position and applied a large horizontally oriented ground reaction force over a brief ground contact window, producing a high net horizontal impulse.',
+    'Sprinter B rose upright prematurely by step three, increasing vertical braking forces while decreasing horizontal propulsive force. Although both athletes generated comparable peak vertical forces, Sprinter A achieved a 0.18-second advantage at the 10-meter split because horizontal velocity gain is governed directly by the net horizontal impulse divided by body mass.',
+  ],
+  highlighted_terms: [
+    'ground reaction force',
+    'horizontal impulse',
+    'braking forces',
+    'center of mass',
+  ],
+};
+
+export const QUESTION_STIMULI: Record<string, QuestionStimulus> = {
+  '55555555-5555-4555-8555-555555555521': PHYSIOLOGY_PASSAGE_STIMULUS,
+  '55555555-5555-4555-8555-555555555522': PHYSIOLOGY_PASSAGE_STIMULUS,
+  '55555555-5555-4555-8555-555555555523': PHYSIOLOGY_PASSAGE_STIMULUS,
+  '55555555-5555-4555-8555-555555555524': BIOMECHANICS_CASE_STIMULUS,
+  '55555555-5555-4555-8555-555555555525': BIOMECHANICS_CASE_STIMULUS,
+};
 
 interface RawQuestionSeed {
   id: string;
@@ -357,6 +406,114 @@ const RAW_QUESTIONS: RawQuestionSeed[] = [
     explanation:
       'Whole-Part-Whole lets students experience the complete movement pattern first to establish context, isolate and correct specific technical sub-phases, and then reintegrate them into the full skill.',
   },
+  {
+    id: '55555555-5555-4555-8555-555555555521',
+    question_text:
+      'Based on the passage, why can two runners with identical VO2 max scores achieve noticeably different 10 km race finish times?',
+    question_type: 'MCQ',
+    image_url: null,
+    topic: 'Exercise Physiology',
+    difficulty: 'Medium',
+    options: [
+      'Maximal heart rate doubles after 12 weeks of aerobic base training',
+      'They may differ in the percentage of VO2 max they can sustain at the lactate threshold and in running economy',
+      'Type I skeletal muscle fibers stop consuming oxygen above 60% intensity',
+      'Blood lactate accumulation directly increases maximal aerobic speed',
+    ],
+    correctIndex: 1,
+    explanation:
+      'The passage states that athletes with equal VO2 max values often differ in fractional utilization at the lactate threshold (how high a % of VO2 max they sustain without progressive lactate rise) and running economy.',
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555522',
+    question_text:
+      'According to the passage, which central cardiovascular change primarily increases maximal cardiac output following a 12-week aerobic base mesocycle?',
+    question_type: 'MCQ',
+    image_url: null,
+    topic: 'Exercise Physiology',
+    difficulty: 'Medium',
+    options: [
+      'A sharp elevation in maximal heart rate above age-predicted norms',
+      'Elevated stroke volume resulting from expanded plasma volume and eccentric left-ventricular hypertrophy',
+      'Narrowing of systemic arterioles during submaximal running',
+      'Complete conversion of Type I fibers into glycolytic Type IIx fibers',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Maximal heart rate stays largely unchanged with endurance training; maximal cardiac output rises primarily because expanded plasma volume and eccentric ventricular hypertrophy raise stroke volume.',
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555523',
+    question_text:
+      'Which pair of peripheral adaptations in slow-twitch Type I fibers delays the onset of blood lactate accumulation (OBLA), as described in the passage?',
+    question_type: 'MCQ',
+    image_url: null,
+    topic: 'Exercise Physiology',
+    difficulty: 'Easy',
+    options: [
+      'Reduced capillary bed size and decreased oxidative enzymes',
+      'Higher capillary density and greater mitochondrial density',
+      'Shortened sarcomere length and lowered hemoglobin saturation',
+      'Decreased plasma volume and elevated resting sympathetic tone',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Increased capillary density improves oxygen diffusion into working fibers, while greater mitochondrial density boosts oxidative enzyme capacity, delaying OBLA.',
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555524',
+    question_text:
+      'In the biomechanics lab case study, what mechanical quantity directly explained Sprinter A’s 0.18-second advantage at the 10-meter split?',
+    question_type: 'MCQ',
+    image_url: null,
+    topic: 'Biomechanics',
+    difficulty: 'Medium',
+    options: [
+      'Higher vertical braking force during early upright posture',
+      'Greater net horizontal impulse relative to body mass',
+      'Longer ground contact duration with zero horizontal force',
+      'Reduced friction between the track spikes and runway surface',
+    ],
+    correctIndex: 1,
+    explanation:
+      'By the impulse-momentum relationship (Δv = J_net / m), horizontal velocity gain out of the blocks is directly proportional to the net horizontal impulse applied divided by body mass.',
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555525',
+    question_text:
+      'What technical error caused Sprinter B to lose acceleration efficiency by step three in the case study?',
+    question_type: 'MCQ',
+    image_url: null,
+    topic: 'Biomechanics',
+    difficulty: 'Easy',
+    options: [
+      'Maintaining a 45° shin angle out of the blocks',
+      'Rising upright prematurely, which elevated braking forces and lowered horizontal propulsion',
+      'Generating insufficient peak vertical force compared to Sprinter A',
+      'Running with too small an aerodynamic drag coefficient',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Rising upright too early directs the ground reaction force more vertically and increases anterior braking forces, sacrificing horizontal propulsive acceleration.',
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555526',
+    question_text:
+      'In the Harvard Step Test (long form), the Physical Efficiency Index (PEI) is calculated using exercise duration in seconds and the sum of recovery heartbeats counted during which three 30-second intervals after stopping?',
+    question_type: 'MCQ',
+    image_url: null,
+    topic: 'Test & Measurement',
+    difficulty: 'Hard',
+    options: [
+      '0–0.5 min, 1–1.5 min, and 2–2.5 min',
+      '1–1.5 min, 2–2.5 min, and 3–3.5 min',
+      '2–2.5 min, 4–4.5 min, and 6–6.5 min',
+      '0.5–1 min, 1.5–2 min, and 2.5–3 min',
+    ],
+    correctIndex: 1,
+    explanation:
+      'In the classic long-form Harvard Step Test, recovery pulse counts are taken at 1 to 1.5 minutes, 2 to 2.5 minutes, and 3 to 3.5 minutes post-exercise: PEI = (Duration in sec × 100) / (2 × sum of the 3 pulse counts).',
+  },
 ];
 
 export function createSeedDatabase(): DatabaseState {
@@ -399,6 +556,17 @@ export function createSeedDatabase(): DatabaseState {
 
   const exams: Exam[] = [
     {
+      exam_id: IDS.exams.freeMock,
+      category_id: IDS.categories.pe,
+      exam_name: 'PHE Free Full-Length Mock Test 1 — UGC NET & TGT/PGT PE',
+      duration_minutes: 25,
+      total_marks: 20,
+      instructions:
+        'Welcome to the official PHE Test Free Full-Length Mock Test. This paper contains 20 curated Physical Education questions across 3 sections: Anatomy & Exercise Physiology (7 Qs, including a 3-question comprehension passage & anatomical diagrams), Biomechanics & Kinesiology (6 Qs, including an applied lab case study), and Sports Training, Psychology & Measurement (7 Qs). Marking scheme: +1 mark for each correct answer, -0.25 mark for each wrong answer, and 0 for unanswered items. Pause & Resume is enabled on this free practice mock (up to 3 pauses). Answer keys and explanations unlock immediately after submission.',
+      is_published: true,
+      created_at: '2026-12-01T09:00:00.000Z',
+    },
+    {
       exam_id: IDS.exams.mock1,
       category_id: IDS.categories.pe,
       exam_name: 'PE Mock Test 1 — Foundation & Anatomy',
@@ -434,6 +602,10 @@ export function createSeedDatabase(): DatabaseState {
   ];
 
   const exam_sections: ExamSection[] = [
+    // Free Full-Length Mock Test
+    { section_id: IDS.sections.freePhysiology, exam_id: IDS.exams.freeMock, section_name: 'Anatomy & Exercise Physiology', section_order: 1 },
+    { section_id: IDS.sections.freeBiomechanics, exam_id: IDS.exams.freeMock, section_name: 'Biomechanics & Kinesiology', section_order: 2 },
+    { section_id: IDS.sections.freeTraining, exam_id: IDS.exams.freeMock, section_name: 'Sports Training, Psychology & Measurement', section_order: 3 },
     // Mock Test 1
     { section_id: IDS.sections.e1Anatomy, exam_id: IDS.exams.mock1, section_name: 'Anatomy', section_order: 1 },
     { section_id: IDS.sections.e1Psychology, exam_id: IDS.exams.mock1, section_name: 'Sports Psychology', section_order: 2 },
@@ -489,6 +661,30 @@ export function createSeedDatabase(): DatabaseState {
   const qId = (n: number) => RAW_QUESTIONS[n - 1].id;
 
   const exam_question_map: ExamQuestionMap[] = [
+    // Free Full-Length Mock Test: 20 questions (+1 / -0.25) across 3 sections with shared passages & diagrams
+    { exam_id: IDS.exams.freeMock, question_id: qId(21), section_id: IDS.sections.freePhysiology, question_number: 1, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(22), section_id: IDS.sections.freePhysiology, question_number: 2, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(23), section_id: IDS.sections.freePhysiology, question_number: 3, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(1), section_id: IDS.sections.freePhysiology, question_number: 4, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(11), section_id: IDS.sections.freePhysiology, question_number: 5, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(2), section_id: IDS.sections.freePhysiology, question_number: 6, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(3), section_id: IDS.sections.freePhysiology, question_number: 7, marks: 1, negative_marks: 0.25 },
+
+    { exam_id: IDS.exams.freeMock, question_id: qId(24), section_id: IDS.sections.freeBiomechanics, question_number: 8, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(25), section_id: IDS.sections.freeBiomechanics, question_number: 9, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(13), section_id: IDS.sections.freeBiomechanics, question_number: 10, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(14), section_id: IDS.sections.freeBiomechanics, question_number: 11, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(15), section_id: IDS.sections.freeBiomechanics, question_number: 12, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(4), section_id: IDS.sections.freeBiomechanics, question_number: 13, marks: 1, negative_marks: 0.25 },
+
+    { exam_id: IDS.exams.freeMock, question_id: qId(5), section_id: IDS.sections.freeTraining, question_number: 14, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(6), section_id: IDS.sections.freeTraining, question_number: 15, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(7), section_id: IDS.sections.freeTraining, question_number: 16, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(8), section_id: IDS.sections.freeTraining, question_number: 17, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(9), section_id: IDS.sections.freeTraining, question_number: 18, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(16), section_id: IDS.sections.freeTraining, question_number: 19, marks: 1, negative_marks: 0.25 },
+    { exam_id: IDS.exams.freeMock, question_id: qId(26), section_id: IDS.sections.freeTraining, question_number: 20, marks: 1, negative_marks: 0.25 },
+
     // Exam 1: 10 questions (1 mark each, 0.25 negative)
     { exam_id: IDS.exams.mock1, question_id: qId(1), section_id: IDS.sections.e1Anatomy, question_number: 1, marks: 1, negative_marks: 0.25 },
     { exam_id: IDS.exams.mock1, question_id: qId(3), section_id: IDS.sections.e1Anatomy, question_number: 2, marks: 1, negative_marks: 0.25 },

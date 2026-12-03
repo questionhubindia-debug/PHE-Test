@@ -24,7 +24,7 @@ import type {
   SectionPerformance,
   TableRowCounts,
 } from '../types/database.ts';
-import { createSeedDatabase } from './seedData.ts';
+import { createSeedDatabase, QUESTION_STIMULI } from './seedData.ts';
 import { validateSafeImageUrl } from './store.ts';
 
 export const BLUEPRINT_TABLE_NAMES: Array<keyof TableRowCounts> = [
@@ -55,6 +55,7 @@ export interface SupabaseVerificationPayload {
   has_service_role_key: boolean;
   connected: boolean;
   all_tables_ready: boolean;
+  discovered_tables?: string[];
   tables: TableVerificationResult[];
   message: string;
 }
@@ -194,6 +195,27 @@ export class SupabaseCbtStore {
     const missing = results.filter((r) => !r.exists).map((r) => r.table);
     const hasPermDenied = results.some((r) => (r.error || '').toLowerCase().includes('permission denied'));
 
+    let discoveredTables: string[] = [];
+    if (!allReady) {
+      try {
+        const specRes = await fetch(`${url.replace(/\/$/, '')}/rest/v1/`, {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            Accept: 'application/openapi+json',
+          },
+        });
+        if (specRes.ok) {
+          const spec = (await specRes.json()) as { paths?: Record<string, unknown> };
+          discoveredTables = Object.keys(spec.paths ?? {})
+            .filter((p) => p.startsWith('/') && p.length > 1 && !p.startsWith('/rpc/'))
+            .map((p) => p.slice(1));
+        }
+      } catch {
+        // Ignore OpenAPI inspection failure
+      }
+    }
+
     let message: string;
     if (allReady) {
       message = 'Connected to Supabase — all 10 blueprint tables verified and live.';
@@ -205,9 +227,11 @@ export class SupabaseCbtStore {
         'All 10 tables exist in Supabase, but PostgreSQL returned permission denied. Run the GRANT block at the bottom of 001_initial_schema.sql in Supabase SQL Editor and re-verify.';
     } else if (anyReachable) {
       message = `Connected to Supabase, but ${missing.length} table(s) are missing: ${missing.join(', ')}. Run 001_initial_schema.sql in Supabase SQL Editor.`;
+    } else if (discoveredTables.length > 0) {
+      message = `Connected to Supabase, found existing tables (${discoveredTables.join(', ')}), but the 10 PE CBT blueprint tables are not present yet.`;
     } else {
       message =
-        'Could not reach Supabase tables. Verify SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and confirm 001_initial_schema.sql has been executed.';
+        'Connected to Supabase, but the public schema has 0 exposed tables. Run supabase/migrations/001_initial_schema.sql in your Supabase SQL Editor.';
     }
 
     return {
@@ -216,8 +240,9 @@ export class SupabaseCbtStore {
       has_url: hasUrl,
       has_anon_key: hasAnon,
       has_service_role_key: hasService,
-      connected: anyReachable,
+      connected: anyReachable || discoveredTables.length > 0,
       all_tables_ready: allReady,
+      discovered_tables: discoveredTables,
       tables: results,
       message,
     };
@@ -573,6 +598,7 @@ export class SupabaseCbtStore {
         marks: Number(m.marks),
         negative_marks: Number(m.negative_marks),
         options: qOpts,
+        stimulus: QUESTION_STIMULI[q.question_id] ?? null,
       });
     }
     return results;

@@ -641,9 +641,15 @@ export function TestCard({
   return (
     <article className="group flex flex-col rounded-[18px] border border-[#e8e3ef] bg-white p-5 shadow-[0_8px_28px_rgba(36,20,65,0.05)] transition hover:-translate-y-0.5 hover:border-[#cdb8f6] hover:shadow-[0_14px_34px_rgba(109,40,217,0.10)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusBadge tone={isFull ? 'purple' : 'magenta'}>
-          {isFull ? 'Full-Length Mock' : 'Topic-Wise Test'}
-        </StatusBadge>
+        <div className="flex items-center gap-1.5">
+          {test.is_free_mock ? (
+            <StatusBadge tone="success">Free Mock Test</StatusBadge>
+          ) : (
+            <StatusBadge tone={isFull ? 'purple' : 'magenta'}>
+              {isFull ? 'Full-Length Mock' : 'Topic-Wise Test'}
+            </StatusBadge>
+          )}
+        </div>
         <StatusBadge tone={availBadge.tone}>{availBadge.label}</StatusBadge>
       </div>
 

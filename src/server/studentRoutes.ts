@@ -130,6 +130,8 @@ function toStudentTestCard(
     version: meta.version,
     language: meta.language,
     attempt_count_global: globalAttemptCount,
+    pause_allowed: Boolean(meta.pause_allowed),
+    is_free_mock: Boolean(meta.is_free_mock),
     created_at: exam.created_at,
   };
 }
@@ -175,10 +177,30 @@ async function fetchPracticeTopicsSafe(): Promise<Array<{ topic: string; count: 
   }
 }
 
+async function fetchAllExamsSafe(): Promise<ExamCatalogItem[]> {
+  try {
+    return isSupabaseConfigured()
+      ? await supabaseStore.listExams(true)
+      : cbtStore.listExams(true);
+  } catch (err) {
+    if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+      return cbtStore.listExams(true);
+    }
+    throw err;
+  }
+}
+
 async function fetchUserAttemptsSafe(userId: string): Promise<AttemptHistoryItem[]> {
-  return isSupabaseConfigured()
-    ? await supabaseStore.listUserAttempts(userId)
-    : cbtStore.listUserAttempts(userId);
+  try {
+    return isSupabaseConfigured()
+      ? await supabaseStore.listUserAttempts(userId)
+      : cbtStore.listUserAttempts(userId);
+  } catch (err) {
+    if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+      return cbtStore.listUserAttempts(userId);
+    }
+    throw err;
+  }
 }
 
 async function fetchGlobalAttemptCounts(examIds: string[]): Promise<Map<string, number>> {
@@ -621,9 +643,7 @@ export function registerStudentPlatformRoutes(
       }
 
       const nowMs = Date.now();
-      const allExams = isSupabaseConfigured()
-        ? await supabaseStore.listExams(true)
-        : cbtStore.listExams(true);
+      const allExams = await fetchAllExamsSafe();
       const exam = allExams.find((e) => e.exam_id === testId);
 
       if (!exam) {
@@ -643,9 +663,14 @@ export function registerStudentPlatformRoutes(
         return;
       }
 
-      const globalCount = isSupabaseConfigured()
-        ? await supabaseStore.getExamAttemptCount(exam.exam_id)
-        : cbtStore.getExamAttemptCount(exam.exam_id);
+      let globalCount = 0;
+      try {
+        globalCount = isSupabaseConfigured()
+          ? await supabaseStore.getExamAttemptCount(exam.exam_id)
+          : cbtStore.getExamAttemptCount(exam.exam_id);
+      } catch {
+        globalCount = cbtStore.getExamAttemptCount(exam.exam_id);
+      }
       const card = toStudentTestCard(exam, globalCount, nowMs);
 
       let studentAttemptsUsed = 0;
@@ -760,18 +785,38 @@ export function registerStudentPlatformRoutes(
           }
 
           // Server resolves active immutable test version & creates attempt
-          const session = isSupabaseConfigured()
-            ? await supabaseStore.startOrResumeAttempt(user.user_id, exam.exam_id, false)
-            : cbtStore.startOrResumeAttempt(user.user_id, exam.exam_id, false);
+          let session;
+          try {
+            session = isSupabaseConfigured()
+              ? await supabaseStore.startOrResumeAttempt(user.user_id, exam.exam_id, false)
+              : cbtStore.startOrResumeAttempt(user.user_id, exam.exam_id, false);
+          } catch (err) {
+            if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+              cbtStore.ensureProfile(user);
+              session = cbtStore.startOrResumeAttempt(user.user_id, exam.exam_id, false);
+            } else {
+              throw err;
+            }
+          }
           return { attempt_id: session.attempt.attempt_id, resumed: false };
         })();
         inFlightAttemptStarts.set(lockKey, pending);
       }
 
       const result = await pending;
-      const session = isSupabaseConfigured()
-        ? await supabaseStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin')
-        : cbtStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin');
+      let session;
+      try {
+        session = isSupabaseConfigured()
+          ? await supabaseStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin')
+          : cbtStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin');
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          cbtStore.ensureProfile(user);
+          session = cbtStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin');
+        } else {
+          throw err;
+        }
+      }
 
       res.status(result.resumed ? 200 : 201).json({
         attempt_id: result.attempt_id,
@@ -887,9 +932,18 @@ export function registerStudentPlatformRoutes(
           res.status(400).json({ error: 'Full name must be between 2 and 80 characters.' });
           return;
         }
-        updatedUser = isSupabaseConfigured()
-          ? await supabaseStore.updateProfileName(user.user_id, trimmed)
-          : cbtStore.updateProfileName(user.user_id, trimmed);
+        try {
+          updatedUser = isSupabaseConfigured()
+            ? await supabaseStore.updateProfileName(user.user_id, trimmed)
+            : cbtStore.updateProfileName(user.user_id, trimmed);
+        } catch (err) {
+          if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+            cbtStore.ensureProfile(user);
+            updatedUser = cbtStore.updateProfileName(user.user_id, trimmed);
+          } else {
+            throw err;
+          }
+        }
       }
 
       let targetExam = adminPhase3Store.getStudentTargetExam(user.user_id);

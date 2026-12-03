@@ -198,6 +198,8 @@ export interface TestSeriesMeta {
   review_policy: 'after_submit' | 'after_window' | 'never';
   randomize_questions: boolean;
   randomize_options: boolean;
+  pause_allowed?: boolean;
+  is_free_mock?: boolean;
   updated_at: string;
   versions: TestSeriesVersionRecord[];
 }

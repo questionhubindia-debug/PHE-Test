@@ -378,6 +378,7 @@ export function StudentTestDetailPage({
         <div className="space-y-6 lg:col-span-8">
           <div className="rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.05)] sm:p-7">
             <div className="flex flex-wrap items-center gap-2">
+              {test.is_free_mock && <StatusBadge tone="success">Free Mock Test</StatusBadge>}
               <StatusBadge tone={test.test_type === 'full_length' ? 'purple' : 'magenta'}>
                 {test.test_type === 'full_length' ? 'Full-Length Mock' : 'Topic-Wise Test'}
               </StatusBadge>
@@ -498,6 +499,12 @@ export function StudentTestDetailPage({
                 <span>Allowed Attempts</span>
                 <strong className="text-[#181326]">
                   {test.attempt_limit !== null ? test.attempt_limit : 'Unlimited'}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Pause Policy</span>
+                <strong className="text-[#181326]">
+                  {test.pause_allowed ? 'Pause Allowed (up to 3)' : 'Strict Timed (No Pause)'}
                 </strong>
               </div>
               {user && (
@@ -740,10 +747,14 @@ export function StudentExamInstructionsPage({
           <div className="rounded-xl border border-[#e8e3ef] p-4">
             <h2 className="text-sm font-bold text-[#181326]">Timer &amp; Submission Behavior</h2>
             <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#4c455c]">
-              <li>The countdown timer runs continuously once your attempt begins.</li>
-              <li>Your responses are autosaved to the server on every selection.</li>
-              <li>The exam submits automatically when the timer reaches 00:00.</li>
-              <li>Final scores are calculated securely on the server after submission.</li>
+              <li>The countdown timer is controlled by the server once your attempt begins.</li>
+              <li>
+                {test.pause_allowed
+                  ? 'Pause & Resume is enabled on this mock (up to 3 server-recorded pauses). Questions are hidden while paused.'
+                  : 'Strict exam timing is active — pause is disabled for this test.'}
+              </li>
+              <li>Your responses are autosaved continuously and recover safely after refresh.</li>
+              <li>The exam submits automatically when the server timer reaches 00:00:00.</li>
             </ul>
           </div>
         </div>

@@ -25,7 +25,7 @@ import type {
   SectionPerformance,
   TableRowCounts,
 } from '../types/database.ts';
-import { createSeedDatabase, type DatabaseState, IDS } from './seedData.ts';
+import { createSeedDatabase, type DatabaseState, IDS, QUESTION_STIMULI } from './seedData.ts';
 
 interface StoredCredential {
   user_id: string;
@@ -141,6 +141,75 @@ class CbtStore {
 
   constructor() {
     this.state = this.loadInitialState();
+    this.syncSeedUpdates();
+  }
+
+  private syncSeedUpdates(): void {
+    const seed = createSeedDatabase();
+    let changed = false;
+
+    const existingCategoryIds = new Set(this.state.db.exam_categories.map((c) => c.category_id));
+    for (const cat of seed.exam_categories) {
+      if (!existingCategoryIds.has(cat.category_id)) {
+        this.state.db.exam_categories.push(cat);
+        changed = true;
+      }
+    }
+
+    const existingExamIds = new Set(this.state.db.exams.map((e) => e.exam_id));
+    for (const exam of seed.exams) {
+      if (!existingExamIds.has(exam.exam_id)) {
+        this.state.db.exams.unshift(exam);
+        changed = true;
+      }
+    }
+
+    const existingSectionIds = new Set(this.state.db.exam_sections.map((s) => s.section_id));
+    for (const sec of seed.exam_sections) {
+      if (!existingSectionIds.has(sec.section_id)) {
+        this.state.db.exam_sections.push(sec);
+        changed = true;
+      }
+    }
+
+    const existingQuestionIds = new Set(this.state.db.questions.map((q) => q.question_id));
+    for (const q of seed.questions) {
+      if (!existingQuestionIds.has(q.question_id)) {
+        this.state.db.questions.push(q);
+        changed = true;
+      }
+    }
+
+    const existingOptionIds = new Set(this.state.db.question_options.map((o) => o.option_id));
+    for (const opt of seed.question_options) {
+      if (!existingOptionIds.has(opt.option_id)) {
+        this.state.db.question_options.push(opt);
+        changed = true;
+      }
+    }
+
+    const existingKeyIds = new Set(this.state.db.question_answer_key.map((k) => k.question_id));
+    for (const key of seed.question_answer_key) {
+      if (!existingKeyIds.has(key.question_id)) {
+        this.state.db.question_answer_key.push(key);
+        changed = true;
+      }
+    }
+
+    const existingMappings = new Set(
+      this.state.db.exam_question_map.map((m) => `${m.exam_id}:${m.question_id}`)
+    );
+    for (const map of seed.exam_question_map) {
+      const composite = `${map.exam_id}:${map.question_id}`;
+      if (!existingMappings.has(composite)) {
+        this.state.db.exam_question_map.push(map);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.persist();
+    }
   }
 
   private loadInitialState(): PersistedData {
@@ -231,6 +300,14 @@ class CbtStore {
       user_id: profile.user_id,
       password_hash: hashPassword(password),
     });
+    this.persist();
+    return profile;
+  }
+
+  public ensureProfile(profile: Profile): Profile {
+    const existing = this.state.db.profiles.find((p) => p.user_id === profile.user_id);
+    if (existing) return existing;
+    this.state.db.profiles.push({ ...profile });
     this.persist();
     return profile;
   }
@@ -362,6 +439,7 @@ class CbtStore {
         marks: mapping.marks,
         negative_marks: mapping.negative_marks,
         options,
+        stimulus: QUESTION_STIMULI[q.question_id] ?? null,
       });
     }
     return results;

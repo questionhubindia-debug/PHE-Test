@@ -76,6 +76,12 @@ export function PublicHomePage({
     void loadHome();
   }, [loadHome]);
 
+  const freeMockTest =
+    data?.featured_tests.find((t) => t.is_free_mock) ??
+    data?.latest_tests.find((t) => t.is_free_mock) ??
+    null;
+  const freeMockPath = `/student/tests/${freeMockTest?.exam_id ?? '33333333-3333-4333-8333-333333333300'}`;
+
   const quickTiles = [
     {
       title: 'Test Series',
@@ -122,7 +128,7 @@ export function PublicHomePage({
               'radial-gradient(circle at 18% 25%, #f472b6 0%, transparent 45%), radial-gradient(circle at 82% 70%, #a78bfa 0%, transparent 45%)',
           }}
         />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-12 lg:px-8 lg:py-20">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pt-14 pb-20 sm:px-6 sm:pt-16 sm:pb-24 lg:grid-cols-12 lg:px-8 lg:pt-20 lg:pb-28">
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-[#f3e8ff]">
               <Activity className="h-3.5 w-3.5 text-[#f9a8d4]" />
@@ -140,18 +146,18 @@ export function PublicHomePage({
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
-                onClick={() => onNavigate('/student/tests')}
+                onClick={() => onNavigate(freeMockPath)}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#5b21b6] shadow-lg transition hover:bg-[#f3e8ff]"
               >
-                Explore Test Series
+                Take Free Mock Test
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate(user ? '/student' : '/register')}
+                onClick={() => onNavigate('/student/tests')}
                 className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
               >
-                {user ? 'Open My Dashboard' : 'Create Free Account'}
+                Explore All Test Series
               </button>
             </div>
 
@@ -228,18 +234,18 @@ export function PublicHomePage({
                     <div className="rounded-xl border border-[#e8e3ef] p-2.5">
                       <div className="text-[11px] text-[#6b6479]">Palette</div>
                       <div className="mt-1 flex justify-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#16a34a]" />
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#7c3aed]" />
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#dc2626]" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#2f9e44]" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#6d4c9f]" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#dc4626]" />
                       </div>
                     </div>
                     <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Scoring</div>
-                      <div className="mt-0.5 text-xs font-extrabold text-[#6d28d9]">Server-Side</div>
+                      <div className="text-[11px] text-[#6b6479]">Free Mock</div>
+                      <div className="mt-0.5 text-xs font-extrabold text-[#2b60b4]">20 Qs · 25m</div>
                     </div>
                     <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Solutions</div>
-                      <div className="mt-0.5 text-xs font-extrabold text-[#db2777]">Post-Submit</div>
+                      <div className="text-[11px] text-[#6b6479]">Scoring</div>
+                      <div className="mt-0.5 text-xs font-extrabold text-[#15803d]">Server-Side</div>
                     </div>
                   </div>
                 </div>
@@ -250,7 +256,7 @@ export function PublicHomePage({
       </section>
 
       {/* 3. Quick-Access Category Tiles */}
-      <section className="mx-auto -mt-7 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative z-10 mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {quickTiles.map((tile) => {
             const Icon = tile.icon;

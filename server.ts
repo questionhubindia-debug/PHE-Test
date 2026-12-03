@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { adminPhase3Store } from './src/server/adminPhase3Store.ts';
 import { registerAdminPhase3Routes } from './src/server/adminRoutes.ts';
+import { registerCbtRoutes } from './src/server/cbt/cbtRoutes.ts';
 import { registerStudentPlatformRoutes } from './src/server/studentRoutes.ts';
 import { cbtStore, signSessionToken, verifySessionToken } from './src/server/store.ts';
 import {
@@ -81,13 +82,18 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
 }
 
 function getAppOrigin(req: Request): string {
+  const forwardedHost = (req.headers['x-forwarded-host'] as string || '').split(',')[0].trim();
+  const rawHost = forwardedHost || (req.headers.host || '').trim();
+  if (rawHost && !/^localhost(:\d+)?$/i.test(rawHost) && !/^127\.0\.0\.1(:\d+)?$/.test(rawHost)) {
+    const proto = ((req.headers['x-forwarded-proto'] as string) || 'https').split(',')[0].trim();
+    return `${proto}://${rawHost}`.replace(/\/$/, '');
+  }
   const configured = (process.env.APP_URL || '').trim();
   if (configured && /^https?:\/\//i.test(configured)) {
     return configured.replace(/\/$/, '');
   }
   const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
-  const host = (req.headers['x-forwarded-host'] as string) || req.headers.host || `localhost:${PORT}`;
-  return `${proto}://${host}`;
+  return `${proto}://${rawHost || `localhost:${PORT}`}`;
 }
 
 async function startServer(): Promise<void> {
@@ -420,9 +426,19 @@ async function startServer(): Promise<void> {
         res.status(400).json({ error: 'Full name must be between 2 and 80 characters.' });
         return;
       }
-      const user = isSupabaseConfigured()
-        ? await supabaseStore.updateProfileName(req.user!.user_id, full_name)
-        : cbtStore.updateProfileName(req.user!.user_id, full_name);
+      let user: Profile;
+      try {
+        user = isSupabaseConfigured()
+          ? await supabaseStore.updateProfileName(req.user!.user_id, full_name)
+          : cbtStore.updateProfileName(req.user!.user_id, full_name);
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          cbtStore.ensureProfile(req.user!);
+          user = cbtStore.updateProfileName(req.user!.user_id, full_name);
+        } else {
+          throw err;
+        }
+      }
       res.json({ user });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update profile.' });
@@ -433,9 +449,18 @@ async function startServer(): Promise<void> {
 
   app.get('/api/attempts', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const attempts = isSupabaseConfigured()
-        ? await supabaseStore.listUserAttempts(req.user!.user_id)
-        : cbtStore.listUserAttempts(req.user!.user_id);
+      let attempts;
+      try {
+        attempts = isSupabaseConfigured()
+          ? await supabaseStore.listUserAttempts(req.user!.user_id)
+          : cbtStore.listUserAttempts(req.user!.user_id);
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          attempts = cbtStore.listUserAttempts(req.user!.user_id);
+        } else {
+          throw err;
+        }
+      }
       res.json({ attempts });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load attempts.' });
@@ -449,9 +474,19 @@ async function startServer(): Promise<void> {
         res.status(400).json({ error: 'exam_id is required.' });
         return;
       }
-      const session = isSupabaseConfigured()
-        ? await supabaseStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new))
-        : cbtStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new));
+      let session;
+      try {
+        session = isSupabaseConfigured()
+          ? await supabaseStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new))
+          : cbtStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new));
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          cbtStore.ensureProfile(req.user!);
+          session = cbtStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new));
+        } else {
+          throw err;
+        }
+      }
       res.status(201).json(session);
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to start exam.' });
@@ -460,17 +495,30 @@ async function startServer(): Promise<void> {
 
   app.get('/api/attempts/:attemptId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const session = isSupabaseConfigured()
-        ? await supabaseStore.getAttemptSession(
-            String(req.params.attemptId),
-            req.user!.user_id,
-            req.user!.role === 'admin'
-          )
-        : cbtStore.getAttemptSession(
+      let session;
+      try {
+        session = isSupabaseConfigured()
+          ? await supabaseStore.getAttemptSession(
+              String(req.params.attemptId),
+              req.user!.user_id,
+              req.user!.role === 'admin'
+            )
+          : cbtStore.getAttemptSession(
+              String(req.params.attemptId),
+              req.user!.user_id,
+              req.user!.role === 'admin'
+            );
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          session = cbtStore.getAttemptSession(
             String(req.params.attemptId),
             req.user!.user_id,
             req.user!.role === 'admin'
           );
+        } else {
+          throw err;
+        }
+      }
       res.json(session);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to load attempt.';
@@ -489,21 +537,36 @@ async function startServer(): Promise<void> {
         res.status(400).json({ error: 'selected_option_id must be a string or null.' });
         return;
       }
-      const saved = isSupabaseConfigured()
-        ? await supabaseStore.upsertAttemptAnswer(
-            String(req.params.attemptId),
-            req.user!.user_id,
-            question_id,
-            selected_option_id ?? null,
-            Boolean(marked_for_review)
-          )
-        : cbtStore.upsertAttemptAnswer(
+      let saved;
+      try {
+        saved = isSupabaseConfigured()
+          ? await supabaseStore.upsertAttemptAnswer(
+              String(req.params.attemptId),
+              req.user!.user_id,
+              question_id,
+              selected_option_id ?? null,
+              Boolean(marked_for_review)
+            )
+          : cbtStore.upsertAttemptAnswer(
+              String(req.params.attemptId),
+              req.user!.user_id,
+              question_id,
+              selected_option_id ?? null,
+              Boolean(marked_for_review)
+            );
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          saved = cbtStore.upsertAttemptAnswer(
             String(req.params.attemptId),
             req.user!.user_id,
             question_id,
             selected_option_id ?? null,
             Boolean(marked_for_review)
           );
+        } else {
+          throw err;
+        }
+      }
       res.json({ answer: saved });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to save response.';
@@ -513,9 +576,18 @@ async function startServer(): Promise<void> {
 
   app.post('/api/attempts/:attemptId/submit', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const review = isSupabaseConfigured()
-        ? await supabaseStore.submitAttempt(String(req.params.attemptId), req.user!.user_id)
-        : cbtStore.submitAttempt(String(req.params.attemptId), req.user!.user_id);
+      let review;
+      try {
+        review = isSupabaseConfigured()
+          ? await supabaseStore.submitAttempt(String(req.params.attemptId), req.user!.user_id)
+          : cbtStore.submitAttempt(String(req.params.attemptId), req.user!.user_id);
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          review = cbtStore.submitAttempt(String(req.params.attemptId), req.user!.user_id);
+        } else {
+          throw err;
+        }
+      }
       res.json(review);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to submit exam.';
@@ -525,17 +597,30 @@ async function startServer(): Promise<void> {
 
   app.get('/api/attempts/:attemptId/review', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const review = isSupabaseConfigured()
-        ? await supabaseStore.getAttemptReview(
-            String(req.params.attemptId),
-            req.user!.user_id,
-            req.user!.role === 'admin'
-          )
-        : cbtStore.getAttemptReview(
+      let review;
+      try {
+        review = isSupabaseConfigured()
+          ? await supabaseStore.getAttemptReview(
+              String(req.params.attemptId),
+              req.user!.user_id,
+              req.user!.role === 'admin'
+            )
+          : cbtStore.getAttemptReview(
+              String(req.params.attemptId),
+              req.user!.user_id,
+              req.user!.role === 'admin'
+            );
+      } catch (err) {
+        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+          review = cbtStore.getAttemptReview(
             String(req.params.attemptId),
             req.user!.user_id,
             req.user!.role === 'admin'
           );
+        } else {
+          throw err;
+        }
+      }
       res.json(review);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to load review.';
@@ -718,6 +803,9 @@ async function startServer(): Promise<void> {
   // ---- Phase 4 Student Platform Routes ----
   registerStudentPlatformRoutes(app, requireAuth, getAppOrigin);
 
+  // ---- Phase 5 CBT Exam Engine Routes ----
+  registerCbtRoutes(app, requireAuth);
+
   // ---- Frontend Serving (Vite Dev Middleware or Built Static Dist) ----
 
   if (process.env.NODE_ENV !== 'production') {
@@ -737,6 +825,20 @@ async function startServer(): Promise<void> {
   app.listen(PORT, '0.0.0.0', () => {
     const modeLabel = isSupabaseConfigured() ? 'Supabase PostgreSQL' : 'Local Fallback';
     console.log(`Kinesis CBT server listening on http://0.0.0.0:${PORT} [${modeLabel}]`);
+
+    if (isSupabaseConfigured()) {
+      void (async () => {
+        try {
+          const counts = await supabaseStore.getTableRowCounts();
+          if (counts.exam_categories === 0 && counts.exams === 0) {
+            await supabaseStore.seedCatalogToSupabase();
+            console.log('Seeded default PE exam catalog & Free Mock Test into Supabase.');
+          }
+        } catch {
+          // Non-blocking: schema may not be initialized yet
+        }
+      })();
+    }
   });
 }
 

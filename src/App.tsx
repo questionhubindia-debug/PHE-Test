@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, LogOut, ShieldCheck } from 'lucide-react';
 import { AuthModal } from './components/AuthModal.tsx';
 import { PeAdminView } from './components/PeAdminView.tsx';
-import { PeExamView } from './components/PeInstructionsAndExamViews.tsx';
+import { CbtExamPage } from './components/student/cbt/CbtExamPage.tsx';
 import { PublicHomePage } from './components/student/PublicHomePage.tsx';
 import {
   ForgotPasswordPage,
@@ -22,18 +22,15 @@ import {
   StudentTestSeriesPage,
 } from './components/student/StudentTestsPages.tsx';
 import {
-  ErrorState,
-  LoadingSkeleton,
   StudentFooter,
   StudentHeader,
   StudentWorkspaceShell,
 } from './components/student/StudentUiKit.tsx';
-import { api, setAuthToken } from './lib/api.ts';
+import { api, getAuthToken, setAuthToken } from './lib/api.ts';
 import { safeRedirectPath } from './lib/studentApi.ts';
 import type {
   AttemptHistoryItem,
   AttemptReviewPayload,
-  AttemptSessionPayload,
   ExamCategory,
   Profile,
 } from './types/database.ts';
@@ -121,10 +118,6 @@ export default function App() {
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [attempts, setAttempts] = useState<AttemptHistoryItem[]>([]);
 
-  const [activeSession, setActiveSession] = useState<AttemptSessionPayload | null>(null);
-  const [loadingExamSession, setLoadingExamSession] = useState(false);
-  const [examSessionError, setExamSessionError] = useState<string | null>(null);
-
   const [activeReview, setActiveReview] = useState<AttemptReviewPayload | null>(null);
   const [loadingReview, setLoadingReview] = useState(false);
 
@@ -159,6 +152,49 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Fallback OAuth hash handler in case Supabase redirects to Site URL (/) instead of /auth/callback
+  useEffect(() => {
+    if (!window.location.hash || !window.location.hash.includes('access_token=')) return;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const accessToken = hashParams.get('access_token');
+    const authType = hashParams.get('type');
+    if (!accessToken) return;
+
+    if (authType === 'recovery') {
+      if (window.location.pathname !== '/reset-password') {
+        navigate(`/reset-password${window.location.hash}`, true);
+      }
+      return;
+    }
+
+    if (window.opener && window.opener !== window) {
+      window.opener.postMessage(
+        { type: 'SUPABASE_OAUTH_SUCCESS', access_token: accessToken },
+        window.location.origin
+      );
+      window.close();
+      return;
+    }
+
+    // Direct (non-popup) OAuth completion
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    setAuthToken(accessToken);
+    api
+      .getMe()
+      .then((me) => {
+        if (me.user) {
+          setUser(me.user);
+          notify(`Welcome, ${me.user.full_name}`);
+          navigate('/student', true);
+        } else {
+          setAuthToken(null);
+        }
+      })
+      .catch(() => {
+        setAuthToken(null);
+      });
+  }, [navigate, notify]);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -206,32 +242,6 @@ export default function App() {
       navigate(next, true);
     }
   }, [user, route.kind, route.search, navigate]);
-
-  // Load exam session when navigating directly to /student/exam/:attemptId
-  useEffect(() => {
-    if (route.kind !== 'student_exam' || !route.paramId || !user) return;
-    if (activeSession && activeSession.attempt.attempt_id === route.paramId) return;
-
-    let cancelled = false;
-    setLoadingExamSession(true);
-    setExamSessionError(null);
-    api
-      .getAttemptSession(route.paramId)
-      .then((session) => {
-        if (!cancelled) setActiveSession(session);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setExamSessionError(err instanceof Error ? err.message : 'Unable to load exam attempt.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingExamSession(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [route.kind, route.paramId, user, activeSession]);
 
   // Open specific attempt review if ?attempt= is present on /student/results
   const openResultReview = useCallback(
@@ -292,7 +302,6 @@ export default function App() {
     setAuthToken(null);
     setUser(null);
     setAttempts([]);
-    setActiveSession(null);
     setActiveReview(null);
     notify('Signed out safely');
     navigate('/', true);
@@ -306,22 +315,19 @@ export default function App() {
   );
 
   const handleAttemptStarted = useCallback(
-    (attemptId: string, session: AttemptSessionPayload) => {
-      setActiveSession(session);
+    (attemptId: string) => {
       navigate(`/student/exam/${encodeURIComponent(attemptId)}`);
     },
     [navigate]
   );
 
-  const handleExamSubmitted = useCallback(
-    async (review: AttemptReviewPayload) => {
-      setActiveSession(null);
-      setActiveReview(review);
+  const handleCbtSubmitted = useCallback(
+    async (attemptId: string) => {
+      setActiveReview(null);
       await loadAttempts();
-      notify('Examination submitted and graded');
-      navigate(`/student/results?attempt=${encodeURIComponent(review.attempt.attempt_id)}`, true);
+      navigate(`/student/results?attempt=${encodeURIComponent(attemptId)}`, true);
     },
-    [loadAttempts, navigate, notify]
+    [loadAttempts, navigate]
   );
 
   /* ==========================================================================
@@ -392,28 +398,24 @@ export default function App() {
    * 2. FULL-FOCUS CBT EXAMINATION ROUTE (/student/exam/:attemptId)
    * ========================================================================== */
   if (route.kind === 'student_exam') {
+    const authToken = getAuthToken();
+    if (!user || !authToken || !route.paramId) {
+      return null;
+    }
     return (
-      <div className="min-h-screen bg-[#f6f8fb] px-3 py-4 sm:px-6">
-        <div className="mx-auto max-w-[1380px]">
-          {loadingExamSession ? (
-            <LoadingSkeleton cards={2} />
-          ) : examSessionError || !activeSession ? (
-            <ErrorState
-              message={examSessionError || 'Exam session could not be loaded.'}
-              onRetry={() => navigate('/student/tests')}
-            />
-          ) : (
-            <PeExamView
-              session={activeSession}
-              onSubmitted={(review) => void handleExamSubmitted(review)}
-              onNotify={notify}
-            />
-          )}
-        </div>
+      <>
+        <CbtExamPage
+          attemptId={route.paramId}
+          token={authToken}
+          user={user}
+          onExitToTests={() => navigate('/student/tests')}
+          onSubmitted={(id) => void handleCbtSubmitted(id)}
+          onToast={notify}
+        />
         <div className={`toast${toastVisible ? ' show' : ''}`} role="status" aria-live="polite">
           {toastMsg}
         </div>
-      </div>
+      </>
     );
   }
 
