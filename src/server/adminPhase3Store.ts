@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   AdminAuditLog,
@@ -39,7 +40,9 @@ interface Phase3PersistedState {
   settings: PlatformSettings;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'kinesis-data')
+  : path.resolve(process.cwd(), 'data');
 const PHASE3_FILE = path.join(DATA_DIR, 'admin-phase3.json');
 
 function slugify(value: string): string {
@@ -545,20 +548,24 @@ class AdminPhase3Store {
   // ---- Test Series Metadata & Versioning ----
 
   public getTestMeta(examId: string, isPublished: boolean): TestSeriesMeta {
-    const isFreeMock = examId === '33333333-3333-4333-8333-333333333300';
+    const isFreeMock =
+      examId === '33333333-3333-4333-8333-333333333300' ||
+      examId === '33333333-3333-4333-8333-333333333304';
+    const isBilingual125 = examId === '33333333-3333-4333-8333-333333333304';
     const existing = this.state.test_meta[examId];
     if (existing) {
       return {
         ...existing,
         pause_allowed: existing.pause_allowed ?? isFreeMock,
         is_free_mock: existing.is_free_mock ?? isFreeMock,
+        language: isBilingual125 && existing.language === 'English' ? 'English & Hindi' : existing.language,
       };
     }
     return {
       exam_id: examId,
       status: isPublished ? 'published' : 'draft',
       version: 1,
-      language: this.state.settings.default_language,
+      language: isBilingual125 ? 'English & Hindi' : this.state.settings.default_language,
       default_marks: this.state.settings.default_marks,
       negative_marks: this.state.settings.default_negative_marks,
       unanswered_score: 0,

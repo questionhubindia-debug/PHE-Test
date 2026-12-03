@@ -252,37 +252,27 @@ export class SupabaseCbtStore {
     const client = getAdminClient();
     const seed = createSeedDatabase();
 
+    const upsertChunked = async <T extends object>(
+      table: string,
+      rows: T[],
+      onConflict: string,
+      chunkSize = 200
+    ) => {
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        const chunk = rows.slice(i, i + chunkSize);
+        const { error } = await client.from(table).upsert(chunk as never[], { onConflict });
+        if (error) throw new Error(`${table} seed failed: ${error.message}`);
+      }
+    };
+
     // Upsert the 7 catalog/question tables (profiles/attempts require real auth.users UUIDs)
-    const { error: catErr } = await client
-      .from('exam_categories')
-      .upsert(seed.exam_categories, { onConflict: 'category_id' });
-    if (catErr) throw new Error(`exam_categories seed failed: ${catErr.message}`);
-
-    const { error: examErr } = await client.from('exams').upsert(seed.exams, { onConflict: 'exam_id' });
-    if (examErr) throw new Error(`exams seed failed: ${examErr.message}`);
-
-    const { error: secErr } = await client
-      .from('exam_sections')
-      .upsert(seed.exam_sections, { onConflict: 'section_id' });
-    if (secErr) throw new Error(`exam_sections seed failed: ${secErr.message}`);
-
-    const { error: qErr } = await client.from('questions').upsert(seed.questions, { onConflict: 'question_id' });
-    if (qErr) throw new Error(`questions seed failed: ${qErr.message}`);
-
-    const { error: optErr } = await client
-      .from('question_options')
-      .upsert(seed.question_options, { onConflict: 'option_id' });
-    if (optErr) throw new Error(`question_options seed failed: ${optErr.message}`);
-
-    const { error: keyErr } = await client
-      .from('question_answer_key')
-      .upsert(seed.question_answer_key, { onConflict: 'question_id' });
-    if (keyErr) throw new Error(`question_answer_key seed failed: ${keyErr.message}`);
-
-    const { error: mapErr } = await client
-      .from('exam_question_map')
-      .upsert(seed.exam_question_map, { onConflict: 'exam_id,question_id' });
-    if (mapErr) throw new Error(`exam_question_map seed failed: ${mapErr.message}`);
+    await upsertChunked('exam_categories', seed.exam_categories, 'category_id');
+    await upsertChunked('exams', seed.exams, 'exam_id');
+    await upsertChunked('exam_sections', seed.exam_sections, 'section_id');
+    await upsertChunked('questions', seed.questions, 'question_id');
+    await upsertChunked('question_options', seed.question_options, 'option_id');
+    await upsertChunked('question_answer_key', seed.question_answer_key, 'question_id');
+    await upsertChunked('exam_question_map', seed.exam_question_map, 'exam_id,question_id');
 
     const counts = await this.getTableRowCounts();
     return { seeded: true, counts };
@@ -982,11 +972,11 @@ export class SupabaseCbtStore {
     const client = getAdminClient();
     const [{ data: questions }, { data: options }, { data: keys }, { data: mappings }, { data: exams }] =
       await Promise.all([
-        client.from('questions').select('*').order('created_at', { ascending: false }),
-        client.from('question_options').select('*').order('option_order'),
-        client.from('question_answer_key').select('*'),
-        client.from('exam_question_map').select('*'),
-        client.from('exams').select('exam_id, exam_name'),
+        client.from('questions').select('*').order('created_at', { ascending: false }).range(0, 4999),
+        client.from('question_options').select('*').order('option_order').range(0, 4999),
+        client.from('question_answer_key').select('*').range(0, 4999),
+        client.from('exam_question_map').select('*').range(0, 4999),
+        client.from('exams').select('exam_id, exam_name').range(0, 999),
       ]);
 
     const examNameMap = new Map<string, string>();

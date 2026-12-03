@@ -200,8 +200,9 @@ export const CbtSectionAndInfoStrip: React.FC<CbtSectionAndInfoStripProps> = ({
             onChange={(e) => onChangeLanguage(e.target.value)}
             className="h-7 rounded border border-[#cbd5e1] bg-white px-2.5 text-xs font-medium text-[#334155] focus:outline-none focus:border-[#2b60b4]"
           >
+            <option value="English & Hindi">English &amp; Hindi</option>
             <option value="English">English</option>
-            <option value="English (Academic)">English (Academic)</option>
+            <option value="Hindi">हिन्दी (Hindi)</option>
           </select>
         </div>
       </div>

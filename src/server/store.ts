@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   ActiveExamQuestion,
@@ -38,7 +39,9 @@ interface PersistedData {
   claimed_admin_user_id: string | null;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'kinesis-data')
+  : path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'cbt-store.json');
 
 // Verify path confinement inside DATA_DIR

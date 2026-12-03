@@ -30,8 +30,30 @@ function renderHighlightedParagraph(text: string, terms?: string[]): React.React
   });
 }
 
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
+
+function pickLocalizedText(raw: string, language: string): string {
+  if (!DEVANAGARI_RE.test(raw) || language === 'English & Hindi') {
+    return raw;
+  }
+  const parts = raw.split(/\s+\/\s+/);
+  if (parts.length < 2) {
+    return raw;
+  }
+  const hindiParts = parts.filter((p) => DEVANAGARI_RE.test(p));
+  const englishParts = parts.filter((p) => !DEVANAGARI_RE.test(p));
+  if (language === 'Hindi' && hindiParts.length > 0) {
+    return hindiParts.join(' / ');
+  }
+  if ((language === 'English' || language === 'English (Academic)') && englishParts.length > 0) {
+    return englishParts.join(' / ');
+  }
+  return raw;
+}
+
 interface CbtQuestionWorkspaceProps {
   question: ActiveExamQuestion;
+  language?: string;
   selectedOptionId: string | null;
   isMarkedForReview: boolean;
   disabled: boolean;
@@ -40,6 +62,7 @@ interface CbtQuestionWorkspaceProps {
 
 export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
   question,
+  language = 'English & Hindi',
   selectedOptionId,
   isMarkedForReview,
   disabled,
@@ -156,7 +179,7 @@ export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
           )}
 
           <h2 className="text-[15.5px] sm:text-[16px] font-bold text-[#0f172a] leading-[1.6]">
-            {question.question_text}
+            {pickLocalizedText(question.question_text, language)}
           </h2>
 
           <fieldset disabled={disabled} className="space-y-3 border-0 p-0 m-0">
@@ -183,7 +206,7 @@ export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
                   />
                   <span className="text-[14.5px] leading-[1.55] flex-1">
                     <span className="font-semibold text-[#475569] mr-2">({letter})</span>
-                    <span>{opt.option_text}</span>
+                    <span>{pickLocalizedText(opt.option_text, language)}</span>
                   </span>
                 </label>
               );

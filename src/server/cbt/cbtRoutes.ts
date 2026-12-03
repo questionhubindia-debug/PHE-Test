@@ -194,6 +194,10 @@ function decorateAndSanitizeSession(
     stimulus: q.stimulus ?? QUESTION_STIMULI[q.question_id] ?? null,
   }));
 
+  const visitedMerged = Array.from(
+    new Set([...lifecycle.visited_question_ids, ...Object.keys(rawSession.answers)])
+  );
+
   return {
     shouldAutoExpire,
     session: {
@@ -202,7 +206,10 @@ function decorateAndSanitizeSession(
       questions: safeQuestions,
       answers: rawSession.answers,
       server_time: new Date(nowMs).toISOString(),
-      lifecycle,
+      lifecycle: {
+        ...lifecycle,
+        visited_question_ids: visitedMerged,
+      },
     },
   };
 }

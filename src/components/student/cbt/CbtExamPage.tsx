@@ -668,6 +668,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
 
           <CbtQuestionWorkspace
             question={currentQuestion}
+            language={language}
             selectedOptionId={currentAnswer?.selected_option_id ?? null}
             isMarkedForReview={Boolean(currentAnswer?.marked_for_review)}
             disabled={isPaused || submitting}

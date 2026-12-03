@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { AttemptLifecycleState, CbtLifecycleStatus, ExamAttempt } from '../../types/database.ts';
 
@@ -18,7 +19,9 @@ interface StoredAttemptLifecycle {
   updated_at: string;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'kinesis-data')
+  : path.resolve(process.cwd(), 'data');
 const LIFECYCLE_PATH = path.resolve(DATA_DIR, 'cbt-lifecycle.json');
 
 if (!LIFECYCLE_PATH.startsWith(DATA_DIR + path.sep)) {

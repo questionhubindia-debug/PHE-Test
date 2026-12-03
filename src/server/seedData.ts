@@ -11,6 +11,7 @@ import type {
   QuestionOption,
   QuestionStimulus,
 } from '../types/database.ts';
+import { BILINGUAL_MOCK_IDS, buildBilingualMock125Data } from './bilingualBank125.ts';
 
 export interface DatabaseState {
   profiles: Profile[];
@@ -38,6 +39,7 @@ export const IDS = {
   },
   exams: {
     freeMock: '33333333-3333-4333-8333-333333333300',
+    bilingual125: BILINGUAL_MOCK_IDS.examId,
     mock1: '33333333-3333-4333-8333-333333333301',
     mock2: '33333333-3333-4333-8333-333333333302',
     mock3: '33333333-3333-4333-8333-333333333303',
@@ -761,15 +763,17 @@ export function createSeedDatabase(): DatabaseState {
     };
   });
 
+  const bilingual = buildBilingualMock125Data('2026-12-03T10:00:00.000Z');
+
   return {
     profiles,
     exam_categories,
-    exams,
-    exam_sections,
-    questions,
-    question_options,
-    question_answer_key,
-    exam_question_map,
+    exams: [exams[0], bilingual.exam, ...exams.slice(1)],
+    exam_sections: [...exam_sections, ...bilingual.sections],
+    questions: [...questions, ...bilingual.questions],
+    question_options: [...question_options, ...bilingual.options],
+    question_answer_key: [...question_answer_key, ...bilingual.answerKeys],
+    exam_question_map: [...exam_question_map, ...bilingual.mappings],
     exam_attempts,
     attempt_answers,
   };

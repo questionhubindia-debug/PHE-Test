@@ -77,7 +77,7 @@ function useGoogleOAuthPopup(
         `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
       );
       if (!popup) {
-        throw new Error('Popup blocked by your browser. Please allow popups and try again.');
+        window.location.assign(url);
       }
     } catch (err) {
       setGoogleLoading(false);
