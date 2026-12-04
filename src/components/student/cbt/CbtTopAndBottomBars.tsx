@@ -234,7 +234,7 @@ interface CbtSectionStripProps {
   onSelectSection: (sectionId: string) => void;
 }
 
-export const CbtSectionStrip: React.FC<CbtSectionStripProps> = ({
+export const CbtSectionStrip: React.FC<CbtSectionStripProps> = React.memo(({
   sections,
   activeSectionId,
   onSelectSection,
@@ -264,7 +264,7 @@ export const CbtSectionStrip: React.FC<CbtSectionStripProps> = ({
       </div>
     </div>
   );
-};
+});
 
 interface CbtActionBarProps {
   canGoPrevious: boolean;
@@ -281,7 +281,7 @@ interface CbtActionBarProps {
   onOpenSubmitDialog: () => void;
 }
 
-export const CbtActionBar: React.FC<CbtActionBarProps> = ({
+export const CbtActionBar: React.FC<CbtActionBarProps> = React.memo(({
   canGoPrevious,
   canGoNext,
   hasSelection,
@@ -369,4 +369,4 @@ export const CbtActionBar: React.FC<CbtActionBarProps> = ({
       </div>
     </div>
   );
-};
+});

@@ -3,6 +3,7 @@ import type {
   AttemptAnswer,
   AttemptReviewPayload,
   AttemptSessionPayload,
+  ExamAttempt,
   Profile,
 } from '../../types/database.ts';
 import { adminPhase3Store } from '../adminPhase3Store.ts';
@@ -98,7 +99,8 @@ async function upsertAnswerSafe(
   userId: string,
   questionId: string,
   selectedOptionId: string | null,
-  markedForReview: boolean
+  markedForReview: boolean,
+  prevalidatedAttempt?: ExamAttempt
 ): Promise<AttemptAnswer> {
   try {
     return isSupabaseConfigured()
@@ -107,7 +109,8 @@ async function upsertAnswerSafe(
           userId,
           questionId,
           selectedOptionId,
-          markedForReview
+          markedForReview,
+          prevalidatedAttempt
         )
       : cbtStore.upsertAttemptAnswer(
           attemptId,
@@ -182,7 +185,7 @@ async function fetchReviewSafe(
   }
 }
 
-function decorateAndSanitizeSession(
+export function decorateAndSanitizeSession(
   rawSession: AttemptSessionPayload,
   nowMs = Date.now()
 ): { session: AttemptSessionPayload; shouldAutoExpire: boolean } {
@@ -279,7 +282,13 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
         const questionId = String(req.params.questionId || '').trim();
-        const { selected_option_id, marked_for_review, time_spent_delta_sec } = req.body ?? {};
+        const {
+          selected_option_id,
+          marked_for_review,
+          time_spent_delta_sec,
+          next_question_id,
+          language,
+        } = req.body ?? {};
 
         if (
           selected_option_id !== null &&
@@ -346,17 +355,25 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           user.user_id,
           questionId,
           selected_option_id ?? null,
-          nextMarked
+          nextMarked,
+          header.attempt
         );
+
+        const validNextQuestionId =
+          typeof next_question_id === 'string' && header.question_ids.has(next_question_id)
+            ? next_question_id
+            : null;
 
         const lifecycle = attemptLifecycleStore.recordVisitAndTime(
           header.attempt,
           header.duration_minutes,
           Boolean(meta.pause_allowed),
           {
-            question_id: questionId,
+            question_id: validNextQuestionId ?? questionId,
+            previous_question_id: validNextQuestionId ? questionId : null,
             time_spent_delta_sec:
               typeof time_spent_delta_sec === 'number' ? time_spent_delta_sec : undefined,
+            language: typeof language === 'string' ? language : undefined,
           }
         );
 

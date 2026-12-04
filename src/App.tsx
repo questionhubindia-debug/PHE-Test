@@ -7,10 +7,11 @@ import {
   StudentWorkspaceShell,
 } from './components/student/StudentUiKit.tsx';
 import { api, getAuthToken, setAuthToken } from './lib/api.ts';
-import { safeRedirectPath } from './lib/studentApi.ts';
+import { clearStudentReadCache, safeRedirectPath } from './lib/studentApi.ts';
 import type {
   AttemptHistoryItem,
   AttemptReviewPayload,
+  AttemptSessionPayload,
   ExamCategory,
   Profile,
 } from './types/database.ts';
@@ -160,6 +161,7 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
+  const prefetchedCbtSessionRef = useRef<AttemptSessionPayload | null>(null);
 
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -343,10 +345,11 @@ export default function App() {
 
   const handleStudentAuthenticated = useCallback(
     async (authedUser: Profile, token: string, redirectTo: string) => {
+      clearStudentReadCache();
       setAuthToken(token);
       setUser(authedUser);
       notify(`Welcome, ${authedUser.full_name}`);
-      await loadAttempts();
+      void loadAttempts();
       navigate(safeRedirectPath(redirectTo, '/student'), true);
     },
     [loadAttempts, navigate, notify]
@@ -354,6 +357,7 @@ export default function App() {
 
   const handleAdminAuthenticated = useCallback(
     (authedUser: Profile, token: string) => {
+      clearStudentReadCache();
       setAuthToken(token);
       setUser(authedUser);
       setAdminAuthModalOpen(false);
@@ -363,6 +367,8 @@ export default function App() {
   );
 
   const handleSignOut = useCallback(() => {
+    clearStudentReadCache();
+    prefetchedCbtSessionRef.current = null;
     setAuthToken(null);
     setUser(null);
     setAttempts([]);
@@ -379,16 +385,24 @@ export default function App() {
   );
 
   const handleAttemptStarted = useCallback(
-    (attemptId: string) => {
+    (attemptId: string, session?: AttemptSessionPayload) => {
+      prefetchedCbtSessionRef.current = session ?? null;
       navigate(`/student/exam/${encodeURIComponent(attemptId)}`);
     },
     [navigate]
   );
 
+  const handleExitCbtToTests = useCallback(() => {
+    prefetchedCbtSessionRef.current = null;
+    navigate('/student/tests');
+  }, [navigate]);
+
   const handleCbtSubmitted = useCallback(
-    async (attemptId: string) => {
+    (attemptId: string) => {
+      clearStudentReadCache();
+      prefetchedCbtSessionRef.current = null;
       setActiveReview(null);
-      await loadAttempts();
+      void loadAttempts();
       navigate(`/student/results?attempt=${encodeURIComponent(attemptId)}`, true);
     },
     [loadAttempts, navigate]
@@ -488,8 +502,13 @@ export default function App() {
             attemptId={route.paramId}
             token={authToken}
             user={user}
-            onExitToTests={() => navigate('/student/tests')}
-            onSubmitted={(id) => void handleCbtSubmitted(id)}
+            initialSession={
+              prefetchedCbtSessionRef.current?.attempt.attempt_id === route.paramId
+                ? prefetchedCbtSessionRef.current
+                : null
+            }
+            onExitToTests={handleExitCbtToTests}
+            onSubmitted={handleCbtSubmitted}
             onToast={notify}
           />
         </Suspense>

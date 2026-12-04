@@ -26,6 +26,7 @@ interface CbtExamPageProps {
   attemptId: string;
   token: string;
   user: Profile;
+  initialSession?: AttemptSessionPayload | null;
   onExitToTests: () => void;
   onSubmitted: (attemptId: string) => void;
   onToast?: (message: string) => void;
@@ -35,6 +36,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
   attemptId,
   token,
   user,
+  initialSession = null,
   onExitToTests,
   onSubmitted,
   onToast,
@@ -51,7 +53,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
   const [language, setLanguage] = useState('English');
   const [showQuestionTimer, setShowQuestionTimer] = useState(true);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialSession);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<'saved' | 'saving' | 'offline' | 'error'>('saved');
   const [pendingCount, setPendingCount] = useState(0);
@@ -65,43 +67,61 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  // Refs prevent unstable parent callbacks or rapid async responses from ever triggering full reloads or stale overwrites
+  const onSubmittedRef = useRef(onSubmitted);
+  const onToastRef = useRef(onToast);
+  onSubmittedRef.current = onSubmitted;
+  onToastRef.current = onToast;
+
+  const initialSessionRef = useRef(initialSession);
   const autoSubmitFiredRef = useRef(false);
   const questionEnteredAtRef = useRef<number>(Date.now());
   const isMountedRef = useRef(true);
+  const answerSeqRef = useRef<Record<string, number>>({});
+  const optionDebounceTimersRef = useRef<Record<string, number>>({});
+  const visitDebounceTimerRef = useRef<number | null>(null);
+  const inFlightSavesRef = useRef(0);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      for (const timerId of Object.values(optionDebounceTimersRef.current)) {
+        window.clearTimeout(timerId);
+      }
+      optionDebounceTimersRef.current = {};
+      if (visitDebounceTimerRef.current !== null) {
+        window.clearTimeout(visitDebounceTimerRef.current);
+      }
     };
   }, []);
 
-  const notify = useCallback(
-    (msg: string) => {
-      if (onToast) onToast(msg);
-    },
-    [onToast]
-  );
+  const notify = useCallback((msg: string) => {
+    onToastRef.current?.(msg);
+  }, []);
 
-  const syncLifecycleFromServer = useCallback(
-    (nextLifecycle: AttemptLifecycleState, serverTimeIso: string) => {
+  const syncClockAndLifecycle = useCallback(
+    (nextLifecycle: AttemptLifecycleState, serverTimeIso: string, updateTimer = false) => {
       const serverMs = Date.parse(serverTimeIso);
       if (!Number.isNaN(serverMs)) {
         setServerOffsetMs(serverMs - Date.now());
       }
       setLifecycle(nextLifecycle);
-      setRemainingSeconds(nextLifecycle.remaining_seconds);
-      setVisitedIds((prev) => {
-        const merged = new Set(prev);
-        for (const id of nextLifecycle.visited_question_ids) merged.add(id);
-        return merged;
-      });
+      if (updateTimer) {
+        setRemainingSeconds(nextLifecycle.remaining_seconds);
+      }
     },
     []
   );
 
   // Flush any queued pending mutations from local recovery storage
   const flushPendingMutations = useCallback(async () => {
+    // Cancel any debounced saves first since pending mutations already have the latest optimistic values
+    for (const timerId of Object.values(optionDebounceTimersRef.current)) {
+      window.clearTimeout(timerId);
+    }
+    optionDebounceTimersRef.current = {};
+
     const recovery = readCbtRecovery(attemptId);
     const items = Object.values(recovery.pending);
     setPendingCount(items.length);
@@ -122,13 +142,12 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
         );
         clearPendingMutation(attemptId, item.question_id);
         if (isMountedRef.current) {
-          setAnswers((prev) => ({ ...prev, [item.question_id]: res.answer }));
-          syncLifecycleFromServer(res.lifecycle, res.server_time);
+          syncClockAndLifecycle(res.lifecycle, res.server_time, false);
         }
       } catch (err) {
         if (err instanceof CbtApiError && (err.code === 'ATTEMPT_EXPIRED' || err.code === 'ATTEMPT_SUBMITTED')) {
           clearCbtRecovery(attemptId);
-          onSubmitted(attemptId);
+          onSubmittedRef.current(attemptId);
           return;
         }
         failedCount += 1;
@@ -141,11 +160,89 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
         failedCount === 0 ? 'saved' : typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error'
       );
     }
-  }, [attemptId, onSubmitted, syncLifecycleFromServer, token]);
+  }, [attemptId, syncClockAndLifecycle, token]);
 
-  // Initial authoritative session load + recovery merge
+  const hydrateSession = useCallback(
+    (data: AttemptSessionPayload) => {
+      // If already submitted or expired on server, hand off directly to results
+      if (
+        data.attempt.status === 'submitted' ||
+        data.lifecycle?.status === 'submitted' ||
+        data.lifecycle?.status === 'expired'
+      ) {
+        clearCbtRecovery(attemptId);
+        onSubmittedRef.current(attemptId);
+        return;
+      }
+
+      const serverMs = Date.parse(data.server_time);
+      if (!Number.isNaN(serverMs)) {
+        setServerOffsetMs(serverMs - Date.now());
+      }
+
+      const recovery = readCbtRecovery(attemptId);
+      const mergedAnswers: Record<string, AttemptAnswer> = { ...data.answers };
+      for (const pending of Object.values(recovery.pending)) {
+        const existing = mergedAnswers[pending.question_id];
+        if (!existing || Date.parse(pending.updated_at) > Date.parse(existing.updated_at)) {
+          mergedAnswers[pending.question_id] = {
+            attempt_id: attemptId,
+            question_id: pending.question_id,
+            selected_option_id: pending.selected_option_id,
+            marked_for_review: pending.marked_for_review,
+            updated_at: pending.updated_at,
+          };
+        }
+      }
+
+      const initVisited = new Set<string>(data.lifecycle?.visited_question_ids ?? []);
+      for (const qid of Object.keys(mergedAnswers)) {
+        initVisited.add(qid);
+      }
+
+      const targetQId =
+        recovery.last_question_id ||
+        data.lifecycle?.last_question_id ||
+        data.questions[0]?.question_id;
+      const foundIdx = Math.max(
+        0,
+        data.questions.findIndex((q) => q.question_id === targetQId)
+      );
+      if (data.questions[foundIdx]) {
+        initVisited.add(data.questions[foundIdx].question_id);
+      }
+
+      setSession(data);
+      setLifecycle(data.lifecycle ?? null);
+      setAnswers(mergedAnswers);
+      setVisitedIds(initVisited);
+      setQuestionTimes(data.lifecycle?.question_time_seconds ?? {});
+      setRemainingSeconds(
+        data.lifecycle?.remaining_seconds ?? Math.max(60, data.exam.duration_minutes * 60)
+      );
+      setLanguage(data.lifecycle?.language || 'English');
+      setCurrentIndex(foundIdx);
+      questionEnteredAtRef.current = Date.now();
+      setPendingCount(Object.keys(recovery.pending).length);
+      setLoading(false);
+
+      if (Object.keys(recovery.pending).length > 0) {
+        void flushPendingMutations();
+      }
+    },
+    [attemptId, flushPendingMutations]
+  );
+
+  // Initial authoritative session load — ONLY runs when attemptId or token changes (never on toast/parent re-render!)
   useEffect(() => {
     let active = true;
+    const prefetched = initialSessionRef.current;
+    if (prefetched && prefetched.attempt.attempt_id === attemptId && prefetched.lifecycle) {
+      initialSessionRef.current = null;
+      hydrateSession(prefetched);
+      return;
+    }
+
     setLoading(true);
     setLoadError(null);
 
@@ -153,73 +250,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
       .getSession(attemptId, token)
       .then((data) => {
         if (!active) return;
-
-        // If already submitted or expired on server, hand off directly to results
-        if (
-          data.attempt.status === 'submitted' ||
-          data.lifecycle?.status === 'submitted' ||
-          data.lifecycle?.status === 'expired'
-        ) {
-          clearCbtRecovery(attemptId);
-          onSubmitted(attemptId);
-          return;
-        }
-
-        const serverMs = Date.parse(data.server_time);
-        if (!Number.isNaN(serverMs)) {
-          setServerOffsetMs(serverMs - Date.now());
-        }
-
-        const recovery = readCbtRecovery(attemptId);
-        const mergedAnswers: Record<string, AttemptAnswer> = { ...data.answers };
-        for (const pending of Object.values(recovery.pending)) {
-          const existing = mergedAnswers[pending.question_id];
-          if (!existing || Date.parse(pending.updated_at) > Date.parse(existing.updated_at)) {
-            mergedAnswers[pending.question_id] = {
-              attempt_id: attemptId,
-              question_id: pending.question_id,
-              selected_option_id: pending.selected_option_id,
-              marked_for_review: pending.marked_for_review,
-              updated_at: pending.updated_at,
-            };
-          }
-        }
-
-        const initVisited = new Set<string>(data.lifecycle?.visited_question_ids ?? []);
-        for (const qid of Object.keys(mergedAnswers)) {
-          initVisited.add(qid);
-        }
-
-        // Restore exact last question position
-        const targetQId =
-          recovery.last_question_id ||
-          data.lifecycle?.last_question_id ||
-          data.questions[0]?.question_id;
-        const foundIdx = Math.max(
-          0,
-          data.questions.findIndex((q) => q.question_id === targetQId)
-        );
-        if (data.questions[foundIdx]) {
-          initVisited.add(data.questions[foundIdx].question_id);
-        }
-
-        setSession(data);
-        setLifecycle(data.lifecycle ?? null);
-        setAnswers(mergedAnswers);
-        setVisitedIds(initVisited);
-        setQuestionTimes(data.lifecycle?.question_time_seconds ?? {});
-        setRemainingSeconds(
-          data.lifecycle?.remaining_seconds ?? Math.max(60, data.exam.duration_minutes * 60)
-        );
-        setLanguage(data.lifecycle?.language || 'English');
-        setCurrentIndex(foundIdx);
-        questionEnteredAtRef.current = Date.now();
-        setPendingCount(Object.keys(recovery.pending).length);
-        setLoading(false);
-
-        if (Object.keys(recovery.pending).length > 0) {
-          void flushPendingMutations();
-        }
+        hydrateSession(data);
       })
       .catch((err) => {
         if (!active) return;
@@ -230,7 +261,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
     return () => {
       active = false;
     };
-  }, [attemptId, flushPendingMutations, onSubmitted, token]);
+  }, [attemptId, token, hydrateSession]);
 
   // Network online/offline listeners
   useEffect(() => {
@@ -278,7 +309,6 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
       setSubmitting(true);
       setSubmitError(null);
       try {
-        // Attempt to flush any queued offline mutations before final grading
         await flushPendingMutations();
         await cbtApi.submitAttempt(attemptId, token, reason);
         clearCbtRecovery(attemptId);
@@ -290,11 +320,11 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
             ? 'Time expired — your exam has been submitted automatically.'
             : 'Exam submitted successfully.'
         );
-        onSubmitted(attemptId);
+        onSubmittedRef.current(attemptId);
       } catch (err) {
         if (err instanceof CbtApiError && (err.code === 'ATTEMPT_EXPIRED' || err.code === 'ATTEMPT_SUBMITTED')) {
           clearCbtRecovery(attemptId);
-          onSubmitted(attemptId);
+          onSubmittedRef.current(attemptId);
           return;
         }
         setSubmitError(err instanceof Error ? err.message : 'Unable to submit exam. Please retry.');
@@ -304,15 +334,18 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
         }
       }
     },
-    [attemptId, flushPendingMutations, notify, onSubmitted, submitting, token]
+    [attemptId, flushPendingMutations, notify, submitting, token]
   );
 
   // Authoritative countdown + per-question elapsed seconds tick
+  const currentQuestionIdRef = useRef<string | null>(null);
+  currentQuestionIdRef.current = currentQuestion?.question_id ?? null;
+
   useEffect(() => {
     if (!session || !lifecycle || isPaused || submitting) return;
 
+    const deadlineMs = Date.parse(lifecycle.deadline_at);
     const timer = window.setInterval(() => {
-      const deadlineMs = Date.parse(lifecycle.deadline_at);
       if (!Number.isNaN(deadlineMs)) {
         const nowServerMs = Date.now() + serverOffsetMs;
         const nextSec = Math.max(0, Math.ceil((deadlineMs - nowServerMs) / 1000));
@@ -325,16 +358,17 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
         }
       }
 
-      if (currentQuestion) {
+      const activeQId = currentQuestionIdRef.current;
+      if (activeQId) {
         setQuestionTimes((prev) => ({
           ...prev,
-          [currentQuestion.question_id]: (prev[currentQuestion.question_id] ?? 0) + 1,
+          [activeQId]: (prev[activeQId] ?? 0) + 1,
         }));
       }
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [currentQuestion, handleFinalSubmit, isPaused, lifecycle, serverOffsetMs, session, submitting]);
+  }, [handleFinalSubmit, isPaused, lifecycle?.deadline_at, serverOffsetMs, session, submitting]);
 
   const computeElapsedDelta = useCallback(() => {
     const delta = Math.max(0, Math.round((Date.now() - questionEnteredAtRef.current) / 1000));
@@ -342,41 +376,16 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
     return Math.min(300, delta);
   }, []);
 
-  // Optimistic answer persistence with offline queue fallback
-  const persistQuestionState = useCallback(
+  // Non-blocking background persistence with monotonic sequence guard (never overwrites newer clicks)
+  const sendAnswerSave = useCallback(
     async (
       questionId: string,
       selectedOptionId: string | null,
       markedForReview: boolean,
-      includeDelta = false
+      seq: number,
+      opts?: { includeDelta?: boolean; nextQuestionId?: string | null; language?: string }
     ) => {
-      const updatedAt = new Date().toISOString();
-      const optimistic: AttemptAnswer = {
-        attempt_id: attemptId,
-        question_id: questionId,
-        selected_option_id: selectedOptionId,
-        marked_for_review: markedForReview,
-        updated_at: updatedAt,
-      };
-
-      setAnswers((prev) => ({ ...prev, [questionId]: optimistic }));
-      setVisitedIds((prev) => {
-        const next = new Set(prev);
-        next.add(questionId);
-        return next;
-      });
-
-      savePendingMutation(
-        attemptId,
-        {
-          question_id: questionId,
-          selected_option_id: selectedOptionId,
-          marked_for_review: markedForReview,
-          updated_at: updatedAt,
-        },
-        questionId
-      );
-
+      inFlightSavesRef.current += 1;
       setSyncState('saving');
       try {
         const res = await cbtApi.saveAnswer(
@@ -385,23 +394,36 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
           {
             selected_option_id: selectedOptionId,
             marked_for_review: markedForReview,
-            time_spent_delta_sec: includeDelta ? computeElapsedDelta() : undefined,
+            time_spent_delta_sec: opts?.includeDelta ? computeElapsedDelta() : undefined,
+            next_question_id: opts?.nextQuestionId ?? undefined,
+            language: opts?.language,
           },
           token
         );
-        clearPendingMutation(attemptId, questionId);
+
+        // Only clear pending mutation if this response is still the latest edit for this question
+        if (answerSeqRef.current[questionId] === seq) {
+          clearPendingMutation(attemptId, questionId);
+        }
+
         if (isMountedRef.current) {
-          setAnswers((prev) => ({ ...prev, [questionId]: res.answer }));
-          syncLifecycleFromServer(res.lifecycle, res.server_time);
+          const serverMs = Date.parse(res.server_time);
+          if (!Number.isNaN(serverMs)) {
+            setServerOffsetMs(serverMs - Date.now());
+          }
           const remainingPending = Object.keys(readCbtRecovery(attemptId).pending).length;
           setPendingCount(remainingPending);
-          setSyncState(remainingPending === 0 ? 'saved' : 'error');
+          inFlightSavesRef.current = Math.max(0, inFlightSavesRef.current - 1);
+          if (inFlightSavesRef.current === 0) {
+            setSyncState(remainingPending === 0 ? 'saved' : 'error');
+          }
         }
       } catch (err) {
+        inFlightSavesRef.current = Math.max(0, inFlightSavesRef.current - 1);
         if (err instanceof CbtApiError && (err.code === 'ATTEMPT_EXPIRED' || err.code === 'ATTEMPT_SUBMITTED')) {
           clearCbtRecovery(attemptId);
           notify('Exam time expired — your attempt was automatically submitted.');
-          onSubmitted(attemptId);
+          onSubmittedRef.current(attemptId);
           return;
         }
         if (err instanceof CbtApiError && err.code === 'ATTEMPT_PAUSED') {
@@ -415,167 +437,307 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
         }
       }
     },
-    [attemptId, computeElapsedDelta, notify, onSubmitted, syncLifecycleFromServer, token]
+    [attemptId, computeElapsedDelta, notify, token]
   );
 
-  // Navigate to a question index while recording visit & elapsed seconds
+  const persistQuestionState = useCallback(
+    (
+      questionId: string,
+      selectedOptionId: string | null,
+      markedForReview: boolean,
+      opts?: {
+        debounceMs?: number;
+        includeDelta?: boolean;
+        nextQuestionId?: string | null;
+        language?: string;
+      }
+    ) => {
+      // Cancel any pending debounced option save for this question
+      const pendingTimer = optionDebounceTimersRef.current[questionId];
+      if (pendingTimer !== undefined) {
+        window.clearTimeout(pendingTimer);
+        delete optionDebounceTimersRef.current[questionId];
+      }
+
+      const seq = (answerSeqRef.current[questionId] ?? 0) + 1;
+      answerSeqRef.current[questionId] = seq;
+
+      const updatedAt = new Date().toISOString();
+      const optimistic: AttemptAnswer = {
+        attempt_id: attemptId,
+        question_id: questionId,
+        selected_option_id: selectedOptionId,
+        marked_for_review: markedForReview,
+        updated_at: updatedAt,
+      };
+
+      // Synchronous 0ms UI update
+      setAnswers((prev) => ({ ...prev, [questionId]: optimistic }));
+      setVisitedIds((prev) => {
+        if (prev.has(questionId) && (!opts?.nextQuestionId || prev.has(opts.nextQuestionId))) {
+          return prev;
+        }
+        const next = new Set(prev);
+        next.add(questionId);
+        if (opts?.nextQuestionId) next.add(opts.nextQuestionId);
+        return next;
+      });
+
+      // Local crash-recovery write
+      savePendingMutation(
+        attemptId,
+        {
+          question_id: questionId,
+          selected_option_id: selectedOptionId,
+          marked_for_review: markedForReview,
+          updated_at: updatedAt,
+        },
+        opts?.nextQuestionId ?? questionId
+      );
+
+      if (opts?.debounceMs && opts.debounceMs > 0) {
+        optionDebounceTimersRef.current[questionId] = window.setTimeout(() => {
+          delete optionDebounceTimersRef.current[questionId];
+          void sendAnswerSave(questionId, selectedOptionId, markedForReview, seq, opts);
+        }, opts.debounceMs);
+      } else {
+        void sendAnswerSave(questionId, selectedOptionId, markedForReview, seq, opts);
+      }
+    },
+    [attemptId, sendAnswerSave]
+  );
+
+  // Instant 0ms navigation with debounced background visit telemetry (never blocks or flickers UI)
   const navigateToIndex = useCallback(
-    (nextIndex: number) => {
+    (nextIndex: number, skipVisitPing = false) => {
       if (!session) return;
       const bounded = Math.max(0, Math.min(session.questions.length - 1, nextIndex));
       const targetQ = session.questions[bounded];
       if (!targetQ) return;
 
       const prevQId = session.questions[currentIndex]?.question_id ?? null;
-      const delta = computeElapsedDelta();
 
+      // Instant synchronous navigation
       setCurrentIndex(bounded);
       setVisitedIds((prev) => {
+        if (prev.has(targetQ.question_id)) return prev;
         const next = new Set(prev);
         next.add(targetQ.question_id);
         return next;
       });
       saveLastQuestionId(attemptId, targetQ.question_id);
 
-      void cbtApi
-        .recordVisit(
-          attemptId,
-          {
-            question_id: targetQ.question_id,
-            previous_question_id: prevQId,
-            time_spent_delta_sec: delta,
-            language,
-          },
-          token
-        )
-        .then((res) => {
-          if (isMountedRef.current) {
-            syncLifecycleFromServer(res.lifecycle, res.server_time);
-          }
-        })
-        .catch((err) => {
-          if (err instanceof CbtApiError && err.code === 'ATTEMPT_EXPIRED') {
-            clearCbtRecovery(attemptId);
-            onSubmitted(attemptId);
-          }
-        });
+      if (skipVisitPing) {
+        return;
+      }
+
+      const delta = computeElapsedDelta();
+      if (visitDebounceTimerRef.current !== null) {
+        window.clearTimeout(visitDebounceTimerRef.current);
+      }
+      visitDebounceTimerRef.current = window.setTimeout(() => {
+        visitDebounceTimerRef.current = null;
+        void cbtApi
+          .recordVisit(
+            attemptId,
+            {
+              question_id: targetQ.question_id,
+              previous_question_id: prevQId,
+              time_spent_delta_sec: delta,
+              language,
+            },
+            token
+          )
+          .then((res) => {
+            if (isMountedRef.current) {
+              const serverMs = Date.parse(res.server_time);
+              if (!Number.isNaN(serverMs)) {
+                setServerOffsetMs(serverMs - Date.now());
+              }
+            }
+          })
+          .catch((err) => {
+            if (err instanceof CbtApiError && err.code === 'ATTEMPT_EXPIRED') {
+              clearCbtRecovery(attemptId);
+              onSubmittedRef.current(attemptId);
+            }
+          });
+      }, 500);
     },
-    [attemptId, computeElapsedDelta, currentIndex, language, onSubmitted, session, syncLifecycleFromServer, token]
+    [attemptId, computeElapsedDelta, currentIndex, language, session, token]
   );
 
-  // Primary CBT Action Handlers
-  const handleSelectOption = (optionId: string) => {
-    if (!currentQuestion || isPaused) return;
-    const existing = answers[currentQuestion.question_id];
-    void persistQuestionState(
-      currentQuestion.question_id,
-      optionId,
-      Boolean(existing?.marked_for_review),
-      false
-    );
-  };
+  // Primary CBT Action Handlers (all 0ms instant UI + single coalesced background request)
+  const handleSelectOption = useCallback(
+    (optionId: string) => {
+      if (!currentQuestion || isPaused) return;
+      const existing = answers[currentQuestion.question_id];
+      persistQuestionState(
+        currentQuestion.question_id,
+        optionId,
+        Boolean(existing?.marked_for_review),
+        { debounceMs: 320 }
+      );
+    },
+    [answers, currentQuestion, isPaused, persistQuestionState]
+  );
 
-  const handleSaveAndNext = () => {
+  const handleSaveAndNext = useCallback(() => {
     if (!currentQuestion || !session || isPaused) return;
     const existing = answers[currentQuestion.question_id];
-    // Save & Next clears the review flag so answered items show green (Answered), unanswered show red (Not Answered)
-    void persistQuestionState(
+    const hasNext = currentIndex < session.questions.length - 1;
+    const nextQ = hasNext ? session.questions[currentIndex + 1] : null;
+
+    // Single combined request: saves answer + records next question visit in 1 HTTP call
+    persistQuestionState(
       currentQuestion.question_id,
       existing?.selected_option_id ?? null,
       false,
-      true
+      {
+        includeDelta: true,
+        nextQuestionId: nextQ?.question_id ?? null,
+        language,
+      }
     );
-    if (currentIndex < session.questions.length - 1) {
-      navigateToIndex(currentIndex + 1);
-    } else {
-      notify('Response saved. Click Submit Test when ready to finish.');
-    }
-  };
 
-  const handleSaveAndMarkReview = () => {
+    if (hasNext) {
+      navigateToIndex(currentIndex + 1, true);
+    } else {
+      notify('Response saved. Click Submit when ready to finish.');
+    }
+  }, [answers, currentIndex, currentQuestion, isPaused, language, navigateToIndex, notify, persistQuestionState, session]);
+
+  const handleSaveAndMarkReview = useCallback(() => {
     if (!currentQuestion || !session || isPaused) return;
     const existing = answers[currentQuestion.question_id];
     if (!existing?.selected_option_id) {
-      notify('Please select an option to use Save & Mark for Review.');
+      notify('Select an option first, or use Mark for Review & Next.');
       return;
     }
-    void persistQuestionState(
+    const hasNext = currentIndex < session.questions.length - 1;
+    const nextQ = hasNext ? session.questions[currentIndex + 1] : null;
+
+    persistQuestionState(
       currentQuestion.question_id,
       existing.selected_option_id,
       true,
-      true
+      {
+        includeDelta: true,
+        nextQuestionId: nextQ?.question_id ?? null,
+        language,
+      }
     );
-    if (currentIndex < session.questions.length - 1) {
-      navigateToIndex(currentIndex + 1);
+
+    if (hasNext) {
+      navigateToIndex(currentIndex + 1, true);
     } else {
       notify('Response saved & marked for review.');
     }
-  };
+  }, [answers, currentIndex, currentQuestion, isPaused, language, navigateToIndex, notify, persistQuestionState, session]);
 
-  const handleMarkReviewAndNext = () => {
+  const handleMarkReviewAndNext = useCallback(() => {
     if (!currentQuestion || !session || isPaused) return;
     const existing = answers[currentQuestion.question_id];
-    void persistQuestionState(
+    const hasNext = currentIndex < session.questions.length - 1;
+    const nextQ = hasNext ? session.questions[currentIndex + 1] : null;
+
+    persistQuestionState(
       currentQuestion.question_id,
       existing?.selected_option_id ?? null,
       true,
-      true
+      {
+        includeDelta: true,
+        nextQuestionId: nextQ?.question_id ?? null,
+        language,
+      }
     );
-    if (currentIndex < session.questions.length - 1) {
-      navigateToIndex(currentIndex + 1);
+
+    if (hasNext) {
+      navigateToIndex(currentIndex + 1, true);
     } else {
       notify('Question marked for review.');
     }
-  };
+  }, [answers, currentIndex, currentQuestion, isPaused, language, navigateToIndex, notify, persistQuestionState, session]);
 
-  const handleClearResponse = () => {
+  const handleClearResponse = useCallback(() => {
     if (!currentQuestion || isPaused) return;
-    void persistQuestionState(currentQuestion.question_id, null, false, false);
-  };
+    persistQuestionState(currentQuestion.question_id, null, false);
+  }, [currentQuestion, isPaused, persistQuestionState]);
 
-  const handleSelectSection = (sectionId: string) => {
-    if (!session) return;
-    const idx = session.questions.findIndex((q) => q.section_id === sectionId);
-    if (idx >= 0) {
-      navigateToIndex(idx);
-    }
-  };
+  const handlePrevious = useCallback(() => {
+    navigateToIndex(currentIndex - 1);
+  }, [currentIndex, navigateToIndex]);
 
-  const handleSelectQuestionById = (questionId: string) => {
-    if (!session) return;
-    const idx = session.questions.findIndex((q) => q.question_id === questionId);
-    if (idx >= 0) {
-      navigateToIndex(idx);
-    }
-  };
+  const handleNext = useCallback(() => {
+    navigateToIndex(currentIndex + 1);
+  }, [currentIndex, navigateToIndex]);
 
-  const handleTogglePause = async () => {
+  const handleOpenSubmitDialog = useCallback(() => {
+    setSubmitError(null);
+    setSubmitModalOpen(true);
+  }, []);
+
+  const handleSelectSection = useCallback(
+    (sectionId: string) => {
+      if (!session) return;
+      const idx = session.questions.findIndex((q) => q.section_id === sectionId);
+      if (idx >= 0) {
+        navigateToIndex(idx);
+      }
+    },
+    [navigateToIndex, session]
+  );
+
+  const handleSelectQuestionById = useCallback(
+    (questionId: string) => {
+      if (!session) return;
+      const idx = session.questions.findIndex((q) => q.question_id === questionId);
+      if (idx >= 0) {
+        navigateToIndex(idx);
+      }
+    },
+    [navigateToIndex, session]
+  );
+
+  const handleToggleDesktopSidebar = useCallback(() => {
+    setSidebarOpen((v) => !v);
+  }, []);
+
+  const handleCloseMobileDrawer = useCallback(() => {
+    setMobileDrawerOpen(false);
+  }, []);
+
+  const handleToggleQuestionTimer = useCallback(() => {
+    setShowQuestionTimer((v) => !v);
+  }, []);
+
+  const handleTogglePause = useCallback(async () => {
     if (!lifecycle?.pause_allowed || pauseBusy) return;
     setPauseBusy(true);
     try {
       if (isPaused) {
         const res = await cbtApi.resumeAttempt(attemptId, token);
-        syncLifecycleFromServer(res.lifecycle, res.server_time);
+        syncClockAndLifecycle(res.lifecycle, res.server_time, true);
         questionEnteredAtRef.current = Date.now();
         notify('Exam resumed.');
       } else {
         const res = await cbtApi.pauseAttempt(attemptId, token);
-        syncLifecycleFromServer(res.lifecycle, res.server_time);
+        syncClockAndLifecycle(res.lifecycle, res.server_time, true);
         notify('Exam paused. Timer locked on server.');
       }
     } catch (err) {
       if (err instanceof CbtApiError && err.code === 'ATTEMPT_EXPIRED') {
         clearCbtRecovery(attemptId);
-        onSubmitted(attemptId);
+        onSubmittedRef.current(attemptId);
         return;
       }
       notify(err instanceof Error ? err.message : 'Unable to update pause state.');
     } finally {
       setPauseBusy(false);
     }
-  };
+  }, [attemptId, isPaused, lifecycle?.pause_allowed, notify, pauseBusy, syncClockAndLifecycle, token]);
 
-  const handleToggleFullscreen = () => {
+  const handleToggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
       document.documentElement
         .requestFullscreen?.()
@@ -583,16 +745,20 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
     } else {
       document.exitFullscreen?.().catch(() => {});
     }
-  };
+  }, [notify]);
 
-  const handleChangeLanguage = (nextLang: string) => {
-    setLanguage(nextLang);
-    if (currentQuestion) {
-      void cbtApi
-        .recordVisit(attemptId, { question_id: currentQuestion.question_id, language: nextLang }, token)
-        .catch(() => {});
-    }
-  };
+  const handleChangeLanguage = useCallback(
+    (nextLang: string) => {
+      setLanguage(nextLang);
+      const qId = currentQuestionIdRef.current;
+      if (qId) {
+        void cbtApi
+          .recordVisit(attemptId, { question_id: qId, language: nextLang }, token)
+          .catch(() => {});
+      }
+    },
+    [attemptId, token]
+  );
 
   const counts = useMemo(
     () =>
@@ -604,16 +770,16 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
 
   const sectionSummaries = useMemo(
     () =>
-      session
+      session && submitModalOpen
         ? computeSectionBreakdown(session.questions, session.exam.sections, answers, visitedIds)
         : [],
-    [answers, session, visitedIds]
+    [answers, session, submitModalOpen, visitedIds]
   );
 
   if (loading) {
     return (
       <div className="h-screen w-screen bg-[#f5f8fc] flex flex-col items-center justify-center gap-3 p-6">
-        <Loader2 className="w-7 h-7 text-[#2b60b4] animate-spin" />
+        <Loader2 className="w-7 h-7 text-[#0b3564] animate-spin" />
         <p className="text-sm font-semibold text-[#1e293b]">
           Loading secure CBT examination workspace...
         </p>
@@ -640,7 +806,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
           <button
             type="button"
             onClick={onExitToTests}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded bg-[#2b60b4] hover:bg-[#224f96] text-white text-xs font-semibold"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-[3px] bg-[#0b3564] hover:bg-[#092a50] text-white text-xs font-semibold"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Test Series</span>
@@ -693,7 +859,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
             questionElapsedSeconds={questionTimes[currentQuestion.question_id] ?? 0}
             showQuestionTimer={showQuestionTimer}
             disabled={isPaused || submitting}
-            onToggleQuestionTimer={() => setShowQuestionTimer((v) => !v)}
+            onToggleQuestionTimer={handleToggleQuestionTimer}
             onSelectOption={handleSelectOption}
           />
 
@@ -707,12 +873,9 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
             onClearResponse={handleClearResponse}
             onSaveAndMarkReview={handleSaveAndMarkReview}
             onMarkReviewAndNext={handleMarkReviewAndNext}
-            onPrevious={() => navigateToIndex(currentIndex - 1)}
-            onNext={() => navigateToIndex(currentIndex + 1)}
-            onOpenSubmitDialog={() => {
-              setSubmitError(null);
-              setSubmitModalOpen(true);
-            }}
+            onPrevious={handlePrevious}
+            onNext={handleNext}
+            onOpenSubmitDialog={handleOpenSubmitDialog}
           />
         </main>
 
@@ -726,8 +889,8 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
           counts={counts}
           sidebarOpen={sidebarOpen}
           mobileDrawerOpen={mobileDrawerOpen}
-          onToggleDesktopSidebar={() => setSidebarOpen((v) => !v)}
-          onCloseMobileDrawer={() => setMobileDrawerOpen(false)}
+          onToggleDesktopSidebar={handleToggleDesktopSidebar}
+          onCloseMobileDrawer={handleCloseMobileDrawer}
           onSelectQuestion={handleSelectQuestionById}
         />
       </div>

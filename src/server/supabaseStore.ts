@@ -27,6 +27,7 @@ import type {
 import {
   getCachedTokenProfile,
   getOrSetCached,
+  invalidateCacheKey,
   invalidateCatalogCaches,
   invalidateUserAuthCaches,
   setCachedTokenProfile,
@@ -907,23 +908,32 @@ export class SupabaseCbtStore {
     first_question_id: string | null;
     question_ids: Set<string>;
   }> {
-    const client = getAdminClient();
-    const { data: attemptRow, error } = await client
-      .from('exam_attempts')
-      .select('*')
-      .eq('attempt_id', attemptId)
-      .maybeSingle();
-    if (error || !attemptRow) throw new Error('Attempt not found.');
-    const attempt = attemptRow as ExamAttempt;
+    const attempt = await getOrSetCached<ExamAttempt>(
+      `attempt_header:${attemptId}`,
+      60_000,
+      async () => {
+        const client = getAdminClient();
+        const { data: attemptRow, error } = await client
+          .from('exam_attempts')
+          .select('*')
+          .eq('attempt_id', attemptId)
+          .maybeSingle();
+        if (error || !attemptRow) throw new Error('Attempt not found.');
+        const row = attemptRow as ExamAttempt;
+        return {
+          ...row,
+          score: row.score !== null ? Number(row.score) : null,
+        };
+      }
+    );
+
     if (!isAdmin && attempt.user_id !== userId) {
       throw new Error('Forbidden: You can only access your own exam attempts.');
     }
+
     const paper = await this.getCachedExamPaper(attempt.exam_id);
     return {
-      attempt: {
-        ...attempt,
-        score: attempt.score !== null ? Number(attempt.score) : null,
-      },
+      attempt,
       duration_minutes: paper.exam.duration_minutes,
       is_published: paper.exam.is_published,
       first_question_id: paper.questions[0]?.question_id ?? null,
@@ -947,15 +957,15 @@ export class SupabaseCbtStore {
     userId: string,
     questionId: string,
     selectedOptionId: string | null,
-    markedForReview: boolean
+    markedForReview: boolean,
+    prevalidatedAttempt?: ExamAttempt
   ): Promise<AttemptAnswer> {
     const client = getAdminClient();
-    const { data: attempt } = await client
-      .from('exam_attempts')
-      .select('*')
-      .eq('attempt_id', attemptId)
-      .maybeSingle();
-    if (!attempt) throw new Error('Attempt not found.');
+    let attempt = prevalidatedAttempt;
+    if (!attempt) {
+      const header = await this.getAttemptHeader(attemptId, userId, false);
+      attempt = header.attempt;
+    }
     if (attempt.user_id !== userId) throw new Error('Forbidden: Attempt belongs to another user.');
     if (attempt.status !== 'in_progress') throw new Error('This attempt has already been submitted and locked.');
 
@@ -978,13 +988,11 @@ export class SupabaseCbtStore {
       updated_at: new Date().toISOString(),
     };
 
-    const { data: saved, error: saveErr } = await client
+    const { error: saveErr } = await client
       .from('attempt_answers')
-      .upsert(record, { onConflict: 'attempt_id,question_id' })
-      .select()
-      .single();
-    if (saveErr || !saved) throw new Error(saveErr?.message || 'Unable to save answer.');
-    return saved as AttemptAnswer;
+      .upsert(record, { onConflict: 'attempt_id,question_id' });
+    if (saveErr) throw new Error(saveErr.message || 'Unable to save answer.');
+    return record;
   }
 
   // ---- Server-Side Protected Scoring (Accesses Table 7: question_answer_key) ----
@@ -1044,6 +1052,8 @@ export class SupabaseCbtStore {
         })
         .eq('attempt_id', attemptId);
       if (updErr) throw new Error(updErr.message);
+      invalidateCacheKey(`attempt_header:${attemptId}`);
+      invalidateCacheKey(`exam_attempt_count:${attempt.exam_id}`);
     }
 
     return this.getAttemptReview(attemptId, userId, false);
@@ -1065,14 +1075,13 @@ export class SupabaseCbtStore {
       throw new Error('Answer key review is locked until the exam attempt is submitted.');
     }
 
-    const [{ data: examRow }, activeQuestions, { data: answersRows }] = await Promise.all([
-      client.from('exams').select('*').eq('exam_id', attempt.exam_id).single(),
-      this.buildActiveQuestions(attempt.exam_id),
+    const [paper, { data: answersRows }] = await Promise.all([
+      this.getCachedExamPaper(attempt.exam_id),
       client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
     ]);
-    if (!examRow) throw new Error('Exam not found.');
 
-    const [examCatalog] = await this.buildExamCatalogItems([examRow as Exam]);
+    const examCatalog = paper.exam;
+    const activeQuestions = paper.questions;
     const qIds = activeQuestions.map((q) => q.question_id);
     const { data: keysRows } = await client.from('question_answer_key').select('*').in('question_id', qIds);
 
@@ -1576,14 +1585,15 @@ export class SupabaseCbtStore {
   }
 
   public async getExamAttemptCount(examId: string): Promise<number> {
-    const client = getAdminClient();
-    const { count, error } = await client
-      .from('exam_attempts')
-      .select('attempt_id', { count: 'exact' })
-      .eq('exam_id', examId)
-      .limit(0);
-    if (error) return 0;
-    return count ?? 0;
+    return getOrSetCached<number>(`exam_attempt_count:${examId}`, 45_000, async () => {
+      const client = getAdminClient();
+      const { count, error } = await client
+        .from('exam_attempts')
+        .select('attempt_id', { count: 'exact', head: true })
+        .eq('exam_id', examId);
+      if (error) return 0;
+      return count ?? 0;
+    });
   }
 
   public async updateAdminExamAndQuestions(

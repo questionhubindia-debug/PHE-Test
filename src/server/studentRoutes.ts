@@ -15,6 +15,7 @@ import type {
 } from '../types/student.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { getOrSetCached } from './cache.ts';
+import { decorateAndSanitizeSession } from './cbt/cbtRoutes.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -33,7 +34,10 @@ const TARGET_EXAM_OPTIONS = [
 ];
 
 // In-flight idempotency map preventing duplicate attempt creation on rapid clicks/retries
-const inFlightAttemptStarts = new Map<string, Promise<{ attempt_id: string; resumed: boolean }>>();
+const inFlightAttemptStarts = new Map<
+  string,
+  Promise<{ attempt_id: string; resumed: boolean; rawSession?: import('../types/database.ts').AttemptSessionPayload }>
+>();
 
 function isSchemaMissingError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
@@ -648,11 +652,14 @@ export function registerStudentPlatformRoutes(
       }
 
       const nowMs = Date.now();
-      const allExams = await fetchAllExamsSafe();
-      const exam = allExams.find((e) => e.exam_id === testId);
+      const publishedExams = await fetchPublishedExamsSafe();
+      const exam = publishedExams.find((e) => e.exam_id === testId);
 
       if (!exam) {
-        res.status(404).json({ error: 'Test not found.' });
+        res.status(404).json({
+          error: 'This test is currently unavailable or unpublished.',
+          eligibility: 'unpublished' satisfies StudentTestEligibility,
+        });
         return;
       }
 
@@ -808,30 +815,33 @@ export function registerStudentPlatformRoutes(
               throw err;
             }
           }
-          return { attempt_id: session.attempt.attempt_id, resumed: false };
+          return { attempt_id: session.attempt.attempt_id, resumed: false, rawSession: session };
         })();
         inFlightAttemptStarts.set(lockKey, pending);
       }
 
       const result = await pending;
-      let session;
-      try {
-        session = isSupabaseConfigured()
-          ? await supabaseStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin')
-          : cbtStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin');
-      } catch (err) {
-        if (isSupabaseConfigured() && isSchemaMissingError(err)) {
-          cbtStore.ensureProfile(user);
-          session = cbtStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin');
-        } else {
-          throw err;
+      let rawSession = result.rawSession;
+      if (!rawSession) {
+        try {
+          rawSession = isSupabaseConfigured()
+            ? await supabaseStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin')
+            : cbtStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin');
+        } catch (err) {
+          if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+            cbtStore.ensureProfile(user);
+            rawSession = cbtStore.getAttemptSession(result.attempt_id, user.user_id, user.role === 'admin');
+          } else {
+            throw err;
+          }
         }
       }
 
+      const decorated = decorateAndSanitizeSession(rawSession, Date.now());
       res.status(result.resumed ? 200 : 201).json({
         attempt_id: result.attempt_id,
         resumed: result.resumed,
-        session,
+        session: decorated.session,
       });
     } catch (err) {
       res.status(400).json({

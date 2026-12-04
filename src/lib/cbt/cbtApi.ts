@@ -84,6 +84,8 @@ export const cbtApi = {
       selected_option_id: string | null;
       marked_for_review: boolean;
       time_spent_delta_sec?: number;
+      next_question_id?: string | null;
+      language?: string;
     },
     token: string
   ): Promise<SaveAnswerResponse> {

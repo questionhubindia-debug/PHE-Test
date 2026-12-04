@@ -350,7 +350,7 @@ interface CbtStatusSidebarProps {
   onSelectQuestion: (questionId: string) => void;
 }
 
-export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
+export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = React.memo(({
   questions,
   sections,
   activeSectionId,
@@ -522,4 +522,4 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
       )}
     </>
   );
-};
+});

@@ -53,10 +53,45 @@ export function safeRedirectPath(candidate: string | null | undefined, fallback 
   return trimmed;
 }
 
-export const studentApi = {
-  getPublicHome: () => studentRequest<PublicHomePayload>('/api/student/public-home'),
+const readCache = new Map<string, { data: unknown; expiresAt: number }>();
+const inFlightGets = new Map<string, Promise<unknown>>();
 
-  getDashboard: () => studentRequest<StudentDashboardPayload>('/api/student/dashboard'),
+export function clearStudentReadCache(): void {
+  readCache.clear();
+}
+
+async function cachedStudentGet<T>(path: string, ttlMs = 20_000): Promise<T> {
+  const token = getAuthToken() || 'anon';
+  const key = `${token.slice(-12)}:${path}`;
+  const now = Date.now();
+  const cached = readCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.data as T;
+  }
+  const pending = inFlightGets.get(key);
+  if (pending) {
+    return pending as Promise<T>;
+  }
+  const work = studentRequest<T>(path)
+    .then((data) => {
+      if (readCache.size > 60) {
+        const first = readCache.keys().next().value;
+        if (first !== undefined) readCache.delete(first);
+      }
+      readCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+      return data;
+    })
+    .finally(() => {
+      inFlightGets.delete(key);
+    });
+  inFlightGets.set(key, work);
+  return work;
+}
+
+export const studentApi = {
+  getPublicHome: () => cachedStudentGet<PublicHomePayload>('/api/student/public-home', 30_000),
+
+  getDashboard: () => cachedStudentGet<StudentDashboardPayload>('/api/student/dashboard', 10_000),
 
   getTests: (params: {
     search?: string;
@@ -76,32 +111,43 @@ export const studentApi = {
     if (params.page) qs.set('page', String(params.page));
     if (params.pageSize) qs.set('pageSize', String(params.pageSize));
     const query = qs.toString();
-    return studentRequest<StudentTestsListPayload>(`/api/student/tests${query ? `?${query}` : ''}`);
+    return cachedStudentGet<StudentTestsListPayload>(
+      `/api/student/tests${query ? `?${query}` : ''}`,
+      25_000
+    );
   },
 
   getTestDetail: (testId: string) =>
-    studentRequest<StudentTestDetailPayload>(`/api/student/tests/${encodeURIComponent(testId)}`),
+    cachedStudentGet<StudentTestDetailPayload>(
+      `/api/student/tests/${encodeURIComponent(testId)}`,
+      15_000
+    ),
 
-  startTestAttempt: (testId: string) =>
-    studentRequest<{ attempt_id: string; resumed: boolean; session: AttemptSessionPayload }>(
+  startTestAttempt: async (testId: string) => {
+    clearStudentReadCache();
+    return studentRequest<{ attempt_id: string; resumed: boolean; session: AttemptSessionPayload }>(
       `/api/student/tests/${encodeURIComponent(testId)}/start`,
       { method: 'POST' }
-    ),
+    );
+  },
 
   getPractice: (search = '') => {
     const qs = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
-    return studentRequest<StudentPracticePayload>(`/api/student/practice${qs}`);
+    return cachedStudentGet<StudentPracticePayload>(`/api/student/practice${qs}`, 25_000);
   },
 
-  getProfile: () => studentRequest<StudentProfilePayload>('/api/student/profile'),
+  getProfile: () => cachedStudentGet<StudentProfilePayload>('/api/student/profile', 15_000),
 
-  updateProfile: (body: { full_name?: string; target_exam?: string }) =>
-    studentRequest<{ user: Profile; target_exam: string }>('/api/student/profile', {
+  updateProfile: async (body: { full_name?: string; target_exam?: string }) => {
+    const res = await studentRequest<{ user: Profile; target_exam: string }>('/api/student/profile', {
       method: 'PATCH',
       body: JSON.stringify(body),
-    }),
+    });
+    clearStudentReadCache();
+    return res;
+  },
 
-  getResults: () => studentRequest<StudentResultsPayload>('/api/student/results'),
+  getResults: () => cachedStudentGet<StudentResultsPayload>('/api/student/results', 10_000),
 
   registerWithTarget: (body: {
     full_name: string;

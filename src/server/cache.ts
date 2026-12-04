@@ -4,6 +4,7 @@ import type { Profile } from '../types/database.ts';
 interface CacheEntry<T> {
   value: T;
   expiresAt: number;
+  staleUntil: number;
 }
 
 const dataCache = new Map<string, CacheEntry<unknown>>();
@@ -16,11 +17,34 @@ const MAX_DATA_CACHE_ENTRIES = 250;
 export async function getOrSetCached<T>(
   key: string,
   ttlMs: number,
-  loader: () => Promise<T>
+  loader: () => Promise<T>,
+  staleWindowMs = ttlMs * 4
 ): Promise<T> {
   const now = Date.now();
   const existing = dataCache.get(key);
   if (existing && existing.expiresAt > now) {
+    return existing.value as T;
+  }
+
+  // Serve warm data immediately while refreshing quietly in the background
+  if (existing && existing.staleUntil > now) {
+    if (!inFlightLoads.has(key)) {
+      const bgWork = loader()
+        .then((value) => {
+          const ts = Date.now();
+          dataCache.set(key, {
+            value,
+            expiresAt: ts + ttlMs,
+            staleUntil: ts + ttlMs + staleWindowMs,
+          });
+          return value;
+        })
+        .catch(() => existing.value)
+        .finally(() => {
+          inFlightLoads.delete(key);
+        });
+      inFlightLoads.set(key, bgWork);
+    }
     return existing.value as T;
   }
 
@@ -36,7 +60,12 @@ export async function getOrSetCached<T>(
         const firstKey = dataCache.keys().next().value;
         if (firstKey !== undefined) dataCache.delete(firstKey);
       }
-      dataCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+      const ts = Date.now();
+      dataCache.set(key, {
+        value,
+        expiresAt: ts + ttlMs,
+        staleUntil: ts + ttlMs + staleWindowMs,
+      });
       return value;
     } finally {
       inFlightLoads.delete(key);
@@ -62,7 +91,8 @@ export function setCachedValue<T>(key: string, value: T, ttlMs: number): void {
     const firstKey = dataCache.keys().next().value;
     if (firstKey !== undefined) dataCache.delete(firstKey);
   }
-  dataCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+  const ts = Date.now();
+  dataCache.set(key, { value, expiresAt: ts + ttlMs, staleUntil: ts + ttlMs * 5 });
 }
 
 export function invalidateCacheKey(key: string): void {
