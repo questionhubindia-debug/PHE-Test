@@ -1465,38 +1465,38 @@
 
 /* Green upward pentagon / house shape — Answered */
 .cbt-shape-answered {
-  background-color: #2f9e44;
+  background-color: #3da83d;
   color: #ffffff;
   clip-path: polygon(50% 0%, 100% 28%, 100% 100%, 0% 100%, 0% 28%);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
-/* Red-orange downward pentagon — Not Answered */
+/* Deep orange-red downward pentagon — Not Answered */
 .cbt-shape-not-answered {
-  background-color: #dc4626;
+  background-color: #e6511e;
   color: #ffffff;
   clip-path: polygon(0% 0%, 100% 0%, 100% 72%, 50% 100%, 0% 72%);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 /* Neutral grey rounded square — Not Visited */
 .cbt-shape-not-visited {
-  background-color: #eef1f5;
-  color: #334155;
-  border: 1px solid #cbd5e1;
-  border-radius: 5px;
+  background-color: #e8ecf1;
+  color: #1e293b;
+  border: 1px solid #94a3b8;
+  border-radius: 3px;
 }
 
-/* Purple circle — Marked for Review */
+/* Deep purple circle — Marked for Review */
 .cbt-shape-marked {
-  background-color: #6d4c9f;
+  background-color: #5b2e91;
   color: #ffffff;
   border-radius: 9999px;
 }
 
-/* Purple circle + small green indicator — Answered & Marked for Review */
+/* Deep purple circle + small green indicator — Answered & Marked for Review */
 .cbt-shape-answered-marked {
-  background-color: #6d4c9f;
+  background-color: #5b2e91;
   color: #ffffff;
   border-radius: 9999px;
 }

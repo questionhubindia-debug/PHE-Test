@@ -1,9 +1,21 @@
-import React, { useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, ImageOff, User, X, ZoomIn, ZoomOut } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  ImageOff,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type { ActiveExamQuestion, AttemptAnswer, ExamSection } from '../../../types/database.ts';
 import {
   deriveQuestionStatus,
-  formatClockHms,
+  formatQuestionTime,
   type QuestionPaletteStatus,
   type StatusCounts,
 } from '../../../lib/cbt/cbtStatus.ts';
@@ -56,40 +68,110 @@ interface CbtQuestionWorkspaceProps {
   language?: string;
   selectedOptionId: string | null;
   isMarkedForReview: boolean;
+  questionElapsedSeconds: number;
+  showQuestionTimer: boolean;
   disabled: boolean;
+  onToggleQuestionTimer: () => void;
   onSelectOption: (optionId: string) => void;
 }
 
 export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
   question,
-  language = 'English & Hindi',
+  language = 'English',
   selectedOptionId,
   isMarkedForReview,
+  questionElapsedSeconds,
+  showQuestionTimer,
   disabled,
+  onToggleQuestionTimer,
   onSelectOption,
 }) => {
   const [imageFailed, setImageFailed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const scrollPaneRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setImageFailed(false);
+    setZoomed(false);
+    scrollPaneRef.current?.scrollTo({ top: 0 });
+  }, [question.question_id]);
 
   const hasStimulus = Boolean(question.stimulus);
   const hasImage = Boolean(question.image_url);
 
+  const scrollPaneTo = (direction: 'top' | 'bottom') => {
+    const el = scrollPaneRef.current;
+    if (!el) return;
+    el.scrollTo({
+      top: direction === 'bottom' ? el.scrollHeight : 0,
+      behavior: 'smooth',
+    });
+  };
+
   return (
-    <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 bg-white overflow-y-auto lg:overflow-hidden">
-      {/* LEFT PANEL: Passage / Stimulus / Anatomical Diagram / Directions */}
-      <section
-        aria-label="Question context and stimulus"
-        className="lg:border-r border-b lg:border-b-0 border-[#dbe2ea] lg:overflow-y-auto cbt-scroll px-4 sm:px-6 py-5 bg-white"
+    <div className="flex-1 min-h-0 flex flex-col bg-white px-4 sm:px-8 pt-3 pb-1 overflow-hidden">
+      {/* Question Header Strip: Question N: | Marks / Qn Timer + Scroll Down Circle */}
+      <div className="flex items-center justify-between gap-3 pb-2 border-b border-[#64748b]/70 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h2 className="text-[15px] sm:text-[16px] font-bold text-[#1e293b] tabular-nums">
+            Question {question.question_number}:
+          </h2>
+          {isMarkedForReview && (
+            <span className="inline-block rounded-[2px] bg-[#f3e8ff] text-[#5b2e91] px-2 py-0.5 text-[11px] font-semibold">
+              Marked for Review
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {/* Subtle Marks + Question Timer */}
+          <div className="hidden sm:flex items-center gap-3 text-[11.5px] text-[#475569] tabular-nums">
+            <span>
+              Marks:{' '}
+              <strong className="text-[#15803d]">+{question.marks}</strong>
+              <span className="text-[#cbd5e1] mx-1">|</span>
+              <strong className="text-[#dc2626]">-{question.negative_marks}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span>Time:</span>
+              <strong className="text-[#1e293b] min-w-[36px]">
+                {showQuestionTimer ? formatQuestionTime(questionElapsedSeconds) : '--:--'}
+              </strong>
+              <button
+                type="button"
+                onClick={onToggleQuestionTimer}
+                title={showQuestionTimer ? 'Hide question timer' : 'Show question timer'}
+                aria-label={showQuestionTimer ? 'Hide question timer' : 'Show question timer'}
+                className="text-[#64748b] hover:text-[#0f172a]"
+              >
+                {showQuestionTimer ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              </button>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => scrollPaneTo('bottom')}
+            title="Scroll to bottom of question"
+            aria-label="Scroll to bottom of question"
+            className="w-7 h-7 rounded-full bg-[#1d6fe8] hover:bg-[#1558c0] text-white flex items-center justify-center shadow-2xs shrink-0"
+          >
+            <ArrowDown className="w-4 h-4 stroke-[2.5]" />
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Main Question Content (NTA unified stem + (1)-(4) options + O 1) O 2) O 3) O 4) radio bar) */}
+      <div
+        ref={scrollPaneRef}
+        className="flex-1 min-h-0 overflow-y-auto cbt-scroll py-4 pr-2 space-y-5"
       >
-        {hasStimulus && question.stimulus ? (
-          <div className="space-y-4 max-w-[65ch]">
-            <p className="text-[14px] font-bold text-[#1e293b] leading-snug">
-              {question.stimulus.directions}
-            </p>
-            <div className="text-xs font-semibold text-[#2b60b4] tracking-tight">
-              {question.stimulus.title}
-            </div>
-            <div className="space-y-3.5 text-[14.5px] leading-[1.72] text-[#1e293b]">
+        {/* Optional Comprehension Passage */}
+        {hasStimulus && question.stimulus && (
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-4 space-y-2.5 max-w-[82ch]">
+            <p className="text-[13px] font-bold text-[#1e293b]">{question.stimulus.directions}</p>
+            <div className="text-xs font-semibold text-[#1d4ed8]">{question.stimulus.title}</div>
+            <div className="space-y-2 text-[13.5px] leading-relaxed text-[#334155]">
               {question.stimulus.paragraphs.map((para, idx) => (
                 <p key={`${question.stimulus!.group_id}-p-${idx}`}>
                   {renderHighlightedParagraph(para, question.stimulus!.highlighted_terms)}
@@ -97,123 +179,125 @@ export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
               ))}
             </div>
           </div>
-        ) : hasImage && question.image_url ? (
-          <div className="space-y-4">
-            <p className="text-[14px] font-bold text-[#1e293b] leading-snug">
-              Directions: Study the {question.topic} diagram carefully and select the most accurate
-              option on the right.
-            </p>
-            <div className="rounded-lg border border-[#dbe2ea] bg-[#f8fafc] p-3">
-              {!imageFailed ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs text-[#64748b]">
-                    <span className="font-medium">Figure — {question.topic}</span>
-                    <button
-                      type="button"
-                      onClick={() => setZoomed((z) => !z)}
-                      className="inline-flex items-center gap-1 text-[#2b60b4] font-semibold hover:underline"
-                    >
-                      {zoomed ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
-                      {zoomed ? 'Reset size' : 'Enlarge'}
-                    </button>
-                  </div>
-                  <div className="overflow-auto rounded border border-[#e2e8f0] bg-white p-2 flex justify-center">
-                    <img
-                      src={question.image_url}
-                      alt={`Diagram for Question ${question.question_number} (${question.topic})`}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImageFailed(true)}
-                      className={`rounded transition-transform duration-150 ${
-                        zoomed ? 'max-w-none w-[140%]' : 'max-h-[340px] w-auto object-contain'
-                      }`}
-                    />
-                  </div>
+        )}
+
+        {/* Optional Diagram / Figure */}
+        {hasImage && question.image_url && (
+          <div className="rounded-[3px] border border-[#cbd5e1] bg-[#f8fafc] p-3 max-w-[540px]">
+            {!imageFailed ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-[#64748b]">
+                  <span className="font-medium">Figure — {question.topic}</span>
+                  <button
+                    type="button"
+                    onClick={() => setZoomed((z) => !z)}
+                    className="inline-flex items-center gap-1 text-[#1d4ed8] font-semibold hover:underline"
+                  >
+                    {zoomed ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
+                    {zoomed ? 'Reset size' : 'Enlarge'}
+                  </button>
                 </div>
-              ) : (
-                <div className="py-12 flex flex-col items-center justify-center text-center text-[#64748b] gap-2">
-                  <ImageOff className="w-7 h-7 text-[#94a3b8]" />
-                  <p className="text-xs font-medium">
-                    Diagram preview unavailable — use the question statement on the right.
-                  </p>
+                <div className="overflow-auto rounded-[2px] border border-[#e2e8f0] bg-white p-2 flex justify-center">
+                  <img
+                    src={question.image_url}
+                    alt={`Diagram for Question ${question.question_number}`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImageFailed(true)}
+                    className={`transition-transform duration-150 ${
+                      zoomed ? 'max-w-none w-[140%]' : 'max-h-[300px] w-auto object-contain'
+                    }`}
+                  />
                 </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4 max-w-[60ch]">
-            <p className="text-[14px] font-bold text-[#1e293b] leading-relaxed">
-              Directions: Read the following Physical Education question carefully and choose the
-              single best option from the four choices provided.
-            </p>
-            <div className="border-t border-[#e2e8f0] pt-4 space-y-2 text-[13.5px] text-[#475569] leading-relaxed">
-              <p>
-                <span className="font-semibold text-[#1e293b]">Section:</span> {question.section_name}
-              </p>
-              <p>
-                <span className="font-semibold text-[#1e293b]">Subject Topic:</span> {question.topic}
-              </p>
-              <p>
-                <span className="font-semibold text-[#1e293b]">Marking Rule:</span> +{question.marks}{' '}
-                for a correct answer, -{question.negative_marks} for an incorrect answer, 0 for
-                unanswered.
-              </p>
-              <p className="text-xs text-[#64748b] pt-2">
-                Tip: You may click &ldquo;Mark for review &amp; next&rdquo; if you wish to revisit this
-                question later. Answered items marked for review are still evaluated upon submission.
-              </p>
-            </div>
+              </div>
+            ) : (
+              <div className="py-6 flex flex-col items-center justify-center text-center text-[#64748b] gap-1.5">
+                <ImageOff className="w-6 h-6 text-[#94a3b8]" />
+                <p className="text-xs font-medium">Diagram preview unavailable.</p>
+              </div>
+            )}
           </div>
         )}
-      </section>
 
-      {/* RIGHT PANEL: Question Stem + Vertical Radio Options */}
-      <section
-        aria-label={`Question ${question.question_number}`}
-        className="lg:overflow-y-auto cbt-scroll px-4 sm:px-6 py-5 pb-10 bg-white"
-      >
-        <div className="max-w-[66ch] space-y-5">
-          {isMarkedForReview && (
-            <div className="text-xs font-semibold text-[#6d4c9f]">
-              Marked for review
-            </div>
-          )}
-
-          <h2 className="text-[15.5px] sm:text-[16px] font-bold text-[#0f172a] leading-[1.6]">
+        {/* Question Stem */}
+        <div className="max-w-[82ch] space-y-4 pl-0 sm:pl-2">
+          <div className="text-[14.5px] sm:text-[15.5px] font-bold text-[#1e293b] leading-[1.6] whitespace-pre-line">
             {pickLocalizedText(question.question_text, language)}
-          </h2>
+          </div>
 
-          <fieldset disabled={disabled} className="space-y-3 border-0 p-0 m-0">
-            <legend className="sr-only">Answer choices for Question {question.question_number}</legend>
+          {/* NTA Numbered Option List (1) .. (4) — clickable */}
+          <div className="space-y-2 pt-1">
             {question.options.map((opt, idx) => {
               const isSelected = selectedOptionId === opt.option_id;
-              const letter = String.fromCharCode(65 + idx);
               return (
-                <label
+                <button
                   key={opt.option_id}
-                  className={`flex items-start gap-3.5 rounded-md border px-4 py-3 min-h-[46px] cursor-pointer transition-colors ${
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onSelectOption(opt.option_id)}
+                  className={`w-full text-left flex items-start gap-4 px-2.5 py-1.5 rounded-[3px] transition-colors ${
                     isSelected
-                      ? 'border-[#2b60b4] bg-[#f0f6ff] text-[#0f172a]'
-                      : 'border-[#e2e8f0] bg-white text-[#334155] hover:border-[#94a3b8] hover:bg-[#f8fafc]'
+                      ? 'bg-[#eff6ff] text-[#0f172a] font-semibold'
+                      : 'text-[#1e293b] hover:bg-[#f8fafc]'
                   } ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
                 >
-                  <input
-                    type="radio"
-                    name={`cbt-question-${question.question_id}`}
-                    value={opt.option_id}
-                    checked={isSelected}
-                    onChange={() => onSelectOption(opt.option_id)}
-                    className="mt-1 h-4 w-4 accent-[#2b60b4] shrink-0 cursor-pointer"
-                  />
-                  <span className="text-[14.5px] leading-[1.55] flex-1">
-                    <span className="font-semibold text-[#475569] mr-2">({letter})</span>
-                    <span>{pickLocalizedText(opt.option_text, language)}</span>
+                  <span className="font-semibold text-[#334155] shrink-0 tabular-nums w-7">
+                    ({idx + 1})
                   </span>
-                </label>
+                  <span className="text-[14px] sm:text-[14.5px] leading-[1.55]">
+                    {pickLocalizedText(opt.option_text, language)}
+                  </span>
+                </button>
               );
             })}
+          </div>
+
+          {/* NTA Horizontal Radio Strip: O 1)    O 2)    O 3)    O 4) */}
+          <fieldset
+            disabled={disabled}
+            className="pt-5 pb-2 border-0 m-0 max-w-[660px]"
+          >
+            <legend className="sr-only">
+              Select an answer choice for Question {question.question_number}
+            </legend>
+            <div className="grid grid-cols-4 gap-3">
+              {question.options.map((opt, idx) => {
+                const isSelected = selectedOptionId === opt.option_id;
+                return (
+                  <label
+                    key={opt.option_id}
+                    className={`inline-flex items-center gap-2 px-2 py-1.5 rounded-[3px] cursor-pointer select-none transition-colors ${
+                      isSelected ? 'text-[#0b3564] font-bold' : 'text-[#334155] font-medium hover:bg-[#f8fafc]'
+                    } ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`cbt-question-${question.question_id}`}
+                      value={opt.option_id}
+                      checked={isSelected}
+                      onChange={() => onSelectOption(opt.option_id)}
+                      className="h-4 w-4 accent-[#0b3564] cursor-pointer"
+                    />
+                    <span className="text-[14px] tabular-nums">{idx + 1})</span>
+                  </label>
+                );
+              })}
+            </div>
           </fieldset>
         </div>
-      </section>
+      </div>
+
+      {/* Bottom Scroll-Up Circle & Rule */}
+      <div className="flex items-center justify-end pt-1.5 pb-1.5 border-b border-[#64748b]/70 shrink-0">
+        <button
+          type="button"
+          onClick={() => scrollPaneTo('top')}
+          title="Scroll to top of question"
+          aria-label="Scroll to top of question"
+          className="w-7 h-7 rounded-full bg-[#1d6fe8] hover:bg-[#1558c0] text-white flex items-center justify-center shadow-2xs"
+        >
+          <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+        </button>
+      </div>
     </div>
   );
 };
@@ -252,8 +336,6 @@ function getStatusAriaLabel(status: QuestionPaletteStatus): string {
 }
 
 interface CbtStatusSidebarProps {
-  candidateName: string;
-  remainingSeconds: number;
   questions: ActiveExamQuestion[];
   sections: ExamSection[];
   activeSectionId: string;
@@ -269,8 +351,6 @@ interface CbtStatusSidebarProps {
 }
 
 export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
-  candidateName,
-  remainingSeconds,
   questions,
   sections,
   activeSectionId,
@@ -284,53 +364,37 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
   onCloseMobileDrawer,
   onSelectQuestion,
 }) => {
-  const [showAllSections, setShowAllSections] = useState(false);
+  const [showAllSections, setShowAllSections] = useState(true);
 
   const activeSection = sections.find((s) => s.section_id === activeSectionId) ?? sections[0];
-  const visibleQuestions = showAllSections
-    ? questions
-    : questions.filter((q) => q.section_id === activeSection?.section_id);
+  const visibleQuestions =
+    sections.length <= 1 || showAllSections
+      ? questions
+      : questions.filter((q) => q.section_id === activeSection?.section_id);
 
   const sidebarContent = (
-    <div className="h-full flex flex-col bg-[#f5f8fc] border-l border-[#dbe2ea] select-none">
-      {/* Candidate Header */}
-      <div className="bg-white border-b border-[#dbe2ea] px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-[#e2e8f0] text-[#475569] flex items-center justify-center shrink-0">
-            <User className="w-4 h-4" />
-          </div>
-          <span className="text-[13px] font-bold text-[#1e293b] truncate" title={candidateName}>
-            {candidateName}
-          </span>
-        </div>
+    <div className="h-full flex flex-col bg-white border-l border-[#e2e8f0] select-none px-3 py-2.5 gap-2.5">
+      {/* Mobile Header Close Button */}
+      <div className="flex lg:hidden items-center justify-between pb-1 border-b border-[#e2e8f0] shrink-0">
+        <span className="text-xs font-bold text-[#0b3564]">Question Palette</span>
         <button
           type="button"
           onClick={onCloseMobileDrawer}
           aria-label="Close palette drawer"
-          className="lg:hidden p-1 text-[#64748b] hover:text-[#0f172a]"
+          className="p-1 text-[#64748b] hover:text-[#0f172a]"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Compact Digital Time Left Box */}
-      <div className="px-3.5 py-2 bg-white border-b border-[#dbe2ea] shrink-0">
-        <div className="flex items-center justify-between text-xs text-[#334155]">
-          <span className="font-medium text-[#64748b]">Time Left:</span>
-          <span className="font-bold text-[#0f172a] tabular-nums tracking-wide">
-            {formatClockHms(remainingSeconds)}
-          </span>
-        </div>
-      </div>
-
-      {/* 5-State Status Legend with Authentic Shapes & Live Counts */}
-      <div className="px-3.5 py-3 bg-white border-b border-[#dbe2ea] shrink-0">
-        <div className="grid grid-cols-2 gap-x-2 gap-y-2.5 text-[11px] text-[#334155] leading-tight">
+      {/* Dotted-Border 5-State Legend Box (exact NTA UGC-NET layout) */}
+      <div className="border border-dashed border-[#475569] bg-white p-3 shrink-0">
+        <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5 text-[11px] text-[#334155] leading-tight">
           <div className="flex items-center gap-2">
-            <span className="cbt-shape cbt-shape-answered w-6 h-6 text-[11px]">
-              {counts.answered}
+            <span className="cbt-shape cbt-shape-not-visited w-6 h-6 text-[11px]">
+              {counts.not_visited}
             </span>
-            <span className="font-medium">Answered</span>
+            <span className="font-medium">Not Visited</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -341,10 +405,10 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="cbt-shape cbt-shape-not-visited w-6 h-6 text-[11px]">
-              {counts.not_visited}
+            <span className="cbt-shape cbt-shape-answered w-6 h-6 text-[11px]">
+              {counts.answered}
             </span>
-            <span className="font-medium">Not Visited</span>
+            <span className="font-medium">Answered</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -354,40 +418,39 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
             <span className="font-medium">Marked for Review</span>
           </div>
 
-          <div className="col-span-2 flex items-center gap-2 pt-0.5">
+          <div className="col-span-2 flex items-center gap-2.5 pt-0.5">
             <span className="cbt-shape cbt-shape-answered-marked w-6 h-6 text-[11px]">
               {counts.answered_marked}
               <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#22c55e] border border-white flex items-center justify-center">
                 <Check className="w-2 h-2 text-white stroke-[3]" />
               </span>
             </span>
-            <span className="font-medium text-[11px] text-[#334155]">
-              Answered &amp; Marked for Review (will also be evaluated)
+            <span className="font-medium text-[11px] text-[#334155] leading-snug">
+              Answered &amp; Marked for Review (will be considered for evaluation)
             </span>
           </div>
         </div>
       </div>
 
-      {/* Current Section Banner */}
-      <div className="bg-[#2b60b4] text-white px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
-        <span className="text-xs font-bold truncate" title={activeSection?.section_name}>
-          {showAllSections ? 'All Exam Sections' : activeSection?.section_name || 'Section'}
-        </span>
-        {sections.length > 1 && (
+      {/* Optional Multi-Section Toggle */}
+      {sections.length > 1 && (
+        <div className="flex items-center justify-between text-[11px] bg-[#f1f5f9] border border-[#cbd5e1] px-2.5 py-1.5 rounded-[2px] shrink-0">
+          <span className="font-bold text-[#0b3564] truncate" title={activeSection?.section_name}>
+            {showAllSections ? 'All Questions' : activeSection?.section_name}
+          </span>
           <button
             type="button"
             onClick={() => setShowAllSections((v) => !v)}
-            className="text-[11px] font-semibold text-white/90 hover:text-white underline underline-offset-2 shrink-0"
+            className="font-semibold text-[#1d4ed8] hover:underline shrink-0 ml-2"
           >
-            {showAllSections ? 'Section' : 'All'}
+            {showAllSections ? 'Current Section' : 'Show All'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Choose a Question Palette Grid */}
-      <div className="flex-1 min-h-0 overflow-y-auto cbt-scroll px-3.5 py-3">
-        <div className="text-[12px] font-bold text-[#334155] mb-3">Choose a Question</div>
-        <div className="grid grid-cols-4 gap-2.5">
+      {/* Dense 8-Column Question Palette Grid */}
+      <div className="flex-1 min-h-0 overflow-y-auto cbt-scroll pr-1">
+        <div className="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-8 gap-1.5">
           {visibleQuestions.map((q) => {
             const status = deriveQuestionStatus(answers[q.question_id], visitedIds.has(q.question_id));
             const isCurrent = q.question_id === currentQuestionId;
@@ -403,16 +466,16 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
                 aria-label={`Question ${q.question_number}, ${getStatusAriaLabel(status)}${
                   isCurrent ? ', current question' : ''
                 }`}
-                className={`relative mx-auto flex items-center justify-center rounded-md p-1 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[#2b60b4] ${
-                  isCurrent ? 'ring-2 ring-[#0f172a] bg-white shadow-xs' : ''
+                className={`relative flex items-center justify-center transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[#0b3564] ${
+                  isCurrent ? 'ring-2 ring-[#0b3564] ring-offset-1 rounded-[3px]' : ''
                 }`}
               >
-                <span className={`cbt-shape ${getShapeClass(status)} w-9 h-8 text-xs`}>
+                <span className={`cbt-shape ${getShapeClass(status)} w-full h-7 text-[11px]`}>
                   {q.question_number}
                 </span>
                 {status === 'answered_marked' && (
-                  <span className="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full bg-[#22c55e] border border-white flex items-center justify-center pointer-events-none">
-                    <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#22c55e] border border-white flex items-center justify-center pointer-events-none">
+                    <Check className="w-2 h-2 text-white stroke-[3]" />
                   </span>
                 )}
               </button>
@@ -425,19 +488,23 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Persistent Collapsible Sidebar with Dark Vertical Toggle Handle */}
+      {/* Desktop Persistent Collapsible Sidebar with Black [>] Handle */}
       <div className="hidden lg:flex relative shrink-0 h-full">
         <button
           type="button"
           onClick={onToggleDesktopSidebar}
           aria-label={sidebarOpen ? 'Collapse question palette' : 'Expand question palette'}
           title={sidebarOpen ? 'Collapse palette' : 'Expand palette'}
-          className="absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-4 h-12 rounded-l bg-[#334155] hover:bg-[#1e293b] text-white flex items-center justify-center shadow-sm transition-colors"
+          className="absolute -left-6 top-1/2 -translate-y-1/2 z-20 w-6 h-10 bg-black hover:bg-[#1e293b] text-white flex items-center justify-center rounded-l-[2px] shadow-sm transition-colors"
         >
-          {sidebarOpen ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+          {sidebarOpen ? (
+            <ChevronRight className="w-4 h-4 stroke-[2.75]" />
+          ) : (
+            <ChevronLeft className="w-4 h-4 stroke-[2.75]" />
+          )}
         </button>
 
-        {sidebarOpen && <aside className="w-[280px] h-full shrink-0">{sidebarContent}</aside>}
+        {sidebarOpen && <aside className="w-[310px] xl:w-[335px] h-full shrink-0">{sidebarContent}</aside>}
       </div>
 
       {/* Tablet/Mobile Slide-Over Palette Drawer */}
@@ -448,7 +515,7 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = ({
             onClick={onCloseMobileDrawer}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-[290px] max-w-[85vw] h-full shadow-xl">
+          <aside className="relative z-10 w-[300px] max-w-[88vw] h-full shadow-xl bg-white">
             {sidebarContent}
           </aside>
         </div>

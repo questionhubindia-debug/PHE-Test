@@ -32,7 +32,7 @@ export const CbtInstructionsModal: React.FC<CbtInstructionsModalProps> = ({
       aria-labelledby="cbt-instructions-title"
     >
       <div className="bg-white rounded-lg border border-[#dbe2ea] shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-3.5 bg-[#2b60b4] text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-[#0b3564] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Info className="w-4 h-4" />
             <h2 id="cbt-instructions-title" className="text-sm font-bold">
@@ -91,7 +91,7 @@ export const CbtInstructionsModal: React.FC<CbtInstructionsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-5 rounded bg-[#2b60b4] hover:bg-[#224f96] text-white text-xs font-semibold"
+            className="h-9 px-5 rounded-[3px] bg-[#0b3564] hover:bg-[#092a50] text-white text-xs font-semibold"
           >
             Back to Exam
           </button>
@@ -135,7 +135,7 @@ export const CbtSubmitModal: React.FC<CbtSubmitModalProps> = ({
       aria-labelledby="cbt-submit-title"
     >
       <div className="bg-white rounded-lg border border-[#dbe2ea] shadow-2xl max-w-2xl w-full overflow-hidden">
-        <div className="px-5 py-3.5 bg-[#2b60b4] text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-[#0b3564] text-white flex items-center justify-between">
           <h2 id="cbt-submit-title" className="text-sm font-bold">
             Submit Exam Confirmation
           </h2>
@@ -175,19 +175,19 @@ export const CbtSubmitModal: React.FC<CbtSubmitModalProps> = ({
                   <tr key={row.section_id} className="border-b border-[#eef2f6] text-[#334155]">
                     <td className="py-2.5 px-3 font-semibold text-[#1e293b]">{row.section_name}</td>
                     <td className="py-2.5 px-2.5 text-center font-semibold text-[#15803d]">{row.answered}</td>
-                    <td className="py-2.5 px-2.5 text-center font-semibold text-[#dc4626]">{row.not_answered}</td>
+                    <td className="py-2.5 px-2.5 text-center font-semibold text-[#e6511e]">{row.not_answered}</td>
                     <td className="py-2.5 px-2.5 text-center text-[#64748b]">{row.not_visited}</td>
-                    <td className="py-2.5 px-2.5 text-center font-semibold text-[#6d4c9f]">{row.marked_for_review}</td>
-                    <td className="py-2.5 px-2.5 text-center font-semibold text-[#6d4c9f]">{row.answered_marked}</td>
+                    <td className="py-2.5 px-2.5 text-center font-semibold text-[#5b2e91]">{row.marked_for_review}</td>
+                    <td className="py-2.5 px-2.5 text-center font-semibold text-[#5b2e91]">{row.answered_marked}</td>
                   </tr>
                 ))}
                 <tr className="bg-[#f8fafc] font-bold text-[#0f172a]">
                   <td className="py-2.5 px-3">Total ({totals.total} Qs)</td>
                   <td className="py-2.5 px-2.5 text-center text-[#15803d]">{totals.answered}</td>
-                  <td className="py-2.5 px-2.5 text-center text-[#dc4626]">{totals.not_answered}</td>
+                  <td className="py-2.5 px-2.5 text-center text-[#e6511e]">{totals.not_answered}</td>
                   <td className="py-2.5 px-2.5 text-center text-[#475569]">{totals.not_visited}</td>
-                  <td className="py-2.5 px-2.5 text-center text-[#6d4c9f]">{totals.marked_for_review}</td>
-                  <td className="py-2.5 px-2.5 text-center text-[#6d4c9f]">{totals.answered_marked}</td>
+                  <td className="py-2.5 px-2.5 text-center text-[#5b2e91]">{totals.marked_for_review}</td>
+                  <td className="py-2.5 px-2.5 text-center text-[#5b2e91]">{totals.answered_marked}</td>
                 </tr>
               </tbody>
             </table>
@@ -222,7 +222,7 @@ export const CbtSubmitModal: React.FC<CbtSubmitModalProps> = ({
             type="button"
             disabled={submitting}
             onClick={onCancel}
-            className="h-9 px-4 rounded border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f1f5f9] text-xs font-semibold"
+            className="h-9 px-4 rounded-[3px] border border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f1f5f9] text-xs font-semibold"
           >
             Continue Test
           </button>
@@ -230,7 +230,7 @@ export const CbtSubmitModal: React.FC<CbtSubmitModalProps> = ({
             type="button"
             disabled={submitting}
             onClick={onConfirmSubmit}
-            className="h-9 px-5 rounded bg-[#2b60b4] hover:bg-[#224f96] text-white text-xs font-semibold shadow-xs"
+            className="h-9 px-5 rounded-[3px] bg-[#5cb85c] hover:bg-[#4cae4c] text-white text-xs font-bold uppercase tracking-wide shadow-xs"
           >
             {submitting ? 'Submitting & Grading...' : 'Yes, Submit Test'}
           </button>
@@ -265,7 +265,7 @@ export const CbtPauseOverlay: React.FC<CbtPauseOverlayProps> = ({
       aria-labelledby="cbt-pause-title"
     >
       <div className="bg-white rounded-xl border border-[#dbe2ea] shadow-2xl max-w-md w-full p-6 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full bg-[#eff6ff] text-[#2b60b4] mx-auto flex items-center justify-center">
+        <div className="w-12 h-12 rounded-full bg-[#eff6ff] text-[#0b3564] mx-auto flex items-center justify-center">
           <PauseCircle className="w-6 h-6" />
         </div>
         <div className="space-y-1">
@@ -287,7 +287,7 @@ export const CbtPauseOverlay: React.FC<CbtPauseOverlayProps> = ({
           type="button"
           disabled={resuming}
           onClick={onResume}
-          className="w-full h-10 rounded-md bg-[#2b60b4] hover:bg-[#224f96] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-xs"
+          className="w-full h-10 rounded-[3px] bg-[#0b3564] hover:bg-[#092a50] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-xs"
         >
           <Play className="w-4 h-4" />
           <span>{resuming ? 'Resuming...' : 'Resume Exam'}</span>

@@ -19,7 +19,7 @@ import {
   computeStatusCounts,
 } from '../../../lib/cbt/cbtStatus.ts';
 import { CbtInstructionsModal, CbtPauseOverlay, CbtSubmitModal } from './CbtModals.tsx';
-import { CbtActionBar, CbtHeader, CbtSectionAndInfoStrip } from './CbtTopAndBottomBars.tsx';
+import { CbtActionBar, CbtHeader, CbtSectionStrip } from './CbtTopAndBottomBars.tsx';
 import { CbtQuestionWorkspace, CbtStatusSidebar } from './CbtWorkspaceAndSidebar.tsx';
 
 interface CbtExamPageProps {
@@ -492,6 +492,26 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
     }
   };
 
+  const handleSaveAndMarkReview = () => {
+    if (!currentQuestion || !session || isPaused) return;
+    const existing = answers[currentQuestion.question_id];
+    if (!existing?.selected_option_id) {
+      notify('Please select an option to use Save & Mark for Review.');
+      return;
+    }
+    void persistQuestionState(
+      currentQuestion.question_id,
+      existing.selected_option_id,
+      true,
+      true
+    );
+    if (currentIndex < session.questions.length - 1) {
+      navigateToIndex(currentIndex + 1);
+    } else {
+      notify('Response saved & marked for review.');
+    }
+  };
+
   const handleMarkReviewAndNext = () => {
     if (!currentQuestion || !session || isPaused) return;
     const existing = answers[currentQuestion.question_id];
@@ -633,37 +653,36 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
   const currentAnswer = answers[currentQuestion.question_id];
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#f5f8fc] text-[#1e293b]">
-      {/* 1. Top Royal Blue Exam Header */}
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-white text-[#1e293b]">
+      {/* 1. Top Navy Utility Bar + Brand & Candidate Info Header Band */}
       <CbtHeader
+        candidateName={user.full_name}
         examName={session.exam.exam_name}
+        subjectName={currentQuestion.section_name || currentQuestion.topic}
         remainingSeconds={remainingSeconds}
+        language={language}
+        syncState={syncState}
+        pendingCount={pendingCount}
         pauseAllowed={Boolean(lifecycle?.pause_allowed)}
         isPaused={isPaused}
         pauseBusy={pauseBusy}
         isFullscreen={isFullscreen}
+        onExitToTests={onExitToTests}
+        onOpenInstructions={() => setInstructionsOpen(true)}
+        onChangeLanguage={handleChangeLanguage}
+        onRetrySync={() => void flushPendingMutations()}
         onTogglePause={() => void handleTogglePause()}
         onToggleFullscreen={handleToggleFullscreen}
         onOpenMobilePalette={() => setMobileDrawerOpen(true)}
       />
 
-      {/* 2. Main Body: Left (Sections + Info Strip + Split Workspace) & Right (Collapsible Status Sidebar) */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      {/* 2. Main Body: Left Workspace + NTA Action Buttons & Right Collapsible Palette Sidebar */}
+      <div className="flex-1 min-h-0 flex overflow-hidden bg-white">
         <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-white">
-          <CbtSectionAndInfoStrip
+          <CbtSectionStrip
             sections={session.exam.sections}
             activeSectionId={currentQuestion.section_id}
-            currentQuestion={currentQuestion}
-            questionElapsedSeconds={questionTimes[currentQuestion.question_id] ?? 0}
-            showQuestionTimer={showQuestionTimer}
-            language={language}
-            syncState={syncState}
-            pendingCount={pendingCount}
             onSelectSection={handleSelectSection}
-            onOpenInstructions={() => setInstructionsOpen(true)}
-            onToggleQuestionTimer={() => setShowQuestionTimer((v) => !v)}
-            onChangeLanguage={handleChangeLanguage}
-            onRetrySync={() => void flushPendingMutations()}
           />
 
           <CbtQuestionWorkspace
@@ -671,14 +690,33 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
             language={language}
             selectedOptionId={currentAnswer?.selected_option_id ?? null}
             isMarkedForReview={Boolean(currentAnswer?.marked_for_review)}
+            questionElapsedSeconds={questionTimes[currentQuestion.question_id] ?? 0}
+            showQuestionTimer={showQuestionTimer}
             disabled={isPaused || submitting}
+            onToggleQuestionTimer={() => setShowQuestionTimer((v) => !v)}
             onSelectOption={handleSelectOption}
+          />
+
+          <CbtActionBar
+            canGoPrevious={currentIndex > 0}
+            canGoNext={currentIndex < session.questions.length - 1}
+            hasSelection={Boolean(currentAnswer?.selected_option_id)}
+            isBusy={submitting}
+            isPaused={isPaused}
+            onSaveAndNext={handleSaveAndNext}
+            onClearResponse={handleClearResponse}
+            onSaveAndMarkReview={handleSaveAndMarkReview}
+            onMarkReviewAndNext={handleMarkReviewAndNext}
+            onPrevious={() => navigateToIndex(currentIndex - 1)}
+            onNext={() => navigateToIndex(currentIndex + 1)}
+            onOpenSubmitDialog={() => {
+              setSubmitError(null);
+              setSubmitModalOpen(true);
+            }}
           />
         </main>
 
         <CbtStatusSidebar
-          candidateName={user.full_name}
-          remainingSeconds={remainingSeconds}
           questions={session.questions}
           sections={session.exam.sections}
           activeSectionId={currentQuestion.section_id}
@@ -694,23 +732,10 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
         />
       </div>
 
-      {/* 3. Sticky Bottom Action Bar */}
-      <CbtActionBar
-        canGoPrevious={currentIndex > 0}
-        isLastQuestion={currentIndex >= session.questions.length - 1}
-        hasSelection={Boolean(currentAnswer?.selected_option_id)}
-        isBusy={submitting}
-        isPaused={isPaused}
-        sidebarOpen={sidebarOpen}
-        onMarkReviewAndNext={handleMarkReviewAndNext}
-        onClearResponse={handleClearResponse}
-        onPrevious={() => navigateToIndex(currentIndex - 1)}
-        onSaveAndNext={handleSaveAndNext}
-        onOpenSubmitDialog={() => {
-          setSubmitError(null);
-          setSubmitModalOpen(true);
-        }}
-      />
+      {/* 3. Institutional Deep Navy Footer Strip */}
+      <footer className="h-7 bg-[#0b3564] text-white/90 text-[11px] flex items-center justify-center shrink-0 px-4 select-none">
+        <span>&copy; Kinesis PE CBT &middot; Computer-Based Examination Interface</span>
+      </footer>
 
       {/* 4. In-App Modals & Pause Overlay */}
       <CbtInstructionsModal
