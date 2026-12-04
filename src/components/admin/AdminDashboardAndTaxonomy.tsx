@@ -3,7 +3,7 @@ import { ArrowRight, FileJson, Layers, Users } from 'lucide-react';
 import { adminApi } from '../../lib/adminApi.ts';
 import type { AdminDashboardSummary } from '../../types/admin.ts';
 
-export type AdminModuleTab = 'dashboard' | 'json_upload' | 'catalog' | 'students';
+export type AdminModuleTab = 'dashboard' | 'json_upload' | 'catalog' | 'premium' | 'students';
 
 interface AdminDashboardModuleProps {
   onNavigateTab: (tab: AdminModuleTab) => void;

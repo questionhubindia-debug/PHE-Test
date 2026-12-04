@@ -7,6 +7,7 @@ import type {
   Profile,
 } from '../../types/database.ts';
 import { adminPhase3Store } from '../adminPhase3Store.ts';
+import { premiumStore } from '../premiumStore.ts';
 import { QUESTION_STIMULI } from '../seedData.ts';
 import { cbtStore } from '../store.ts';
 import { isSupabaseConfigured, supabaseStore } from '../supabaseStore.ts';
@@ -253,6 +254,14 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
         const raw = await fetchRawSessionSafe(attemptId, user.user_id, user.role === 'admin');
+        const access = premiumStore.checkExamAccess(user, raw.exam.exam_id, raw.exam.is_published);
+        if (!access.allowed) {
+          res.status(402).json({
+            error: 'This is a premium mock test. Unlock it with a coupon code or online payment to access the exam.',
+            code: 'PAYMENT_REQUIRED',
+          });
+          return;
+        }
         const nowMs = Date.now();
         const decorated = decorateAndSanitizeSession(raw, nowMs);
 
@@ -302,6 +311,11 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
         const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only update your own attempt.' });
+          return;
+        }
+        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
+        if (!access.allowed) {
+          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
           return;
         }
 
@@ -411,6 +425,11 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           res.status(403).json({ error: 'Forbidden: You can only update your own attempt.' });
           return;
         }
+        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
+        if (!access.allowed) {
+          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
+          return;
+        }
 
         const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
         const { lifecycle: currentLifecycle, shouldAutoExpire } = attemptLifecycleStore.evaluateState(
@@ -483,6 +502,11 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           res.status(403).json({ error: 'Forbidden: Attempt belongs to another student.' });
           return;
         }
+        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
+        if (!access.allowed) {
+          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
+          return;
+        }
 
         const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
         const { lifecycle: currentLifecycle, shouldAutoExpire } = attemptLifecycleStore.evaluateState(
@@ -547,6 +571,11 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           res.status(403).json({ error: 'Forbidden: You can only pause your own attempt.' });
           return;
         }
+        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
+        if (!access.allowed) {
+          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
+          return;
+        }
 
         const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
         const { shouldAutoExpire } = attemptLifecycleStore.evaluateState(
@@ -593,6 +622,11 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           res.status(403).json({ error: 'Forbidden: You can only resume your own attempt.' });
           return;
         }
+        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
+        if (!access.allowed) {
+          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
+          return;
+        }
 
         const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
         const lifecycle = attemptLifecycleStore.resumeAttempt(
@@ -631,6 +665,11 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
 
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only submit your own attempt.' });
+          return;
+        }
+        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
+        if (!access.allowed) {
+          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
           return;
         }
 

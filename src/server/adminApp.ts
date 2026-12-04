@@ -8,6 +8,7 @@ import { createBaseExpressApp, requireAdmin, type AuthenticatedRequest } from '.
 import { BILINGUAL_MOCK_IDS } from './bilingualBank125.ts';
 import { invalidateCatalogCaches } from './cache.ts';
 import { PDF_MOCK_20_EXAM_IDS } from './pdfMockBank20.ts';
+import { registerAdminPremiumRoutes } from './premiumRoutes.ts';
 import { DEPRECATED_SEED_EXAM_IDS } from './seedData.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
@@ -263,6 +264,7 @@ export function registerAdminBundleRoutes(app: Express): void {
   });
 
   registerAdminPhase3Routes(app, requireAdmin);
+  registerAdminPremiumRoutes(app, requireAdmin);
 }
 
 export function createAdminApiApp(): Express {

@@ -16,6 +16,7 @@ import type {
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { getOrSetCached } from './cache.ts';
 import { decorateAndSanitizeSession } from './cbt/cbtRoutes.ts';
+import { getRazorpayCredentials, PremiumHttpError, premiumStore } from './premiumStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -129,9 +130,13 @@ function findExamByIdOrSlug(exams: ExamCatalogItem[], idOrSlug: string): ExamCat
 function toStudentTestCard(
   exam: ExamCatalogItem,
   globalAttemptCount: number,
-  nowMs: number
+  nowMs: number,
+  hasAccess?: boolean
 ): StudentTestCardItem {
   const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
+  const isPaid = Boolean(meta.is_paid) && Number(meta.price_inr ?? 0) > 0;
+  const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 1)) : 0;
+  const mrpInr = isPaid ? Math.max(priceInr, Number(meta.mrp_inr ?? 99)) : 0;
   return {
     exam_id: exam.exam_id,
     slug: toExamSlug(exam.exam_name),
@@ -156,7 +161,12 @@ function toStudentTestCard(
     language: meta.language,
     attempt_count_global: globalAttemptCount,
     pause_allowed: Boolean(meta.pause_allowed),
-    is_free_mock: Boolean(meta.is_free_mock),
+    is_free_mock: !isPaid,
+    is_paid: isPaid,
+    price_inr: priceInr,
+    mrp_inr: mrpInr,
+    included_in_pass: meta.included_in_pass !== false,
+    has_access: hasAccess ?? !isPaid,
     created_at: exam.created_at,
   };
 }
@@ -429,7 +439,14 @@ export function registerStudentPlatformRoutes(
       ]);
 
       const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id)));
-      const examCards = exams.map((e) => toStudentTestCard(e, resolvedCounts.get(e.exam_id) ?? 0, nowMs));
+      const examCards = exams.map((e) =>
+        toStudentTestCard(
+          e,
+          resolvedCounts.get(e.exam_id) ?? 0,
+          nowMs,
+          premiumStore.checkExamAccess(user, e.exam_id, e.is_published, nowMs).allowed
+        )
+      );
       const cardById = new Map(examCards.map((c) => [c.exam_id, c]));
 
       const submitted = attempts.filter((a) => a.status === 'submitted');
@@ -462,11 +479,18 @@ export function registerStudentPlatformRoutes(
         }
       }
 
-      // Continue preparation: active in-progress attempt or top open unattempted test
-      const inProgress = attempts.find((a) => a.status === 'in_progress' && cardById.has(a.exam_id));
+      // Continue preparation: active accessible attempt or top open unattempted test
+      const inProgress = attempts.find((a) => {
+        if (a.status !== 'in_progress') return false;
+        const card = cardById.get(a.exam_id);
+        return Boolean(card && card.has_access);
+      });
       const attemptedExamIds = new Set(attempts.map((a) => a.exam_id));
       const openTests = examCards.filter((c) => c.availability_state === 'open');
-      const unattemptedOpen = openTests.filter((c) => !attemptedExamIds.has(c.exam_id));
+      const accessibleOpen = openTests.filter((c) => c.has_access);
+      const unattemptedOpen = (accessibleOpen.length > 0 ? accessibleOpen : openTests).filter(
+        (c) => !attemptedExamIds.has(c.exam_id)
+      );
 
       let continuePrep: StudentDashboardPayload['continue_preparation'] = null;
       if (inProgress && cardById.has(inProgress.exam_id)) {
@@ -476,10 +500,10 @@ export function registerStudentPlatformRoutes(
           test: cardById.get(inProgress.exam_id)!,
           started_at: inProgress.started_at,
         };
-      } else if (unattemptedOpen[0] ?? openTests[0]) {
+      } else if (unattemptedOpen[0] ?? accessibleOpen[0] ?? openTests[0]) {
         continuePrep = {
           type: 'recommended_test',
-          test: (unattemptedOpen[0] ?? openTests[0])!,
+          test: (unattemptedOpen[0] ?? accessibleOpen[0] ?? openTests[0])!,
         };
       }
 
@@ -578,7 +602,7 @@ export function registerStudentPlatformRoutes(
 
   // ---- Student Test Series Listing (Published Only, Search, Filters, Sort, Pagination) ----
 
-  app.get('/api/student/tests', async (req: Request, res: Response) => {
+  app.get('/api/student/tests', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
       const typeFilter = typeof req.query.type === 'string' ? req.query.type.trim() : 'all';
@@ -589,7 +613,7 @@ export function registerStudentPlatformRoutes(
       const pageSize = Math.max(1, Math.min(24, Number.parseInt(String(req.query.pageSize ?? '9'), 10) || 9));
 
       const cacheKey = `student:tests:${search}|${typeFilter}|${categoryFilter}|${subjectFilter}|${sort}|${page}|${pageSize}`;
-      const payload = await getOrSetCached<StudentTestsListPayload>(cacheKey, 30_000, async () => {
+      const basePayload = await getOrSetCached<StudentTestsListPayload>(cacheKey, 30_000, async () => {
         const nowMs = Date.now();
         const [exams, categories, topicCounts, globalCounts] = await Promise.all([
           fetchPublishedExamsSafe(),
@@ -668,8 +692,23 @@ export function registerStudentPlatformRoutes(
         };
       });
 
+      if (req.user) {
+        const nowMs = Date.now();
+        const user = req.user;
+        const enriched: StudentTestsListPayload = {
+          ...basePayload,
+          items: basePayload.items.map((item) => ({
+            ...item,
+            has_access: premiumStore.checkExamAccess(user, item.exam_id, true, nowMs).allowed,
+          })),
+        };
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.json(enriched);
+        return;
+      }
+
       res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=180');
-      res.json(payload);
+      res.json(basePayload);
     } catch {
       res.status(500).json({ error: 'Unable to load test series.' });
     }
@@ -715,10 +754,15 @@ export function registerStudentPlatformRoutes(
         return;
       }
 
+      const access = premiumStore.checkExamAccess(req.user, exam.exam_id, exam.is_published, nowMs);
+      const paidTestsCount = publishedExams.filter((e) => {
+        const m = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
+        return Boolean(m.is_paid);
+      }).length;
       const globalCount = allAttemptCounts
         ? (allAttemptCounts.get(exam.exam_id) ?? 0)
         : cbtStore.getExamAttemptCount(exam.exam_id);
-      const card = toStudentTestCard(exam, globalCount, nowMs);
+      const card = toStudentTestCard(exam, globalCount, nowMs, access.allowed);
 
       let studentAttemptsUsed = 0;
       let activeAttemptId: string | null = null;
@@ -738,16 +782,21 @@ export function registerStudentPlatformRoutes(
           : 'This test window has closed.';
       } else if (!req.user) {
         eligibility = 'login_required';
-        eligibilityMessage = 'Sign in with your student account to start this test and save your progress.';
+        eligibilityMessage = card.is_paid
+          ? `Sign in to unlock this premium mock test (₹${card.price_inr}) using a coupon code or online payment.`
+          : 'Sign in with your student account to start this test and save your progress.';
       } else {
         const userAttempts = allUserAttempts.filter((a) => a.exam_id === exam.exam_id);
         studentAttemptsUsed = userAttempts.length;
         const active = userAttempts.find((a) => a.status === 'in_progress');
         const latestSubmitted = userAttempts.find((a) => a.status === 'submitted');
-        activeAttemptId = active?.attempt_id ?? null;
+        activeAttemptId = access.allowed ? (active?.attempt_id ?? null) : null;
         latestSubmittedAttemptId = latestSubmitted?.attempt_id ?? null;
 
-        if (activeAttemptId) {
+        if (!access.allowed) {
+          eligibility = 'payment_required';
+          eligibilityMessage = `Unlock this premium mock test (₹${card.price_inr}) with a coupon code or online payment to attempt it.`;
+        } else if (activeAttemptId) {
           eligibility = 'in_progress';
           eligibilityMessage = 'You have an active attempt in progress. Resume where you left off.';
         } else if (meta.attempt_limit !== null && studentAttemptsUsed >= meta.attempt_limit) {
@@ -772,6 +821,10 @@ export function registerStudentPlatformRoutes(
         },
         eligibility,
         eligibility_message: eligibilityMessage,
+        has_access: access.allowed,
+        access_source: access.source,
+        payments_configured: getRazorpayCredentials().configured,
+        all_access_pass: premiumStore.getPassSummary(paidTestsCount),
         student_attempts_used: studentAttemptsUsed,
         active_attempt_id: activeAttemptId,
         latest_submitted_attempt_id: latestSubmittedAttemptId,
@@ -808,6 +861,15 @@ export function registerStudentPlatformRoutes(
           const exam = findExamByIdOrSlug(publishedExams, testId);
           if (!exam) {
             throw new Error('This test is not published or is no longer available.');
+          }
+
+          const access = premiumStore.checkExamAccess(user, exam.exam_id, exam.is_published, nowMs);
+          if (!access.allowed) {
+            throw new PremiumHttpError(
+              402,
+              'PAYMENT_REQUIRED',
+              'This is a premium mock test. Unlock it with a coupon code or online payment before starting.'
+            );
           }
 
           const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
@@ -877,6 +939,10 @@ export function registerStudentPlatformRoutes(
         session: decorated.session,
       });
     } catch (err) {
+      if (err instanceof PremiumHttpError) {
+        res.status(err.status).json({ error: err.message, code: err.code });
+        return;
+      }
       res.status(400).json({
         error: err instanceof Error ? err.message : 'Unable to start examination.',
       });

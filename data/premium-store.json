@@ -1,0 +1,51 @@
+{
+  "pass_config": {
+    "pass_id": "all_access_pe_pro",
+    "name": "Physical Education Pro — All-Access Pass",
+    "tagline": "Unlock all 20+ bilingual TGT, PGT, KVS, NVS, DSSSB & UGC NET PDF mock tests in real NTA CBT format.",
+    "price_inr": 299,
+    "mrp_inr": 999,
+    "validity_days": 365,
+    "is_active": true,
+    "updated_at": "2026-12-04T18:18:03.196Z"
+  },
+  "coupons": [
+    {
+      "coupon_id": "11111111-1111-4111-8111-111111110100",
+      "code": "TPEFREE100",
+      "description": "100% Free Launch Unlock — Unlock any Mock Test or All-Access Pass",
+      "discount_type": "percent",
+      "discount_value": 100,
+      "scope": "any",
+      "exam_ids": [],
+      "max_uses": 500,
+      "per_user_limit": 5,
+      "used_count": 0,
+      "expires_at": null,
+      "is_active": true,
+      "created_by": "system",
+      "created_at": "2026-12-04T18:18:03.196Z",
+      "updated_at": "2026-12-04T18:18:23.544Z"
+    },
+    {
+      "coupon_id": "11111111-1111-4111-8111-111111110050",
+      "code": "PE50",
+      "description": "50% Launch Discount on Mock Tests & All-Access Pass",
+      "discount_type": "percent",
+      "discount_value": 50,
+      "scope": "any",
+      "exam_ids": [],
+      "max_uses": 1000,
+      "per_user_limit": 5,
+      "used_count": 0,
+      "expires_at": null,
+      "is_active": true,
+      "created_by": "system",
+      "created_at": "2026-12-04T18:18:03.196Z",
+      "updated_at": "2026-12-04T18:18:03.196Z"
+    }
+  ],
+  "orders": [],
+  "entitlements": [],
+  "redemptions": []
+}

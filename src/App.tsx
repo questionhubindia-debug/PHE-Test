@@ -855,6 +855,7 @@ export default function App() {
           {route.kind === 'mock_test_instructions' && route.paramId && (
             <StudentExamInstructionsPage
               testId={route.paramId}
+              user={user}
               onNavigate={(p) => navigate(p)}
               onAttemptStarted={handleAttemptStarted}
             />

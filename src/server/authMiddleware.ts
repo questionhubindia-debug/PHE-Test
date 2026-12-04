@@ -8,6 +8,7 @@ import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 export interface AuthenticatedRequest extends Request {
   user?: Profile;
+  rawBody?: Buffer;
 }
 
 const PORT = 3000;
@@ -234,7 +235,17 @@ function apiJsonGzipMiddleware(req: Request, res: Response, next: NextFunction):
 export function createBaseExpressApp(): Express {
   const app = express();
   app.use(apiJsonGzipMiddleware);
-  app.use(express.json({ limit: '16mb' }));
+  app.use(
+    express.json({
+      limit: '16mb',
+      verify: (req, _res, buf) => {
+        const incoming = req as AuthenticatedRequest;
+        if (incoming.originalUrl?.startsWith('/api/webhooks/razorpay')) {
+          incoming.rawBody = buf;
+        }
+      },
+    })
+  );
   app.use((req, res, next) => {
     void attachOptionalUser(req as AuthenticatedRequest, res, next);
   });

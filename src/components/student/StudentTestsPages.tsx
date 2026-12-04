@@ -21,6 +21,7 @@ import { applyPageSeo, buildExamCourseJsonLd } from '../../lib/seo.ts';
 import { studentApi } from '../../lib/studentApi.ts';
 import type { AttemptSessionPayload, Profile } from '../../types/database.ts';
 import type { StudentTestDetailPayload, StudentTestsListPayload } from '../../types/student.ts';
+import { PremiumUnlockPanel } from './PremiumUnlockPanel.tsx';
 import {
   EmptyState,
   ErrorState,
@@ -389,9 +390,25 @@ export function StudentTestDetailPage({
       ? 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]'
       : eligibility === 'login_required'
         ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
-        : eligibility === 'not_yet_available'
-          ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
-          : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]';
+        : eligibility === 'payment_required'
+          ? 'border-[#F3D1EC] bg-[#FDF2FA] text-[#8A1C7C]'
+          : eligibility === 'not_yet_available'
+            ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
+            : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]';
+
+  const accessBadgeLabel = !test.is_paid
+    ? 'Free Mock Test'
+    : detail.has_access
+      ? detail.access_source === 'all_access_pass'
+        ? 'Unlocked via All-Access Pass'
+        : detail.access_source === 'coupon'
+          ? 'Unlocked via Coupon'
+          : detail.access_source === 'admin_grant'
+            ? 'Unlocked by Admin'
+            : detail.access_source === 'admin'
+              ? 'Admin Access'
+              : 'Unlocked · Purchased'
+      : `Premium · ₹${test.price_inr}`;
 
   return (
     <div className="space-y-6">
@@ -409,8 +426,14 @@ export function StudentTestDetailPage({
         <div className="space-y-6 lg:col-span-8">
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-7">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#5F6368]">
-              {test.is_free_mock && <span className="font-semibold text-[#15803D]">Free Mock Test</span>}
-              {test.is_free_mock && <span aria-hidden="true" className="text-[#CBD5E1]">·</span>}
+              <span
+                className={`font-semibold ${
+                  !test.is_paid || detail.has_access ? 'text-[#15803D]' : 'text-[#8A1C7C]'
+                }`}
+              >
+                {accessBadgeLabel}
+              </span>
+              <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
               <span className="font-semibold text-[#2563EB]">
                 {test.test_type === 'full_length' ? 'Full-Length Mock' : 'Topic-Wise Test'}
               </span>
@@ -568,7 +591,18 @@ export function StudentTestDetailPage({
             </div>
 
             <div className="mt-6 space-y-2.5">
-              {eligibility === 'login_required' && (
+              {(eligibility === 'payment_required' || (eligibility === 'login_required' && test.is_paid)) && (
+                <PremiumUnlockPanel
+                  test={test}
+                  allAccessPass={detail.all_access_pass}
+                  paymentsConfigured={detail.payments_configured}
+                  user={user}
+                  onNavigate={onNavigate}
+                  onUnlocked={() => void loadDetail()}
+                />
+              )}
+
+              {eligibility === 'login_required' && !test.is_paid && (
                 <button
                   type="button"
                   onClick={() =>
@@ -654,10 +688,12 @@ export function StudentTestDetailPage({
 
 export function StudentExamInstructionsPage({
   testId,
+  user,
   onNavigate,
   onAttemptStarted,
 }: {
   testId: string;
+  user?: Profile | null;
   onNavigate: (path: string) => void;
   onAttemptStarted: (attemptId: string, session: AttemptSessionPayload) => void;
 }) {
@@ -820,9 +856,24 @@ export function StudentExamInstructionsPage({
         </div>
 
         {!canStart && (
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs font-medium text-[#991B1B]">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{eligibility_message}</span>
+          <div className="mt-5 space-y-4">
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs font-medium text-[#991B1B]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{eligibility_message}</span>
+            </div>
+
+            {eligibility === 'payment_required' && (
+              <div className="rounded-2xl border border-[#F3D1EC] bg-white p-5">
+                <PremiumUnlockPanel
+                  test={test}
+                  allAccessPass={detail.all_access_pass}
+                  paymentsConfigured={detail.payments_configured}
+                  user={user ?? null}
+                  onNavigate={onNavigate}
+                  onUnlocked={() => void loadDetail()}
+                />
+              </div>
+            )}
           </div>
         )}
 

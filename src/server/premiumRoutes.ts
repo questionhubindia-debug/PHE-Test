@@ -1,0 +1,523 @@
+import type { Express, NextFunction, Request, Response } from 'express';
+import type { ExamCatalogItem, Profile } from '../types/database.ts';
+import type { StudentEntitlementsPayload } from '../types/student.ts';
+import { adminPhase3Store } from './adminPhase3Store.ts';
+import type { AuthenticatedRequest } from './authMiddleware.ts';
+import { invalidateCatalogCaches } from './cache.ts';
+import {
+  getRazorpayCredentials,
+  PremiumHttpError,
+  premiumStore,
+} from './premiumStore.ts';
+import { cbtStore } from './store.ts';
+import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
+
+type MiddlewareFn = (req: AuthenticatedRequest, res: Response, next: NextFunction) => void;
+
+function isSchemaMissingError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('pgrst205');
+}
+
+async function fetchPublishedExamsSafe(): Promise<ExamCatalogItem[]> {
+  try {
+    const exams = isSupabaseConfigured()
+      ? await supabaseStore.listExams(false)
+      : cbtStore.listExams(false);
+    return exams.filter((e) => {
+      const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
+      return e.is_published && meta.status === 'published';
+    });
+  } catch (err) {
+    if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+      return cbtStore.listExams(false);
+    }
+    throw err;
+  }
+}
+
+function getClientIp(req: Request): string {
+  const fwd = (req.headers['x-forwarded-for'] as string) || '';
+  return (fwd.split(',')[0] || req.ip || 'unknown').trim();
+}
+
+function resolveCheckoutTarget(
+  publishedExams: ExamCatalogItem[],
+  scopeRaw: unknown,
+  examIdRaw: unknown
+): {
+  scope: 'single_test' | 'all_access';
+  exam: ExamCatalogItem | null;
+  baseAmountInr: number;
+} {
+  const scope = scopeRaw === 'all_access' ? 'all_access' : 'single_test';
+  if (scope === 'all_access') {
+    const pass = premiumStore.getPassConfig();
+    if (!pass.is_active) {
+      throw new PremiumHttpError(400, 'PASS_DISABLED', 'All-Access Pass is currently unavailable.');
+    }
+    return {
+      scope: 'all_access',
+      exam: null,
+      baseAmountInr: Math.max(1, Math.round(pass.price_inr)),
+    };
+  }
+
+  const examNeedle = typeof examIdRaw === 'string' ? examIdRaw.trim().toLowerCase() : '';
+  if (!examNeedle) {
+    throw new PremiumHttpError(400, 'EXAM_ID_REQUIRED', 'exam_id is required for single-test checkout.');
+  }
+  const exam = publishedExams.find((e) => e.exam_id.toLowerCase() === examNeedle) ?? null;
+  if (!exam) {
+    throw new PremiumHttpError(404, 'EXAM_NOT_FOUND', 'This mock test is not published or available.');
+  }
+  const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
+  if (!meta.is_paid || Number(meta.price_inr ?? 0) <= 0) {
+    throw new PremiumHttpError(400, 'TEST_IS_FREE', 'This mock test is already free to attempt.');
+  }
+  return {
+    scope: 'single_test',
+    exam,
+    baseAmountInr: Math.max(1, Math.round(Number(meta.price_inr ?? 1))),
+  };
+}
+
+function sendError(res: Response, err: unknown, fallback: string): void {
+  if (err instanceof PremiumHttpError) {
+    res.status(err.status).json({ error: err.message, code: err.code });
+    return;
+  }
+  res.status(400).json({ error: err instanceof Error ? err.message : fallback });
+}
+
+export function registerStudentPremiumRoutes(app: Express, requireAuth: MiddlewareFn): void {
+  // 1. Authenticated student's entitlements, unlocked tests, orders & pass info
+  app.get('/api/student/entitlements', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const published = await fetchPublishedExamsSafe();
+      const paidTestsCount = published.filter((e) => {
+        const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
+        return Boolean(meta.is_paid);
+      }).length;
+      const { hasAllAccessPass, examIds } = premiumStore.getUnlockedExamIdSet(user.user_id);
+      const activeEnts = premiumStore.getActiveEntitlementsForUser(user.user_id);
+      const orders = premiumStore.listStudentOrders(user.user_id);
+
+      const payload: StudentEntitlementsPayload = {
+        has_all_access_pass: hasAllAccessPass,
+        unlocked_exam_ids: Array.from(examIds),
+        payments_configured: getRazorpayCredentials().configured,
+        pass_config: premiumStore.getPassSummary(paidTestsCount),
+        entitlements: activeEnts.map((e) => ({
+          entitlement_id: e.entitlement_id,
+          scope: e.scope,
+          exam_id: e.exam_id,
+          exam_name: e.exam_name ?? null,
+          source: e.source,
+          coupon_code: e.coupon_code,
+          granted_at: e.granted_at,
+          expires_at: e.expires_at,
+        })),
+        orders: orders.slice(0, 30).map((o) => ({
+          order_id: o.order_id,
+          scope: o.scope,
+          exam_id: o.exam_id,
+          exam_name: o.exam_name,
+          final_amount_inr: Math.round(o.final_amount_paise / 100),
+          coupon_code: o.coupon_code,
+          gateway: o.gateway,
+          status: o.status,
+          created_at: o.created_at,
+          paid_at: o.paid_at,
+        })),
+      };
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(payload);
+    } catch {
+      res.status(500).json({ error: 'Unable to load entitlements.' });
+    }
+  });
+
+  // 2. Validate a coupon code server-side (rate-limited, never trusts client prices)
+  app.post('/api/student/coupons/validate', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
+      const { code, scope, exam_id } = req.body ?? {};
+      if (typeof code !== 'string' || !code.trim()) {
+        res.status(400).json({ error: 'Enter a coupon code to validate.' });
+        return;
+      }
+
+      const published = await fetchPublishedExamsSafe();
+      const target = resolveCheckoutTarget(published, scope, exam_id);
+      const { result } = premiumStore.evaluateCouponForTarget({
+        code,
+        userId: user.user_id,
+        scope: target.scope,
+        examId: target.exam?.exam_id ?? null,
+        baseAmountInr: target.baseAmountInr,
+      });
+
+      res.json(result);
+    } catch (err) {
+      sendError(res, err, 'Unable to validate coupon code.');
+    }
+  });
+
+  // 3. Atomically redeem a 100%-discount coupon code to unlock access
+  app.post('/api/student/coupons/redeem', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
+      const { code, scope, exam_id } = req.body ?? {};
+      if (typeof code !== 'string' || !code.trim()) {
+        res.status(400).json({ error: 'Coupon code is required.' });
+        return;
+      }
+
+      const published = await fetchPublishedExamsSafe();
+      const target = resolveCheckoutTarget(published, scope, exam_id);
+      const outcome = await premiumStore.redeemZeroCostCoupon({
+        user,
+        code,
+        scope: target.scope,
+        examId: target.exam?.exam_id ?? null,
+        examName: target.exam?.exam_name ?? null,
+        baseAmountInr: target.baseAmountInr,
+      });
+
+      res.status(201).json({
+        unlocked: true,
+        order_id: outcome.order.order_id,
+        entitlement_id: outcome.entitlement.entitlement_id,
+        scope: outcome.entitlement.scope,
+        exam_id: outcome.entitlement.exam_id,
+        coupon_code: outcome.validation.code,
+        message:
+          outcome.entitlement.scope === 'all_access'
+            ? 'All-Access Pass unlocked! You now have access to all paid mock tests.'
+            : `${target.exam?.exam_name ?? 'Mock test'} unlocked successfully!`,
+      });
+    } catch (err) {
+      sendError(res, err, 'Unable to redeem coupon code.');
+    }
+  });
+
+  // 4. Create server-authoritative Razorpay checkout order
+  app.post('/api/student/payments/create-order', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const { scope, exam_id, coupon_code } = req.body ?? {};
+      const published = await fetchPublishedExamsSafe();
+      const target = resolveCheckoutTarget(published, scope, exam_id);
+
+      const { order, razorpay_key_id } = await premiumStore.createRazorpayOrder({
+        user,
+        scope: target.scope,
+        examId: target.exam?.exam_id ?? null,
+        examName: target.exam?.exam_name ?? null,
+        baseAmountInr: target.baseAmountInr,
+        couponCode: typeof coupon_code === 'string' ? coupon_code : null,
+      });
+
+      res.status(201).json({
+        order_id: order.order_id,
+        razorpay_order_id: order.razorpay_order_id,
+        razorpay_key_id,
+        amount_paise: order.final_amount_paise,
+        currency: order.currency,
+        scope: order.scope,
+        exam_id: order.exam_id,
+        exam_name: order.exam_name,
+        coupon_code: order.coupon_code,
+        prefill: {
+          name: user.full_name,
+          email: user.email,
+        },
+      });
+    } catch (err) {
+      sendError(res, err, 'Unable to initialize payment order.');
+    }
+  });
+
+  // 5. Verify Razorpay cryptographic signature & capture entitlement
+  app.post('/api/student/payments/verify', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const { order_id, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body ?? {};
+      if (
+        typeof razorpay_order_id !== 'string' ||
+        typeof razorpay_payment_id !== 'string' ||
+        typeof razorpay_signature !== 'string' ||
+        !razorpay_order_id.trim() ||
+        !razorpay_payment_id.trim() ||
+        !razorpay_signature.trim()
+      ) {
+        res.status(400).json({ error: 'Complete Razorpay payment verification fields are required.' });
+        return;
+      }
+
+      const { order, entitlement } = await premiumStore.verifyAndCaptureRazorpayPayment({
+        userId: user.user_id,
+        orderId: typeof order_id === 'string' && order_id.trim() ? order_id.trim() : razorpay_order_id,
+        razorpayOrderId: razorpay_order_id.trim(),
+        razorpayPaymentId: razorpay_payment_id.trim(),
+        razorpaySignature: razorpay_signature.trim(),
+      });
+
+      res.json({
+        verified: true,
+        order_id: order.order_id,
+        entitlement_id: entitlement.entitlement_id,
+        scope: entitlement.scope,
+        exam_id: entitlement.exam_id,
+        message:
+          entitlement.scope === 'all_access'
+            ? 'Payment verified! All-Access Pass is now active on your account.'
+            : `${order.exam_name ?? 'Mock test'} unlocked! You can start the exam right away.`,
+      });
+    } catch (err) {
+      sendError(res, err, 'Payment verification failed.');
+    }
+  });
+
+  // 6. Server-to-Server Razorpay Webhook (constant-time HMAC on raw body)
+  app.post('/api/webhooks/razorpay', async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const sig = String(req.headers['x-razorpay-signature'] || '');
+      if (!sig) {
+        res.status(400).json({ error: 'Missing X-Razorpay-Signature header.' });
+        return;
+      }
+      const rawBuf = req.rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}), 'utf8');
+      const result = await premiumStore.handleRazorpayWebhook(rawBuf, sig);
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      sendError(res, err, 'Webhook processing error.');
+    }
+  });
+}
+
+export function registerAdminPremiumRoutes(app: Express, requireAdmin: MiddlewareFn): void {
+  // List coupons, pass config, orders, entitlements, and Razorpay readiness
+  app.get('/api/admin/premium/overview', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { orders, entitlements, redemptions } = premiumStore.listAllOrdersAndEntitlements();
+      res.json({
+        payments_configured: getRazorpayCredentials().configured,
+        pass_config: premiumStore.getPassConfig(),
+        coupons: premiumStore.listCoupons(),
+        orders,
+        entitlements,
+        redemptions,
+      });
+    } catch {
+      res.status(500).json({ error: 'Unable to load monetization overview.' });
+    }
+  });
+
+  app.patch('/api/admin/premium/pass-config', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const updated = premiumStore.updatePassConfig({
+        name: typeof body.name === 'string' ? body.name : undefined,
+        tagline: typeof body.tagline === 'string' ? body.tagline : undefined,
+        price_inr: body.price_inr !== undefined ? Number(body.price_inr) : undefined,
+        mrp_inr: body.mrp_inr !== undefined ? Number(body.mrp_inr) : undefined,
+        validity_days:
+          body.validity_days === null
+            ? null
+            : body.validity_days !== undefined
+              ? Number(body.validity_days)
+              : undefined,
+        is_active: typeof body.is_active === 'boolean' ? body.is_active : undefined,
+      });
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'premium.pass_update',
+        resource_type: 'pass_config',
+        resource_id: updated.pass_id,
+        metadata: { price_inr: updated.price_inr, mrp_inr: updated.mrp_inr, is_active: updated.is_active },
+      });
+
+      invalidateCatalogCaches();
+      res.json({ pass_config: updated });
+    } catch (err) {
+      sendError(res, err, 'Unable to update pass pricing.');
+    }
+  });
+
+  app.post('/api/admin/premium/coupons', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const coupon = premiumStore.createCoupon({
+        code: String(body.code ?? ''),
+        description: typeof body.description === 'string' ? body.description : '',
+        discount_type: body.discount_type === 'flat' ? 'flat' : 'percent',
+        discount_value: Number(body.discount_value ?? 0),
+        scope:
+          body.scope === 'single_test' || body.scope === 'all_access' ? body.scope : 'any',
+        exam_ids: Array.isArray(body.exam_ids) ? body.exam_ids.map(String) : [],
+        max_uses:
+          body.max_uses === null || body.max_uses === undefined || body.max_uses === ''
+            ? null
+            : Number(body.max_uses),
+        per_user_limit: body.per_user_limit ? Number(body.per_user_limit) : 1,
+        expires_at: typeof body.expires_at === 'string' && body.expires_at ? body.expires_at : null,
+        is_active: body.is_active !== false,
+        created_by: req.user!.email,
+      });
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'coupon.create',
+        resource_type: 'coupon',
+        resource_id: coupon.coupon_id,
+        metadata: {
+          code: coupon.code,
+          discount_type: coupon.discount_type,
+          discount_value: coupon.discount_value,
+          scope: coupon.scope,
+        },
+      });
+
+      res.status(201).json({ coupon });
+    } catch (err) {
+      sendError(res, err, 'Unable to create coupon.');
+    }
+  });
+
+  app.patch('/api/admin/premium/coupons/:couponId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const couponId = String(req.params.couponId);
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const coupon = premiumStore.updateCoupon(couponId, {
+        description: typeof body.description === 'string' ? body.description : undefined,
+        discount_type: body.discount_type === 'flat' || body.discount_type === 'percent' ? body.discount_type : undefined,
+        discount_value: body.discount_value !== undefined ? Number(body.discount_value) : undefined,
+        scope: body.scope === 'any' || body.scope === 'single_test' || body.scope === 'all_access' ? body.scope : undefined,
+        max_uses:
+          body.max_uses === null
+            ? null
+            : body.max_uses !== undefined && body.max_uses !== ''
+              ? Number(body.max_uses)
+              : undefined,
+        per_user_limit: body.per_user_limit !== undefined ? Number(body.per_user_limit) : undefined,
+        expires_at: body.expires_at !== undefined ? (String(body.expires_at || '') || null) : undefined,
+        is_active: typeof body.is_active === 'boolean' ? body.is_active : undefined,
+      });
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'coupon.update',
+        resource_type: 'coupon',
+        resource_id: coupon.coupon_id,
+        metadata: { code: coupon.code, is_active: coupon.is_active },
+      });
+
+      res.json({ coupon });
+    } catch (err) {
+      sendError(res, err, 'Unable to update coupon.');
+    }
+  });
+
+  app.delete('/api/admin/premium/coupons/:couponId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const couponId = String(req.params.couponId);
+      premiumStore.deleteCoupon(couponId);
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'coupon.delete',
+        resource_type: 'coupon',
+        resource_id: couponId,
+      });
+      res.json({ deleted: true, coupon_id: couponId });
+    } catch (err) {
+      sendError(res, err, 'Unable to delete coupon.');
+    }
+  });
+
+  app.post('/api/admin/premium/entitlements/grant', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const scope = body.scope === 'all_access' ? 'all_access' : 'single_test';
+      const examId = typeof body.exam_id === 'string' && body.exam_id.trim() ? body.exam_id.trim() : null;
+      let examName: string | null = null;
+      if (scope === 'single_test') {
+        if (!examId) {
+          res.status(400).json({ error: 'Select a mock test when granting single-test access.' });
+          return;
+        }
+        const exams = isSupabaseConfigured()
+          ? await supabaseStore.listExams(true)
+          : cbtStore.listExams(true);
+        const found = exams.find((e) => e.exam_id === examId);
+        if (!found) {
+          res.status(404).json({ error: 'Selected exam not found.' });
+          return;
+        }
+        examName = found.exam_name;
+      }
+
+      const entitlement = await premiumStore.grantManualEntitlement({
+        userEmail: String(body.email ?? ''),
+        scope,
+        examId,
+        examName,
+        grantedBy: req.user!.email,
+      });
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'entitlement.grant',
+        resource_type: 'entitlement',
+        resource_id: entitlement.entitlement_id,
+        metadata: {
+          student_email: entitlement.user_email ?? '',
+          scope: entitlement.scope,
+          exam_id: entitlement.exam_id,
+        },
+      });
+
+      res.status(201).json({ entitlement });
+    } catch (err) {
+      sendError(res, err, 'Unable to grant access.');
+    }
+  });
+
+  app.delete(
+    '/api/admin/premium/entitlements/:entitlementId',
+    requireAdmin,
+    (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = String(req.params.entitlementId);
+        const revoked = premiumStore.revokeEntitlement(id);
+        adminPhase3Store.logAudit({
+          actor_id: req.user!.user_id,
+          actor_name: req.user!.full_name,
+          actor_email: req.user!.email,
+          action: 'entitlement.revoke',
+          resource_type: 'entitlement',
+          resource_id: id,
+          metadata: { student_email: revoked.user_email ?? '', scope: revoked.scope },
+        });
+        res.json({ entitlement: revoked });
+      } catch (err) {
+        sendError(res, err, 'Unable to revoke entitlement.');
+      }
+    }
+  );
+}

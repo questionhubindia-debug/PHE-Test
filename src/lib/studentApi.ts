@@ -1,8 +1,10 @@
 import { getAuthToken } from './api.ts';
 import type { AttemptSessionPayload, Profile } from '../types/database.ts';
 import type {
+  CouponValidationResult,
   PublicHomePayload,
   StudentDashboardPayload,
+  StudentEntitlementsPayload,
   StudentPracticePayload,
   StudentProfilePayload,
   StudentResultsPayload,
@@ -67,7 +69,8 @@ export function clearStudentReadCache(onlyUserData = false): void {
       key.includes('/api/student/dashboard') ||
       key.includes('/api/student/results') ||
       key.includes('/api/student/profile') ||
-      key.includes('/api/student/tests/')
+      key.includes('/api/student/tests') ||
+      key.includes('/api/student/entitlements')
     ) {
       readCache.delete(key);
     }
@@ -206,4 +209,81 @@ export const studentApi = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+
+  // Premium Unlock, Coupons & Razorpay Payments
+  getEntitlements: () =>
+    cachedStudentGet<StudentEntitlementsPayload>('/api/student/entitlements', 15_000),
+
+  validateCoupon: (body: {
+    code: string;
+    scope: 'single_test' | 'all_access';
+    exam_id?: string | null;
+  }) =>
+    studentRequest<CouponValidationResult>('/api/student/coupons/validate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  redeemCoupon: async (body: {
+    code: string;
+    scope: 'single_test' | 'all_access';
+    exam_id?: string | null;
+  }) => {
+    const res = await studentRequest<{
+      unlocked: boolean;
+      order_id: string;
+      entitlement_id: string;
+      scope: 'single_test' | 'all_access';
+      exam_id: string | null;
+      coupon_code: string;
+      message: string;
+    }>('/api/student/coupons/redeem', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    clearStudentReadCache(true);
+    return res;
+  },
+
+  createPaymentOrder: (body: {
+    scope: 'single_test' | 'all_access';
+    exam_id?: string | null;
+    coupon_code?: string | null;
+  }) =>
+    studentRequest<{
+      order_id: string;
+      razorpay_order_id: string;
+      razorpay_key_id: string;
+      amount_paise: number;
+      currency: string;
+      scope: 'single_test' | 'all_access';
+      exam_id: string | null;
+      exam_name: string | null;
+      coupon_code: string | null;
+      prefill: { name: string; email: string };
+    }>('/api/student/payments/create-order', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  verifyPayment: async (body: {
+    order_id: string;
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) => {
+    const res = await studentRequest<{
+      verified: boolean;
+      order_id: string;
+      entitlement_id: string;
+      scope: 'single_test' | 'all_access';
+      exam_id: string | null;
+      message: string;
+    }>('/api/student/payments/verify', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    clearStudentReadCache(true);
+    return res;
+  },
 };

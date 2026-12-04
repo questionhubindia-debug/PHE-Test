@@ -46,6 +46,10 @@ export function AdminTestSeriesModule({
   const [pickerDiffFilter, setPickerDiffFilter] = useState('');
   const [randomPickCount, setRandomPickCount] = useState(5);
   const [publishNow, setPublishNow] = useState(false);
+  const [isPaid, setIsPaid] = useState(false);
+  const [priceInr, setPriceInr] = useState(1);
+  const [mrpInr, setMrpInr] = useState(99);
+  const [includedInPass, setIncludedInPass] = useState(true);
 
   // Student Preview modal (no answer keys!)
   const [previewData, setPreviewData] = useState<{
@@ -97,6 +101,10 @@ export function AdminTestSeriesModule({
     setSectionsText('Anatomy & Physiology, Sports Science');
     setSelectedQIds(new Set());
     setPublishNow(false);
+    setIsPaid(false);
+    setPriceInr(1);
+    setMrpInr(99);
+    setIncludedInPass(true);
     setBuilderOpen(true);
   }
 
@@ -117,6 +125,10 @@ export function AdminTestSeriesModule({
     setSectionsText(test.sections.map((s) => s.section_name).join(', ') || 'General Physical Education');
     setSelectedQIds(new Set(test.question_ids));
     setPublishNow(test.meta.status === 'published');
+    setIsPaid(Boolean(test.meta.is_paid));
+    setPriceInr(Number(test.meta.price_inr ?? 1) || 1);
+    setMrpInr(Number(test.meta.mrp_inr ?? 99) || 99);
+    setIncludedInPass(test.meta.included_in_pass !== false);
     setBuilderOpen(true);
   }
 
@@ -157,6 +169,11 @@ export function AdminTestSeriesModule({
         sections: sectionsText.split(',').map((s) => s.trim()).filter(Boolean),
         question_ids: Array.from(selectedQIds),
         status: publishNow ? 'published' : 'draft',
+        is_paid: isPaid,
+        is_free_mock: !isPaid,
+        price_inr: isPaid ? Math.max(1, Math.round(Number(priceInr))) : 0,
+        mrp_inr: isPaid ? Math.max(1, Math.round(Number(mrpInr))) : 0,
+        included_in_pass: includedInPass,
       };
 
       if (editingTest) {
@@ -261,6 +278,7 @@ export function AdminTestSeriesModule({
                 <th>TITLE &amp; CATEGORY</th>
                 <th>QUESTIONS</th>
                 <th>DURATION</th>
+                <th>PRICING</th>
                 <th>VERSION</th>
                 <th>ATTEMPTS</th>
                 <th>STATUS</th>
@@ -269,9 +287,9 @@ export function AdminTestSeriesModule({
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>Loading test series…</td></tr>
+                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>Loading test series…</td></tr>
               ) : visibleTests.length === 0 ? (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>No test series match this filter.</td></tr>
+                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>No test series match this filter.</td></tr>
               ) : (
                 visibleTests.map((t) => (
                   <tr key={t.exam_id}>
@@ -281,6 +299,17 @@ export function AdminTestSeriesModule({
                     </td>
                     <td>{t.question_count}</td>
                     <td>{t.duration_minutes} min</td>
+                    <td>
+                      {t.meta.is_paid ? (
+                        <span className="tag" style={{ background: '#FDF2FA', color: '#8A1C7C', borderColor: '#F3D1EC' }}>
+                          Paid · ₹{t.meta.price_inr ?? 1}
+                        </span>
+                      ) : (
+                        <span className="tag" style={{ background: '#ECFDF5', color: '#15803D', borderColor: '#BBF7D0' }}>
+                          Free
+                        </span>
+                      )}
+                    </td>
                     <td><span className="tag blue-tag">v{t.meta.version}</span></td>
                     <td>{t.attempt_count}</td>
                     <td>
@@ -493,6 +522,55 @@ export function AdminTestSeriesModule({
                 <input type="checkbox" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} />
                 Publish immediately ({selectedQIds.size} questions · {(selectedQIds.size * defaultMarks).toFixed(2)} marks)
               </label>
+            </div>
+
+            {/* Pricing & Premium Access Policy */}
+            <div className="rounded-lg border border-[#F3D1EC] bg-[#FDF2FA]/60 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-xs text-[#8A1C7C]">Pricing &amp; Access Policy</strong>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPaid}
+                    onChange={(e) => setIsPaid(e.target.checked)}
+                  />
+                  Paid / Premium Mock Test
+                </label>
+              </div>
+              {isPaid && (
+                <div className="grid grid-cols-3 gap-3">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Price (INR ₹)
+                    <input
+                      type="number"
+                      min={1}
+                      max={100000}
+                      value={priceInr}
+                      onChange={(e) => setPriceInr(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    MRP (INR ₹)
+                    <input
+                      type="number"
+                      min={1}
+                      max={100000}
+                      value={mrpInr}
+                      onChange={(e) => setMrpInr(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 pt-5 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includedInPass}
+                      onChange={(e) => setIncludedInPass(e.target.checked)}
+                    />
+                    Included in All-Access Pass
+                  </label>
+                </div>
+              )}
             </div>
 
             <label className="block text-xs font-semibold text-slate-700">

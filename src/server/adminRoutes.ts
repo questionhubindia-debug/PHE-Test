@@ -998,6 +998,11 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
               })
           : created;
 
+      const isPaidProvided = typeof body.is_paid === 'boolean';
+      const isPaid = isPaidProvided ? Boolean(body.is_paid) : false;
+      const priceInr = isPaid ? Math.max(1, Math.round(Number(body.price_inr ?? 1) || 1)) : 0;
+      const mrpInr = isPaid ? Math.max(priceInr, Math.round(Number(body.mrp_inr ?? 99) || 99)) : 0;
+
       const meta = adminPhase3Store.upsertTestMeta(
         finalExam.exam_id,
         {
@@ -1015,6 +1020,11 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
               : 'after_submit',
           randomize_questions: Boolean(body.randomize_questions),
           randomize_options: Boolean(body.randomize_options),
+          is_paid: isPaid,
+          is_free_mock: !isPaid,
+          price_inr: priceInr,
+          mrp_inr: mrpInr,
+          included_in_pass: body.included_in_pass !== undefined ? Boolean(body.included_in_pass) : isPaid,
         },
         {
           hasExistingAttempts: false,
@@ -1090,6 +1100,16 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
             negative_marks: negMarks,
           });
 
+      const currentMeta = adminPhase3Store.getTestMeta(examId, updatedExam.is_published);
+      const nextIsPaid =
+        typeof body.is_paid === 'boolean' ? body.is_paid : Boolean(currentMeta.is_paid);
+      const nextPriceInr = nextIsPaid
+        ? Math.max(1, Math.round(Number(body.price_inr ?? currentMeta.price_inr ?? 1) || 1))
+        : 0;
+      const nextMrpInr = nextIsPaid
+        ? Math.max(nextPriceInr, Math.round(Number(body.mrp_inr ?? currentMeta.mrp_inr ?? 99) || 99))
+        : 0;
+
       const meta = adminPhase3Store.upsertTestMeta(
         examId,
         {
@@ -1107,6 +1127,18 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
               : undefined,
           randomize_questions: body.randomize_questions !== undefined ? Boolean(body.randomize_questions) : undefined,
           randomize_options: body.randomize_options !== undefined ? Boolean(body.randomize_options) : undefined,
+          is_paid: typeof body.is_paid === 'boolean' ? nextIsPaid : undefined,
+          is_free_mock: typeof body.is_paid === 'boolean' ? !nextIsPaid : undefined,
+          price_inr:
+            typeof body.is_paid === 'boolean' || body.price_inr !== undefined
+              ? nextPriceInr
+              : undefined,
+          mrp_inr:
+            typeof body.is_paid === 'boolean' || body.mrp_inr !== undefined
+              ? nextMrpInr
+              : undefined,
+          included_in_pass:
+            body.included_in_pass !== undefined ? Boolean(body.included_in_pass) : undefined,
         },
         nextStatus === 'published' || Array.isArray(body.question_ids)
           ? {

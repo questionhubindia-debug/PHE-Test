@@ -14,11 +14,13 @@ import {
   Save,
   Search,
   ShieldCheck,
+  Sparkles,
   User as UserIcon,
 } from 'lucide-react';
 import { studentApi } from '../../lib/studentApi.ts';
 import type { AttemptHistoryItem, AttemptReviewPayload, Profile } from '../../types/database.ts';
 import type {
+  StudentEntitlementsPayload,
   StudentPracticePayload,
   StudentProfilePayload,
   StudentResultsPayload,
@@ -406,6 +408,7 @@ export function StudentProfilePage({
   onNotify: (msg: string) => void;
 }) {
   const [data, setData] = useState<StudentProfilePayload | null>(null);
+  const [entitlementsData, setEntitlementsData] = useState<StudentEntitlementsPayload | null>(null);
   const [fullName, setFullName] = useState('');
   const [targetExam, setTargetExam] = useState('');
   const [loading, setLoading] = useState(true);
@@ -418,8 +421,12 @@ export function StudentProfilePage({
     setLoading(true);
     setError(null);
     try {
-      const payload = await studentApi.getProfile();
+      const [payload, ents] = await Promise.all([
+        studentApi.getProfile(),
+        studentApi.getEntitlements().catch(() => null),
+      ]);
       setData(payload);
+      setEntitlementsData(ents);
       setFullName(payload.user.full_name);
       setTargetExam(payload.target_exam || payload.available_target_exams[0] || '');
     } catch (err) {
@@ -601,6 +608,58 @@ export function StudentProfilePage({
               </button>
             </div>
           </form>
+
+          {/* Premium Unlocks & Purchases */}
+          {entitlementsData && (
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-[#111318]">
+                    <Sparkles className="h-4 w-4 text-[#8A1C7C]" />
+                    Unlocked Mock Tests &amp; Passes
+                  </h2>
+                  <p className="mt-1 text-xs text-[#5F6368]">
+                    {entitlementsData.has_all_access_pass
+                      ? 'Your All-Access Pass is active — all paid mock tests are unlocked.'
+                      : 'Active single-test unlocks, coupon redemptions, and payment receipts.'}
+                  </p>
+                </div>
+                {entitlementsData.has_all_access_pass && (
+                  <StatusBadge tone="success">All-Access Pass Active</StatusBadge>
+                )}
+              </div>
+
+              {entitlementsData.entitlements.length === 0 ? (
+                <p className="rounded-xl bg-[#F8F9FA] p-4 text-xs text-[#5F6368]">
+                  No paid mock tests unlocked yet. Open any premium mock test to unlock via coupon code or online payment.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {entitlementsData.entitlements.map((ent) => (
+                    <div
+                      key={ent.entitlement_id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EAECEF] bg-[#F8F9FA] px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <div className="font-semibold text-[#111318]">
+                          {ent.scope === 'all_access'
+                            ? entitlementsData.pass_config.name
+                            : ent.exam_name || ent.exam_id || 'Unlocked Mock Test'}
+                        </div>
+                        <div className="text-[11px] text-[#5F6368]">
+                          Source: {ent.source.replace('_', ' ')}
+                          {ent.coupon_code ? ` · Coupon: ${ent.coupon_code}` : ''}
+                        </div>
+                      </div>
+                      <span className="font-medium text-[#15803D] tabular-nums">
+                        Unlocked {new Date(ent.granted_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Security & Password Recovery */}
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">

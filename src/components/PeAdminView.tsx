@@ -8,11 +8,13 @@ import {
   LayoutDashboard,
   Lock,
   ShieldCheck,
+  Tag,
   Users,
 } from 'lucide-react';
 import { AdminDashboardModule, type AdminModuleTab } from './admin/AdminDashboardAndTaxonomy.tsx';
 import { AdminJsonUploadModule } from './admin/AdminJsonUploadModule.tsx';
 import { AdminStudentsModule } from './admin/AdminOperationsModules.tsx';
+import { AdminPremiumModule } from './admin/AdminPremiumModule.tsx';
 import { AdminQuestionBank } from './admin/AdminQuestionBank.tsx';
 import { AdminTestSeriesModule } from './admin/AdminTestSeriesModule.tsx';
 import type { ExamCategory, Profile } from '../types/database.ts';
@@ -33,6 +35,7 @@ const ADMIN_TABS: Array<{
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
   { id: 'json_upload', label: 'Upload JSON', icon: FileJson },
   { id: 'catalog', label: 'Tests & Questions', icon: Layers },
+  { id: 'premium', label: 'Coupons & Pricing', icon: Tag },
   { id: 'students', label: 'Students & Results', icon: Users },
 ];
 
@@ -243,6 +246,10 @@ export function PeAdminView({
             <AdminQuestionBank onCatalogChanged={onCatalogChanged} onNotify={onNotify} />
           )}
         </div>
+      )}
+
+      {activeTab === 'premium' && (
+        <AdminPremiumModule onCatalogChanged={onCatalogChanged} onNotify={onNotify} />
       )}
 
       {activeTab === 'students' && <AdminStudentsModule onNotify={onNotify} />}

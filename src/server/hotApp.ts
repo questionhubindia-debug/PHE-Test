@@ -12,6 +12,8 @@ import {
   type AuthenticatedRequest,
 } from './authMiddleware.ts';
 import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
+import { registerStudentPremiumRoutes } from './premiumRoutes.ts';
+import { premiumStore } from './premiumStore.ts';
 import { cbtStore } from './store.ts';
 import { registerStudentPlatformRoutes, toExamSlug } from './studentRoutes.ts';
 import {
@@ -376,6 +378,14 @@ export function registerHotApiRoutes(app: Express): void {
         res.status(400).json({ error: 'exam_id is required.' });
         return;
       }
+      const access = premiumStore.checkExamAccess(req.user, exam_id.trim(), true);
+      if (!access.allowed) {
+        res.status(402).json({
+          error: 'This is a premium mock test. Unlock it with a coupon code or online payment to begin.',
+          code: 'PAYMENT_REQUIRED',
+        });
+        return;
+      }
       let session;
       try {
         session = isSupabaseConfigured()
@@ -420,6 +430,14 @@ export function registerHotApiRoutes(app: Express): void {
         } else {
           throw err;
         }
+      }
+      const access = premiumStore.checkExamAccess(req.user, session.exam.exam_id, session.exam.is_published);
+      if (!access.allowed) {
+        res.status(402).json({
+          error: 'This is a premium mock test. Unlock it with a coupon code or online payment to continue.',
+          code: 'PAYMENT_REQUIRED',
+        });
+        return;
       }
       res.json(session);
     } catch (err) {
@@ -625,6 +643,7 @@ ${urlsXml}
   });
 
   registerStudentPlatformRoutes(app, requireAuth, getAppOrigin);
+  registerStudentPremiumRoutes(app, requireAuth);
   registerCbtRoutes(app, requireAuth);
 }
 

@@ -132,8 +132,95 @@ export interface TestSeriesMeta {
   randomize_options: boolean;
   pause_allowed?: boolean;
   is_free_mock?: boolean;
+  is_paid?: boolean;
+  price_inr?: number;
+  mrp_inr?: number;
+  included_in_pass?: boolean;
   updated_at: string;
   versions: TestSeriesVersionRecord[];
+}
+
+export type CouponDiscountType = 'percent' | 'flat';
+export type CouponScope = 'any' | 'single_test' | 'all_access';
+
+export interface CouponRecord {
+  coupon_id: string;
+  code: string;
+  description: string;
+  discount_type: CouponDiscountType;
+  discount_value: number;
+  scope: CouponScope;
+  exam_ids: string[];
+  max_uses: number | null;
+  per_user_limit: number;
+  used_count: number;
+  expires_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaymentOrderRecord {
+  order_id: string;
+  user_id: string;
+  user_email: string;
+  user_name: string;
+  scope: 'single_test' | 'all_access';
+  exam_id: string | null;
+  exam_name: string | null;
+  base_amount_paise: number;
+  discount_paise: number;
+  final_amount_paise: number;
+  currency: 'INR';
+  coupon_code: string | null;
+  gateway: 'razorpay' | 'coupon_free' | 'admin_grant';
+  razorpay_order_id: string | null;
+  razorpay_payment_id: string | null;
+  status: 'created' | 'paid' | 'failed' | 'refunded';
+  failure_reason: string | null;
+  created_at: string;
+  paid_at: string | null;
+}
+
+export interface UserEntitlementRecord {
+  entitlement_id: string;
+  user_id: string;
+  user_email?: string;
+  user_name?: string;
+  scope: 'single_test' | 'all_access';
+  exam_id: string | null;
+  exam_name?: string | null;
+  source: 'purchased' | 'coupon' | 'all_access_pass' | 'admin_grant';
+  order_id: string | null;
+  coupon_code: string | null;
+  granted_by: string | null;
+  granted_at: string;
+  expires_at: string | null;
+  is_revoked: boolean;
+}
+
+export interface CouponRedemptionRecord {
+  redemption_id: string;
+  coupon_id: string;
+  coupon_code: string;
+  user_id: string;
+  scope: 'single_test' | 'all_access';
+  exam_id: string | null;
+  order_id: string | null;
+  discount_paise: number;
+  redeemed_at: string;
+}
+
+export interface AllAccessPassConfig {
+  pass_id: string;
+  name: string;
+  tagline: string;
+  price_inr: number;
+  mrp_inr: number;
+  validity_days: number | null;
+  is_active: boolean;
+  updated_at: string;
 }
 
 export interface StudentAccountMeta {

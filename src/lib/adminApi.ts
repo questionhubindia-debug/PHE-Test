@@ -6,11 +6,18 @@ import type {
   AdminStudentRecord,
   AdminSubject,
   AdminTopic,
+  AllAccessPassConfig,
+  CouponDiscountType,
+  CouponRecord,
+  CouponRedemptionRecord,
+  CouponScope,
   EnrichedAdminQuestion,
   EntityStatus,
   JsonImportHistoryItem,
+  PaymentOrderRecord,
   QuestionWorkflowStatus,
   TestSeriesMeta,
+  UserEntitlementRecord,
 } from '../types/admin.ts';
 import type { ExamAttempt, ExamCatalogItem, Profile, QuestionDifficulty, QuestionType } from '../types/database.ts';
 
@@ -44,6 +51,15 @@ export interface JsonImportResponse {
   validation_errors: Array<{ row_number: number; message: string }>;
   created_question_ids: string[];
   history_item: JsonImportHistoryItem;
+}
+
+export interface AdminPremiumOverview {
+  payments_configured: boolean;
+  pass_config: AllAccessPassConfig;
+  coupons: CouponRecord[];
+  orders: PaymentOrderRecord[];
+  entitlements: UserEntitlementRecord[];
+  redemptions: CouponRedemptionRecord[];
 }
 
 export const adminApi = {
@@ -205,4 +221,60 @@ export const adminApi = {
     if (params?.resource_type) qs.set('resource_type', params.resource_type);
     return adminRequest<{ logs: AdminAuditLog[] }>(`/api/admin/audit-log?${qs.toString()}`);
   },
+
+  // Premium, Coupons & Entitlements
+  getPremiumOverview: () => adminRequest<AdminPremiumOverview>('/api/admin/premium/overview'),
+  updatePassConfig: (
+    body: Partial<{
+      name: string;
+      tagline: string;
+      price_inr: number;
+      mrp_inr: number;
+      validity_days: number | null;
+      is_active: boolean;
+    }>
+  ) =>
+    adminRequest<{ pass_config: AllAccessPassConfig }>('/api/admin/premium/pass-config', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  createCoupon: (body: {
+    code: string;
+    description?: string;
+    discount_type: CouponDiscountType;
+    discount_value: number;
+    scope: CouponScope;
+    exam_ids?: string[];
+    max_uses?: number | null;
+    per_user_limit?: number;
+    expires_at?: string | null;
+    is_active?: boolean;
+  }) =>
+    adminRequest<{ coupon: CouponRecord }>('/api/admin/premium/coupons', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateCoupon: (couponId: string, body: Record<string, unknown>) =>
+    adminRequest<{ coupon: CouponRecord }>(`/api/admin/premium/coupons/${couponId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteCoupon: (couponId: string) =>
+    adminRequest<{ deleted: boolean; coupon_id: string }>(`/api/admin/premium/coupons/${couponId}`, {
+      method: 'DELETE',
+    }),
+  grantEntitlement: (body: {
+    email: string;
+    scope: 'single_test' | 'all_access';
+    exam_id?: string | null;
+  }) =>
+    adminRequest<{ entitlement: UserEntitlementRecord }>('/api/admin/premium/entitlements/grant', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  revokeEntitlement: (entitlementId: string) =>
+    adminRequest<{ entitlement: UserEntitlementRecord }>(
+      `/api/admin/premium/entitlements/${entitlementId}`,
+      { method: 'DELETE' }
+    ),
 };

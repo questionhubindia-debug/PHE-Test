@@ -15,6 +15,7 @@ import {
   FileText,
   HelpCircle,
   LayoutDashboard,
+  Lock,
   LogOut,
   Mail,
   MapPin,
@@ -867,6 +868,17 @@ export function TestCard({
         ? 'text-[#B91C1C]'
         : 'text-[#15803D]';
 
+  const isPaid = Boolean(test.is_paid) && test.price_inr > 0;
+  const isUnlocked = !isPaid || Boolean(test.has_access);
+  const topLeftLabel = !isPaid
+    ? 'Free Mock Test'
+    : isUnlocked
+      ? 'Unlocked · CBT Mock'
+      : isFull
+        ? 'Premium · Full-Length CBT'
+        : 'Premium · Topic-Wise CBT';
+  const topLeftTone = !isPaid || isUnlocked ? 'text-[#15803D]' : 'text-[#8A1C7C]';
+
   function handleOpen(e: MouseEvent<HTMLAnchorElement>) {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
       e.preventDefault();
@@ -877,14 +889,24 @@ export function TestCard({
   return (
     <article className="group flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_2px_10px_rgba(26,29,61,0.04)] transition hover:border-[#D6A6CF] hover:shadow-[0_10px_28px_rgba(138,28,124,0.08)]">
       <div className="flex items-center justify-between gap-2 text-[11.5px]">
-        <span className="font-semibold text-[#8A1C7C]">
-          {test.is_free_mock ? 'Free Mock Test' : isFull ? 'Full-Length CBT' : 'Topic-Wise Test'}
-        </span>
+        <span className={`font-semibold ${topLeftTone}`}>{topLeftLabel}</span>
         <span className={`font-semibold ${availColor}`}>{availLabel}</span>
       </div>
 
-      <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#2563EB]">
-        {test.category_name}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#2563EB]">
+          {test.category_name}
+        </span>
+        {isPaid && !isUnlocked && (
+          <span className="text-xs font-bold text-[#1A1D3D] tabular-nums">
+            {test.mrp_inr > test.price_inr && (
+              <span className="mr-1 font-normal text-[#9CA3AF] line-through">
+                ₹{test.mrp_inr}
+              </span>
+            )}
+            ₹{test.price_inr}
+          </span>
+        )}
       </div>
 
       <h3 className="mt-1 text-[16.5px] font-bold leading-snug tracking-[-0.015em] text-[#1A1D3D] group-hover:text-[#8A1C7C] transition-colors">
@@ -926,8 +948,17 @@ export function TestCard({
           onClick={handleOpen}
           className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2.5 text-[13px] font-semibold text-[#8A1C7C] transition group-hover:border-[#8A1C7C] group-hover:bg-[#8A1C7C] group-hover:text-white"
         >
-          View Mock Test
-          <ArrowRight className="h-3.5 w-3.5" />
+          {isPaid && !isUnlocked ? (
+            <>
+              <Lock className="h-3.5 w-3.5" />
+              Unlock · ₹{test.price_inr}
+            </>
+          ) : (
+            <>
+              View Mock Test
+              <ArrowRight className="h-3.5 w-3.5" />
+            </>
+          )}
         </a>
       </div>
     </article>

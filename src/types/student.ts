@@ -5,11 +5,25 @@ export type StudentTestType = 'full_length' | 'topic_wise';
 export type StudentTestEligibility =
   | 'available'
   | 'in_progress'
+  | 'payment_required'
   | 'limit_reached'
   | 'not_yet_available'
   | 'expired'
   | 'unpublished'
   | 'login_required';
+
+export type AccessSource = 'free' | 'admin' | 'purchased' | 'coupon' | 'all_access_pass' | 'admin_grant';
+
+export interface AllAccessPassSummary {
+  pass_id: string;
+  name: string;
+  tagline: string;
+  price_inr: number;
+  mrp_inr: number;
+  validity_days: number | null;
+  is_active: boolean;
+  paid_tests_count?: number;
+}
 
 export interface StudentSubjectSummary {
   subject_id: string;
@@ -51,6 +65,11 @@ export interface StudentTestCardItem {
   attempt_count_global: number;
   pause_allowed: boolean;
   is_free_mock: boolean;
+  is_paid: boolean;
+  price_inr: number;
+  mrp_inr: number;
+  included_in_pass: boolean;
+  has_access?: boolean;
   created_at: string;
 }
 
@@ -62,9 +81,55 @@ export interface StudentTestDetailPayload {
   };
   eligibility: StudentTestEligibility;
   eligibility_message: string;
+  has_access: boolean;
+  access_source: AccessSource | null;
+  payments_configured: boolean;
+  all_access_pass: AllAccessPassSummary;
   student_attempts_used: number;
   active_attempt_id: string | null;
   latest_submitted_attempt_id: string | null;
+}
+
+export interface CouponValidationResult {
+  valid: boolean;
+  code: string;
+  description: string;
+  scope: 'any' | 'single_test' | 'all_access';
+  discount_type: 'percent' | 'flat';
+  discount_value: number;
+  base_amount_inr: number;
+  discount_inr: number;
+  final_amount_inr: number;
+  is_free_unlock: boolean;
+}
+
+export interface StudentEntitlementsPayload {
+  has_all_access_pass: boolean;
+  unlocked_exam_ids: string[];
+  payments_configured: boolean;
+  pass_config: AllAccessPassSummary;
+  entitlements: Array<{
+    entitlement_id: string;
+    scope: 'single_test' | 'all_access';
+    exam_id: string | null;
+    exam_name: string | null;
+    source: string;
+    coupon_code: string | null;
+    granted_at: string;
+    expires_at: string | null;
+  }>;
+  orders: Array<{
+    order_id: string;
+    scope: 'single_test' | 'all_access';
+    exam_id: string | null;
+    exam_name: string | null;
+    final_amount_inr: number;
+    coupon_code: string | null;
+    gateway: string;
+    status: string;
+    created_at: string;
+    paid_at: string | null;
+  }>;
 }
 
 export interface PublicHomePayload {

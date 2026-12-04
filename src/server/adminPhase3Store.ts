@@ -483,16 +483,34 @@ class AdminPhase3Store {
   // ---- Test Series Metadata & Versioning ----
 
   public getTestMeta(examId: string, isPublished: boolean): TestSeriesMeta {
-    const isSeededBilingualMock =
-      examId === '33333333-3333-4333-8333-333333333304' ||
-      examId.startsWith('33333333-3333-4333-8333-333333330');
-    const isFreeMock = isSeededBilingualMock;
+    const isPdfMock = examId.startsWith('33333333-3333-4333-8333-333333330');
+    const isFlagship125Mock = examId === '33333333-3333-4333-8333-333333333304';
+    const isSeededBilingualMock = isFlagship125Mock || isPdfMock;
+    const defaultPaid = isPdfMock;
+    const defaultPriceInr = defaultPaid ? 1 : 0;
+    const defaultMrpInr = defaultPaid ? 99 : 0;
     const existing = this.state.test_meta[examId];
     if (existing) {
+      const isPaid =
+        typeof existing.is_paid === 'boolean'
+          ? existing.is_paid
+          : typeof existing.is_free_mock === 'boolean'
+            ? !existing.is_free_mock
+            : defaultPaid;
+      const priceInr = isPaid
+        ? Math.max(1, Number(existing.price_inr ?? (defaultPriceInr || 1)))
+        : 0;
+      const mrpInr = isPaid
+        ? Math.max(priceInr, Number(existing.mrp_inr ?? (defaultMrpInr || 99)))
+        : 0;
       return {
         ...existing,
-        pause_allowed: existing.pause_allowed ?? isFreeMock,
-        is_free_mock: existing.is_free_mock ?? isFreeMock,
+        pause_allowed: existing.pause_allowed ?? !defaultPaid,
+        is_free_mock: !isPaid,
+        is_paid: isPaid,
+        price_inr: priceInr,
+        mrp_inr: mrpInr,
+        included_in_pass: existing.included_in_pass ?? isPaid,
         language: isSeededBilingualMock && existing.language === 'English' ? 'English & Hindi' : existing.language,
       };
     }
@@ -510,8 +528,12 @@ class AdminPhase3Store {
       review_policy: this.state.settings.default_review_policy,
       randomize_questions: false,
       randomize_options: false,
-      pause_allowed: isFreeMock,
-      is_free_mock: isFreeMock,
+      pause_allowed: !defaultPaid,
+      is_free_mock: !defaultPaid,
+      is_paid: defaultPaid,
+      price_inr: defaultPriceInr,
+      mrp_inr: defaultMrpInr,
+      included_in_pass: defaultPaid,
       updated_at: new Date().toISOString(),
       versions: [],
     };
