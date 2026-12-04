@@ -54,11 +54,24 @@ export function safeRedirectPath(candidate: string | null | undefined, fallback 
   return trimmed;
 }
 
-const readCache = new Map<string, { data: unknown; expiresAt: number }>();
+const readCache = new Map<string, { data: unknown; expiresAt: number; staleUntil: number }>();
 const inFlightGets = new Map<string, Promise<unknown>>();
 
-export function clearStudentReadCache(): void {
-  readCache.clear();
+export function clearStudentReadCache(onlyUserData = false): void {
+  if (!onlyUserData) {
+    readCache.clear();
+    return;
+  }
+  for (const key of readCache.keys()) {
+    if (
+      key.includes('/api/student/dashboard') ||
+      key.includes('/api/student/results') ||
+      key.includes('/api/student/profile') ||
+      key.includes('/api/student/tests/')
+    ) {
+      readCache.delete(key);
+    }
+  }
 }
 
 async function cachedStudentGet<T>(path: string, ttlMs = 20_000): Promise<T> {
@@ -66,9 +79,29 @@ async function cachedStudentGet<T>(path: string, ttlMs = 20_000): Promise<T> {
   const key = `${token.slice(-12)}:${path}`;
   const now = Date.now();
   const cached = readCache.get(key);
+
   if (cached && cached.expiresAt > now) {
     return cached.data as T;
   }
+
+  // Stale-while-revalidate: return warm cached data immediately while refreshing quietly in background
+  if (cached && cached.staleUntil > now) {
+    if (!inFlightGets.has(key)) {
+      const bgWork = studentRequest<T>(path)
+        .then((data) => {
+          const ts = Date.now();
+          readCache.set(key, { data, expiresAt: ts + ttlMs, staleUntil: ts + ttlMs * 4 });
+          return data;
+        })
+        .catch(() => cached.data as T)
+        .finally(() => {
+          inFlightGets.delete(key);
+        });
+      inFlightGets.set(key, bgWork);
+    }
+    return cached.data as T;
+  }
+
   const pending = inFlightGets.get(key);
   if (pending) {
     return pending as Promise<T>;
@@ -79,7 +112,8 @@ async function cachedStudentGet<T>(path: string, ttlMs = 20_000): Promise<T> {
         const first = readCache.keys().next().value;
         if (first !== undefined) readCache.delete(first);
       }
-      readCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+      const ts = Date.now();
+      readCache.set(key, { data, expiresAt: ts + ttlMs, staleUntil: ts + ttlMs * 4 });
       return data;
     })
     .finally(() => {
@@ -125,7 +159,7 @@ export const studentApi = {
     ),
 
   startTestAttempt: async (testId: string) => {
-    clearStudentReadCache();
+    clearStudentReadCache(true);
     return studentRequest<{ attempt_id: string; resumed: boolean; session: AttemptSessionPayload }>(
       `/api/student/tests/${encodeURIComponent(testId)}/start`,
       { method: 'POST' }

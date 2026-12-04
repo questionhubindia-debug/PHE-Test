@@ -230,18 +230,20 @@ async function fetchUserAttemptsSafe(userId: string): Promise<AttemptHistoryItem
 
 async function fetchGlobalAttemptCounts(examIds: string[]): Promise<Map<string, number>> {
   const map = new Map<string, number>();
-  await Promise.all(
-    examIds.map(async (id) => {
-      try {
-        const count = isSupabaseConfigured()
-          ? await supabaseStore.getExamAttemptCount(id)
-          : cbtStore.getExamAttemptCount(id);
+  if (isSupabaseConfigured()) {
+    try {
+      const counts = await supabaseStore.getAllExamAttemptCounts();
+      for (const [id, count] of Object.entries(counts)) {
         map.set(id, count);
-      } catch {
-        map.set(id, 0);
       }
-    })
-  );
+      return map;
+    } catch {
+      // Fall through to local store counts if Supabase schema is missing
+    }
+  }
+  for (const id of examIds) {
+    map.set(id, cbtStore.getExamAttemptCount(id));
+  }
   return map;
 }
 
@@ -308,14 +310,17 @@ export function registerStudentPlatformRoutes(
     try {
       const payload = await getOrSetCached<PublicHomePayload>('student:public_home', 30_000, async () => {
         const nowMs = Date.now();
-        const [exams, categories, topicCounts] = await Promise.all([
+        const [exams, categories, topicCounts, globalCounts] = await Promise.all([
           fetchPublishedExamsSafe(),
           fetchCategoriesSafe(),
           fetchPracticeTopicsSafe(),
+          isSupabaseConfigured()
+            ? fetchGlobalAttemptCounts([])
+            : Promise.resolve<Map<string, number> | null>(null),
         ]);
 
-        const globalCounts = await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id));
-        const cards = exams.map((e) => toStudentTestCard(e, globalCounts.get(e.exam_id) ?? 0, nowMs));
+        const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id)));
+        const cards = exams.map((e) => toStudentTestCard(e, resolvedCounts.get(e.exam_id) ?? 0, nowMs));
         const subjects = buildActiveSubjectsSummary(topicCounts);
         const totalApprovedQuestions = topicCounts.reduce((acc, t) => acc + t.count, 0);
 
@@ -415,13 +420,16 @@ export function registerStudentPlatformRoutes(
     try {
       const user = req.user!;
       const nowMs = Date.now();
-      const [exams, attempts] = await Promise.all([
+      const [exams, attempts, globalCounts] = await Promise.all([
         fetchPublishedExamsSafe(),
         fetchUserAttemptsSafe(user.user_id),
+        isSupabaseConfigured()
+          ? fetchGlobalAttemptCounts([])
+          : Promise.resolve<Map<string, number> | null>(null),
       ]);
 
-      const globalCounts = await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id));
-      const examCards = exams.map((e) => toStudentTestCard(e, globalCounts.get(e.exam_id) ?? 0, nowMs));
+      const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id)));
+      const examCards = exams.map((e) => toStudentTestCard(e, resolvedCounts.get(e.exam_id) ?? 0, nowMs));
       const cardById = new Map(examCards.map((c) => [c.exam_id, c]));
 
       const submitted = attempts.filter((a) => a.status === 'submitted');
@@ -572,7 +580,6 @@ export function registerStudentPlatformRoutes(
 
   app.get('/api/student/tests', async (req: Request, res: Response) => {
     try {
-      const nowMs = Date.now();
       const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
       const typeFilter = typeof req.query.type === 'string' ? req.query.type.trim() : 'all';
       const categoryFilter = typeof req.query.category === 'string' ? req.query.category.trim() : 'all';
@@ -581,78 +588,85 @@ export function registerStudentPlatformRoutes(
       const page = Math.max(1, Math.min(100, Number.parseInt(String(req.query.page ?? '1'), 10) || 1));
       const pageSize = Math.max(1, Math.min(24, Number.parseInt(String(req.query.pageSize ?? '9'), 10) || 9));
 
-      const [exams, categories, topicCounts] = await Promise.all([
-        fetchPublishedExamsSafe(),
-        fetchCategoriesSafe(),
-        fetchPracticeTopicsSafe(),
-      ]);
+      const cacheKey = `student:tests:${search}|${typeFilter}|${categoryFilter}|${subjectFilter}|${sort}|${page}|${pageSize}`;
+      const payload = await getOrSetCached<StudentTestsListPayload>(cacheKey, 30_000, async () => {
+        const nowMs = Date.now();
+        const [exams, categories, topicCounts, globalCounts] = await Promise.all([
+          fetchPublishedExamsSafe(),
+          fetchCategoriesSafe(),
+          fetchPracticeTopicsSafe(),
+          isSupabaseConfigured()
+            ? fetchGlobalAttemptCounts([])
+            : Promise.resolve<Map<string, number> | null>(null),
+        ]);
 
-      const subjects = buildActiveSubjectsSummary(topicCounts);
-      const selectedSubject =
-        subjectFilter !== 'all'
-          ? subjects.find((s) => s.subject_id === subjectFilter || s.slug === subjectFilter)
-          : undefined;
+        const subjects = buildActiveSubjectsSummary(topicCounts);
+        const selectedSubject =
+          subjectFilter !== 'all'
+            ? subjects.find((s) => s.subject_id === subjectFilter || s.slug === subjectFilter)
+            : undefined;
 
-      const globalCounts = await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id));
+        const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id)));
 
-      let filtered = exams.filter((exam) => {
-        if (categoryFilter !== 'all' && exam.category_id !== categoryFilter) {
-          return false;
+        const filtered = exams.filter((exam) => {
+          if (categoryFilter !== 'all' && exam.category_id !== categoryFilter) {
+            return false;
+          }
+          if (typeFilter === 'full_length' && deriveTestType(exam) !== 'full_length') {
+            return false;
+          }
+          if (typeFilter === 'topic_wise' && deriveTestType(exam) !== 'topic_wise') {
+            return false;
+          }
+          if (selectedSubject && !examMatchesSubject(exam, selectedSubject)) {
+            return false;
+          }
+          if (search) {
+            const hay = [
+              exam.exam_name,
+              exam.category_name,
+              ...exam.sections.map((s) => s.section_name),
+            ]
+              .join(' ')
+              .toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+
+        const cards = filtered.map((e) => toStudentTestCard(e, resolvedCounts.get(e.exam_id) ?? 0, nowMs));
+
+        if (sort === 'popular') {
+          cards.sort((a, b) => b.attempt_count_global - a.attempt_count_global || b.question_count - a.question_count);
+        } else if (sort === 'duration') {
+          cards.sort((a, b) => a.duration_minutes - b.duration_minutes);
+        } else {
+          cards.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
         }
-        if (typeFilter === 'full_length' && deriveTestType(exam) !== 'full_length') {
-          return false;
-        }
-        if (typeFilter === 'topic_wise' && deriveTestType(exam) !== 'topic_wise') {
-          return false;
-        }
-        if (selectedSubject && !examMatchesSubject(exam, selectedSubject)) {
-          return false;
-        }
-        if (search) {
-          const hay = [
-            exam.exam_name,
-            exam.category_name,
-            ...exam.sections.map((s) => s.section_name),
-          ]
-            .join(' ')
-            .toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
-        return true;
+
+        const total = cards.length;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        const safePage = Math.min(page, totalPages);
+        const startIdx = (safePage - 1) * pageSize;
+        const pageItems = cards.slice(startIdx, startIdx + pageSize);
+
+        return {
+          items: pageItems,
+          total,
+          page: safePage,
+          page_size: pageSize,
+          total_pages: totalPages,
+          categories: categories.map((c) => ({
+            category_id: c.category_id,
+            category_name: c.category_name,
+          })),
+          subjects: subjects.map((s) => ({
+            subject_id: s.subject_id,
+            name: s.name,
+            slug: s.slug,
+          })),
+        };
       });
-
-      const cards = filtered.map((e) => toStudentTestCard(e, globalCounts.get(e.exam_id) ?? 0, nowMs));
-
-      if (sort === 'popular') {
-        cards.sort((a, b) => b.attempt_count_global - a.attempt_count_global || b.question_count - a.question_count);
-      } else if (sort === 'duration') {
-        cards.sort((a, b) => a.duration_minutes - b.duration_minutes);
-      } else {
-        cards.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-      }
-
-      const total = cards.length;
-      const totalPages = Math.max(1, Math.ceil(total / pageSize));
-      const safePage = Math.min(page, totalPages);
-      const startIdx = (safePage - 1) * pageSize;
-      const pageItems = cards.slice(startIdx, startIdx + pageSize);
-
-      const payload: StudentTestsListPayload = {
-        items: pageItems,
-        total,
-        page: safePage,
-        page_size: pageSize,
-        total_pages: totalPages,
-        categories: categories.map((c) => ({
-          category_id: c.category_id,
-          category_name: c.category_name,
-        })),
-        subjects: subjects.map((s) => ({
-          subject_id: s.subject_id,
-          name: s.name,
-          slug: s.slug,
-        })),
-      };
 
       res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=180');
       res.json(payload);
@@ -672,7 +686,13 @@ export function registerStudentPlatformRoutes(
       }
 
       const nowMs = Date.now();
-      const publishedExams = await fetchPublishedExamsSafe();
+      const [publishedExams, allAttemptCounts, allUserAttempts] = await Promise.all([
+        fetchPublishedExamsSafe(),
+        isSupabaseConfigured()
+          ? fetchGlobalAttemptCounts([])
+          : Promise.resolve<Map<string, number> | null>(null),
+        req.user ? fetchUserAttemptsSafe(req.user.user_id) : Promise.resolve<AttemptHistoryItem[]>([]),
+      ]);
       const exam = findExamByIdOrSlug(publishedExams, testId);
 
       if (!exam) {
@@ -695,14 +715,9 @@ export function registerStudentPlatformRoutes(
         return;
       }
 
-      let globalCount = 0;
-      try {
-        globalCount = isSupabaseConfigured()
-          ? await supabaseStore.getExamAttemptCount(exam.exam_id)
-          : cbtStore.getExamAttemptCount(exam.exam_id);
-      } catch {
-        globalCount = cbtStore.getExamAttemptCount(exam.exam_id);
-      }
+      const globalCount = allAttemptCounts
+        ? (allAttemptCounts.get(exam.exam_id) ?? 0)
+        : cbtStore.getExamAttemptCount(exam.exam_id);
       const card = toStudentTestCard(exam, globalCount, nowMs);
 
       let studentAttemptsUsed = 0;
@@ -725,9 +740,7 @@ export function registerStudentPlatformRoutes(
         eligibility = 'login_required';
         eligibilityMessage = 'Sign in with your student account to start this test and save your progress.';
       } else {
-        const userAttempts = (await fetchUserAttemptsSafe(req.user.user_id)).filter(
-          (a) => a.exam_id === exam.exam_id
-        );
+        const userAttempts = allUserAttempts.filter((a) => a.exam_id === exam.exam_id);
         studentAttemptsUsed = userAttempts.length;
         const active = userAttempts.find((a) => a.status === 'in_progress');
         const latestSubmitted = userAttempts.find((a) => a.status === 'submitted');
@@ -877,9 +890,10 @@ export function registerStudentPlatformRoutes(
   app.get('/api/student/practice', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
-      const [topicCounts, exams] = await Promise.all([
+      const [topicCounts, exams, userAttempts] = await Promise.all([
         fetchPracticeTopicsSafe(),
         fetchPublishedExamsSafe(),
+        req.user ? fetchUserAttemptsSafe(req.user.user_id) : Promise.resolve<AttemptHistoryItem[]>([]),
       ]);
 
       const subjects = buildActiveSubjectsSummary(topicCounts);
@@ -916,11 +930,9 @@ export function registerStudentPlatformRoutes(
           );
         });
 
-      let recentTopics: string[] = [];
-      if (req.user) {
-        const attempts = await fetchUserAttemptsSafe(req.user.user_id);
-        recentTopics = Array.from(new Set(attempts.slice(0, 6).map((a) => a.category_name))).slice(0, 4);
-      }
+      const recentTopics = req.user
+        ? Array.from(new Set(userAttempts.slice(0, 6).map((a) => a.category_name))).slice(0, 4)
+        : [];
 
       const payload: StudentPracticePayload = {
         subjects: filteredSubjects,

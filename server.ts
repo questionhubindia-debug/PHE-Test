@@ -3,7 +3,7 @@ import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { createApiApp, ensureSupabaseCatalogSynced } from './src/server/app.ts';
-import { isSupabaseConfigured } from './src/server/supabaseStore.ts';
+import { isSupabaseConfigured, supabaseStore } from './src/server/supabaseStore.ts';
 
 const PORT = 3000;
 
@@ -30,7 +30,11 @@ async function startServer(): Promise<void> {
     console.log(`The Physical Education (thephysicaleducation.in) listening on http://0.0.0.0:${PORT} [${modeLabel}]`);
 
     if (isSupabaseConfigured()) {
-      void ensureSupabaseCatalogSynced();
+      void ensureSupabaseCatalogSynced()
+        .catch(() => {})
+        .finally(() => {
+          void supabaseStore.warmHotCaches();
+        });
     }
   });
 }

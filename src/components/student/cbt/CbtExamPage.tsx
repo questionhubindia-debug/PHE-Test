@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import type {
   AttemptAnswer,
   AttemptLifecycleState,
+  AttemptReviewPayload,
   AttemptSessionPayload,
   Profile,
 } from '../../../types/database.ts';
@@ -28,7 +29,7 @@ interface CbtExamPageProps {
   user: Profile;
   initialSession?: AttemptSessionPayload | null;
   onExitToTests: () => void;
-  onSubmitted: (attemptId: string) => void;
+  onSubmitted: (attemptId: string, prefetchedReview?: AttemptReviewPayload | null) => void;
   onToast?: (message: string) => void;
 }
 
@@ -129,32 +130,44 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
 
     setSyncState('saving');
     let failedCount = 0;
-    for (const item of items) {
-      try {
-        const res = await cbtApi.saveAnswer(
-          attemptId,
-          item.question_id,
-          {
-            selected_option_id: item.selected_option_id,
-            marked_for_review: item.marked_for_review,
-          },
-          token
-        );
-        clearPendingMutation(attemptId, item.question_id);
-        if (isMountedRef.current) {
-          syncClockAndLifecycle(res.lifecycle, res.server_time, false);
+    let expiredOrSubmitted = false;
+
+    const results = await Promise.all(
+      items.map(async (item): Promise<{ lifecycle: AttemptLifecycleState; serverTime: string } | null> => {
+        try {
+          const res = await cbtApi.saveAnswer(
+            attemptId,
+            item.question_id,
+            {
+              selected_option_id: item.selected_option_id,
+              marked_for_review: item.marked_for_review,
+            },
+            token
+          );
+          clearPendingMutation(attemptId, item.question_id);
+          return { lifecycle: res.lifecycle, serverTime: res.server_time };
+        } catch (err) {
+          if (err instanceof CbtApiError && (err.code === 'ATTEMPT_EXPIRED' || err.code === 'ATTEMPT_SUBMITTED')) {
+            expiredOrSubmitted = true;
+            return null;
+          }
+          failedCount += 1;
+          return null;
         }
-      } catch (err) {
-        if (err instanceof CbtApiError && (err.code === 'ATTEMPT_EXPIRED' || err.code === 'ATTEMPT_SUBMITTED')) {
-          clearCbtRecovery(attemptId);
-          onSubmittedRef.current(attemptId);
-          return;
-        }
-        failedCount += 1;
-      }
+      })
+    );
+
+    if (expiredOrSubmitted) {
+      clearCbtRecovery(attemptId);
+      onSubmittedRef.current(attemptId);
+      return;
     }
 
     if (isMountedRef.current) {
+      const latestClock = [...results].reverse().find((r): r is { lifecycle: AttemptLifecycleState; serverTime: string } => r !== null);
+      if (latestClock) {
+        syncClockAndLifecycle(latestClock.lifecycle, latestClock.serverTime, false);
+      }
       setPendingCount(failedCount);
       setSyncState(
         failedCount === 0 ? 'saved' : typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error'
@@ -310,7 +323,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
       setSubmitError(null);
       try {
         await flushPendingMutations();
-        await cbtApi.submitAttempt(attemptId, token, reason);
+        const submitRes = await cbtApi.submitAttempt(attemptId, token, reason);
         clearCbtRecovery(attemptId);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
@@ -320,7 +333,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
             ? 'Time expired — your exam has been submitted automatically.'
             : 'Exam submitted successfully.'
         );
-        onSubmittedRef.current(attemptId);
+        onSubmittedRef.current(attemptId, submitRes.review ?? null);
       } catch (err) {
         if (err instanceof CbtApiError && (err.code === 'ATTEMPT_EXPIRED' || err.code === 'ATTEMPT_SUBMITTED')) {
           clearCbtRecovery(attemptId);

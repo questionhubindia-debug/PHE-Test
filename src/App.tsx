@@ -306,7 +306,7 @@ export default function App() {
       window.history.pushState({}, '', target);
     }
     setLocationUrl(target);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   // Automatically normalize legacy /student/* paths to clean canonical URLs
@@ -555,10 +555,10 @@ export default function App() {
   }, [navigate]);
 
   const handleCbtSubmitted = useCallback(
-    (attemptId: string) => {
-      clearStudentReadCache();
+    (attemptId: string, prefetchedReview?: AttemptReviewPayload | null) => {
+      clearStudentReadCache(true);
       prefetchedCbtSessionRef.current = null;
-      setActiveReview(null);
+      setActiveReview(prefetchedReview ?? null);
       void loadAttempts();
       navigate(`/results?attempt=${encodeURIComponent(attemptId)}`, true);
     },

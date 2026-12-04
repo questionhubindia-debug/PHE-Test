@@ -27,6 +27,7 @@ import type {
 import {
   getCachedTokenProfile,
   getOrSetCached,
+  invalidateAttemptCaches,
   invalidateCacheKey,
   invalidateCatalogCaches,
   invalidateUserAuthCaches,
@@ -449,13 +450,15 @@ export class SupabaseCbtStore {
   // ---- Auth & Profiles (Table 1) ----
 
   public async resolveUserFromAccessToken(accessToken: string): Promise<Profile | null> {
+    if (accessToken.split('.').length !== 3) return null;
+
     const cached = getCachedTokenProfile(accessToken);
     if (cached) return cached;
 
     // Fast path: verify JWT signature locally in memory (no HTTP call to Supabase Auth)
     const verifiedJwt = await verifySupabaseJwtLocally(accessToken);
     if (verifiedJwt) {
-      const ttlMs = Math.min(60_000, Math.max(5_000, verifiedJwt.exp * 1000 - Date.now()));
+      const ttlMs = Math.min(300_000, Math.max(10_000, verifiedJwt.exp * 1000 - Date.now()));
       const existing = await this.getProfileById(verifiedJwt.sub);
       if (existing) {
         setCachedTokenProfile(accessToken, existing, ttlMs);
@@ -471,7 +474,7 @@ export class SupabaseCbtStore {
     const authUser = data.user;
     const existing = await this.getProfileById(authUser.id);
     if (existing) {
-      setCachedTokenProfile(accessToken, existing, 60_000);
+      setCachedTokenProfile(accessToken, existing, 300_000);
       return existing;
     }
 
@@ -498,7 +501,8 @@ export class SupabaseCbtStore {
 
     const resolved = insertErr ? newProfile : (inserted as Profile);
     invalidateUserAuthCaches(resolved.user_id);
-    setCachedTokenProfile(accessToken, resolved, 60_000);
+    invalidateAttemptCaches();
+    setCachedTokenProfile(accessToken, resolved, 300_000);
     return resolved;
   }
 
@@ -529,6 +533,7 @@ export class SupabaseCbtStore {
       created_at: new Date().toISOString(),
     };
     await admin.from('profiles').upsert(profile, { onConflict: 'user_id' });
+    invalidateAttemptCaches();
 
     const { data: signedIn, error: signInErr } = await anon.auth.signInWithPassword({
       email: normalizedEmail,
@@ -642,7 +647,7 @@ export class SupabaseCbtStore {
   }
 
   public async getProfileById(userId: string): Promise<Profile | null> {
-    return getOrSetCached<Profile | null>(`profile:${userId}`, 60_000, async () => {
+    return getOrSetCached<Profile | null>(`profile:${userId}`, 300_000, async () => {
       const client = getAdminClient();
       const { data, error } = await client.from('profiles').select('*').eq('user_id', userId).maybeSingle();
       if (error || !data) return null;
@@ -739,10 +744,12 @@ export class SupabaseCbtStore {
         return this.buildExamCatalogItems((data ?? []) as Exam[]);
       });
     }
-    const client = getAdminClient();
-    const { data, error } = await client.from('exams').select('*').order('created_at', { ascending: true });
-    if (error) throw new Error(error.message);
-    return this.buildExamCatalogItems((data ?? []) as Exam[]);
+    return getOrSetCached('admin:exams_all', 30_000, async () => {
+      const client = getAdminClient();
+      const { data, error } = await client.from('exams').select('*').order('created_at', { ascending: true });
+      if (error) throw new Error(error.message);
+      return this.buildExamCatalogItems((data ?? []) as Exam[]);
+    });
   }
 
   // ---- Active Exam Session (NEVER reads Table 7: question_answer_key) ----
@@ -821,15 +828,108 @@ export class SupabaseCbtStore {
     });
   }
 
-  private async buildAttemptSession(attempt: ExamAttempt): Promise<AttemptSessionPayload> {
+  private async getCachedExamAnswerKeys(
+    examId: string,
+    questionIds: string[]
+  ): Promise<Map<string, QuestionAnswerKey>> {
+    return getOrSetCached<Map<string, QuestionAnswerKey>>(`exam_keys:${examId}`, 300_000, async () => {
+      if (questionIds.length === 0) return new Map();
+      const client = getAdminClient();
+      const { data: keysRows, error } = await client
+        .from('question_answer_key')
+        .select('*')
+        .in('question_id', questionIds);
+      if (error) throw new Error(error.message);
+      const map = new Map<string, QuestionAnswerKey>();
+      for (const k of (keysRows ?? []) as QuestionAnswerKey[]) {
+        map.set(k.question_id, k);
+      }
+      return map;
+    });
+  }
+
+  private buildReviewPayload(
+    attempt: ExamAttempt,
+    paper: CachedExamPaper,
+    answersRows: AttemptAnswer[],
+    keyMap: Map<string, QuestionAnswerKey>
+  ): AttemptReviewPayload {
+    const examCatalog = paper.exam;
+    const activeQuestions = paper.questions;
+
+    const ansMap = new Map<string, AttemptAnswer>();
+    for (const a of answersRows) ansMap.set(a.question_id, a);
+
+    const sectionStats = new Map<string, SectionPerformance>();
+    for (const sec of examCatalog.sections) {
+      sectionStats.set(sec.section_id, {
+        section_id: sec.section_id,
+        section_name: sec.section_name,
+        total_questions: 0,
+        correct: 0,
+        incorrect: 0,
+        unanswered: 0,
+        marks_obtained: 0,
+        max_marks: 0,
+      });
+    }
+
+    const reviewQuestions: ReviewQuestionItem[] = activeQuestions.map((q) => {
+      const answer = ansMap.get(q.question_id);
+      const key = keyMap.get(q.question_id);
+      const selectedId = answer?.selected_option_id ?? null;
+      const correctId = key?.correct_option_id ?? '';
+      const isCorrect = selectedId !== null && selectedId === correctId;
+      let marksAwarded = 0;
+      if (selectedId !== null) marksAwarded = isCorrect ? q.marks : -q.negative_marks;
+
+      const secStat = sectionStats.get(q.section_id);
+      if (secStat) {
+        secStat.total_questions += 1;
+        secStat.max_marks = Number((secStat.max_marks + q.marks).toFixed(2));
+        secStat.marks_obtained = Number((secStat.marks_obtained + marksAwarded).toFixed(2));
+        if (selectedId === null) secStat.unanswered += 1;
+        else if (isCorrect) secStat.correct += 1;
+        else secStat.incorrect += 1;
+      }
+
+      return {
+        ...q,
+        selected_option_id: selectedId,
+        marked_for_review: answer?.marked_for_review ?? false,
+        correct_option_id: correctId,
+        explanation: key?.explanation ?? '',
+        is_correct: isCorrect,
+        marks_awarded: Number(marksAwarded.toFixed(2)),
+      };
+    });
+
+    return {
+      attempt: {
+        ...attempt,
+        score: attempt.score !== null ? Number(attempt.score) : null,
+      },
+      exam: examCatalog,
+      section_performance: Array.from(sectionStats.values()),
+      questions: reviewQuestions,
+    };
+  }
+
+  private async buildAttemptSession(
+    attempt: ExamAttempt,
+    preloadedPaper?: CachedExamPaper,
+    isBrandNewAttempt = false
+  ): Promise<AttemptSessionPayload> {
     const client = getAdminClient();
-    const [paper, { data: answersRows }] = await Promise.all([
-      this.getCachedExamPaper(attempt.exam_id),
-      client.from('attempt_answers').select('*').eq('attempt_id', attempt.attempt_id),
+    const [paper, answersRes] = await Promise.all([
+      preloadedPaper ? Promise.resolve(preloadedPaper) : this.getCachedExamPaper(attempt.exam_id),
+      isBrandNewAttempt
+        ? Promise.resolve({ data: [] as AttemptAnswer[] })
+        : client.from('attempt_answers').select('*').eq('attempt_id', attempt.attempt_id),
     ]);
 
     const answersMap: Record<string, AttemptAnswer> = {};
-    for (const ans of (answersRows ?? []) as AttemptAnswer[]) {
+    for (const ans of (answersRes.data ?? []) as AttemptAnswer[]) {
       answersMap[ans.question_id] = ans;
     }
 
@@ -847,24 +947,27 @@ export class SupabaseCbtStore {
 
   public async startOrResumeAttempt(userId: string, examId: string, forceNew = false): Promise<AttemptSessionPayload> {
     const client = getAdminClient();
-    const paper = await this.getCachedExamPaper(examId);
+    const [paper, existingRes] = await Promise.all([
+      this.getCachedExamPaper(examId),
+      forceNew
+        ? Promise.resolve({ data: null })
+        : client
+            .from('exam_attempts')
+            .select('*')
+            .eq('user_id', userId)
+            .eq('exam_id', examId)
+            .eq('status', 'in_progress')
+            .order('started_at', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+    ]);
+
     if (!paper.exam.is_published) {
       throw new Error('Exam not found or not currently published.');
     }
 
-    let attempt: ExamAttempt | null = null;
-    if (!forceNew) {
-      const { data: existing } = await client
-        .from('exam_attempts')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('exam_id', examId)
-        .eq('status', 'in_progress')
-        .order('started_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (existing) attempt = existing as ExamAttempt;
-    }
+    let attempt: ExamAttempt | null = existingRes.data ? (existingRes.data as ExamAttempt) : null;
+    let isBrandNew = false;
 
     if (!attempt) {
       const { data: created, error: createErr } = await client
@@ -878,9 +981,11 @@ export class SupabaseCbtStore {
         .single();
       if (createErr || !created) throw new Error(createErr?.message || 'Unable to start attempt.');
       attempt = created as ExamAttempt;
+      isBrandNew = true;
+      invalidateAttemptCaches(userId, examId, attempt.attempt_id);
     }
 
-    return this.buildAttemptSession(attempt);
+    return this.buildAttemptSession(attempt, paper, isBrandNew);
   }
 
   public async getAttemptSession(attemptId: string, userId: string, isAdmin: boolean): Promise<AttemptSessionPayload> {
@@ -999,73 +1104,82 @@ export class SupabaseCbtStore {
 
   public async submitAttempt(attemptId: string, userId: string): Promise<AttemptReviewPayload> {
     const client = getAdminClient();
-    const { data: attempt } = await client
-      .from('exam_attempts')
-      .select('*')
-      .eq('attempt_id', attemptId)
-      .maybeSingle();
-    if (!attempt) throw new Error('Attempt not found.');
+    const [{ data: attemptRow }, { data: answersData }] = await Promise.all([
+      client.from('exam_attempts').select('*').eq('attempt_id', attemptId).maybeSingle(),
+      client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
+    ]);
+    if (!attemptRow) throw new Error('Attempt not found.');
+    const attempt = attemptRow as ExamAttempt;
     if (attempt.user_id !== userId) throw new Error('Forbidden: You can only submit your own exam attempt.');
 
-    if (attempt.status !== 'submitted') {
-      const [{ data: mappings }, { data: answers }] = await Promise.all([
-        client.from('exam_question_map').select('*').eq('exam_id', attempt.exam_id),
-        client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
-      ]);
-      const mapList = (mappings ?? []) as ExamQuestionMap[];
-      const qIds = mapList.map((m) => m.question_id);
-      const { data: keys } = await client.from('question_answer_key').select('*').in('question_id', qIds);
+    const answersRows = (answersData ?? []) as AttemptAnswer[];
+    const paper = await this.getCachedExamPaper(attempt.exam_id);
+    const qIds = paper.questions.map((q) => q.question_id);
+    const keyMap = await this.getCachedExamAnswerKeys(attempt.exam_id, qIds);
 
-      const answerMap = new Map<string, AttemptAnswer>();
-      for (const a of (answers ?? []) as AttemptAnswer[]) answerMap.set(a.question_id, a);
-      const keyMap = new Map<string, QuestionAnswerKey>();
-      for (const k of (keys ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
-
-      let score = 0;
-      let correctCount = 0;
-      let incorrectCount = 0;
-      let unansweredCount = 0;
-
-      for (const m of mapList) {
-        const ans = answerMap.get(m.question_id);
-        const key = keyMap.get(m.question_id);
-        if (!ans || !ans.selected_option_id) {
-          unansweredCount += 1;
-        } else if (key && ans.selected_option_id === key.correct_option_id) {
-          correctCount += 1;
-          score += Number(m.marks);
-        } else {
-          incorrectCount += 1;
-          score -= Number(m.negative_marks);
-        }
-      }
-
-      const { error: updErr } = await client
-        .from('exam_attempts')
-        .update({
-          status: 'submitted',
-          submitted_at: new Date().toISOString(),
-          score: Number(score.toFixed(2)),
-          correct_count: correctCount,
-          incorrect_count: incorrectCount,
-          unanswered_count: unansweredCount,
-        })
-        .eq('attempt_id', attemptId);
-      if (updErr) throw new Error(updErr.message);
-      invalidateCacheKey(`attempt_header:${attemptId}`);
-      invalidateCacheKey(`exam_attempt_count:${attempt.exam_id}`);
+    if (attempt.status === 'submitted') {
+      return this.buildReviewPayload(attempt, paper, answersRows, keyMap);
     }
 
-    return this.getAttemptReview(attemptId, userId, false);
+    const answerMap = new Map<string, AttemptAnswer>();
+    for (const a of answersRows) answerMap.set(a.question_id, a);
+
+    let score = 0;
+    let correctCount = 0;
+    let incorrectCount = 0;
+    let unansweredCount = 0;
+
+    for (const q of paper.questions) {
+      const ans = answerMap.get(q.question_id);
+      const key = keyMap.get(q.question_id);
+      if (!ans || !ans.selected_option_id) {
+        unansweredCount += 1;
+      } else if (key && ans.selected_option_id === key.correct_option_id) {
+        correctCount += 1;
+        score += Number(q.marks);
+      } else {
+        incorrectCount += 1;
+        score -= Number(q.negative_marks);
+      }
+    }
+
+    const submittedAt = new Date().toISOString();
+    const finalScore = Number(score.toFixed(2));
+    const { error: updErr } = await client
+      .from('exam_attempts')
+      .update({
+        status: 'submitted',
+        submitted_at: submittedAt,
+        score: finalScore,
+        correct_count: correctCount,
+        incorrect_count: incorrectCount,
+        unanswered_count: unansweredCount,
+      })
+      .eq('attempt_id', attemptId);
+    if (updErr) throw new Error(updErr.message);
+
+    invalidateCacheKey(`attempt_header:${attemptId}`);
+    invalidateAttemptCaches(userId, attempt.exam_id, attemptId);
+
+    const updatedAttempt: ExamAttempt = {
+      ...attempt,
+      status: 'submitted',
+      submitted_at: submittedAt,
+      score: finalScore,
+      correct_count: correctCount,
+      incorrect_count: incorrectCount,
+      unanswered_count: unansweredCount,
+    };
+
+    return this.buildReviewPayload(updatedAttempt, paper, answersRows, keyMap);
   }
 
   public async getAttemptReview(attemptId: string, userId: string, isAdmin: boolean): Promise<AttemptReviewPayload> {
     const client = getAdminClient();
-    const { data: attemptRow } = await client
-      .from('exam_attempts')
-      .select('*')
-      .eq('attempt_id', attemptId)
-      .maybeSingle();
+    const [{ data: attemptRow }, { data: answersData }] = await Promise.all([
+      client.from('exam_attempts').select('*').eq('attempt_id', attemptId).maybeSingle(),
+      client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
+    ]);
     if (!attemptRow) throw new Error('Attempt not found.');
     const attempt = attemptRow as ExamAttempt;
     if (!isAdmin && attempt.user_id !== userId) {
@@ -1075,105 +1189,44 @@ export class SupabaseCbtStore {
       throw new Error('Answer key review is locked until the exam attempt is submitted.');
     }
 
-    const [paper, { data: answersRows }] = await Promise.all([
-      this.getCachedExamPaper(attempt.exam_id),
-      client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
-    ]);
+    const paper = await this.getCachedExamPaper(attempt.exam_id);
+    const qIds = paper.questions.map((q) => q.question_id);
+    const keyMap = await this.getCachedExamAnswerKeys(attempt.exam_id, qIds);
 
-    const examCatalog = paper.exam;
-    const activeQuestions = paper.questions;
-    const qIds = activeQuestions.map((q) => q.question_id);
-    const { data: keysRows } = await client.from('question_answer_key').select('*').in('question_id', qIds);
-
-    const ansMap = new Map<string, AttemptAnswer>();
-    for (const a of (answersRows ?? []) as AttemptAnswer[]) ansMap.set(a.question_id, a);
-    const keyMap = new Map<string, QuestionAnswerKey>();
-    for (const k of (keysRows ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
-
-    const sectionStats = new Map<string, SectionPerformance>();
-    for (const sec of examCatalog.sections) {
-      sectionStats.set(sec.section_id, {
-        section_id: sec.section_id,
-        section_name: sec.section_name,
-        total_questions: 0,
-        correct: 0,
-        incorrect: 0,
-        unanswered: 0,
-        marks_obtained: 0,
-        max_marks: 0,
-      });
-    }
-
-    const reviewQuestions: ReviewQuestionItem[] = activeQuestions.map((q) => {
-      const answer = ansMap.get(q.question_id);
-      const key = keyMap.get(q.question_id);
-      const selectedId = answer?.selected_option_id ?? null;
-      const correctId = key?.correct_option_id ?? '';
-      const isCorrect = selectedId !== null && selectedId === correctId;
-      let marksAwarded = 0;
-      if (selectedId !== null) marksAwarded = isCorrect ? q.marks : -q.negative_marks;
-
-      const secStat = sectionStats.get(q.section_id);
-      if (secStat) {
-        secStat.total_questions += 1;
-        secStat.max_marks = Number((secStat.max_marks + q.marks).toFixed(2));
-        secStat.marks_obtained = Number((secStat.marks_obtained + marksAwarded).toFixed(2));
-        if (selectedId === null) secStat.unanswered += 1;
-        else if (isCorrect) secStat.correct += 1;
-        else secStat.incorrect += 1;
-      }
-
-      return {
-        ...q,
-        selected_option_id: selectedId,
-        marked_for_review: answer?.marked_for_review ?? false,
-        correct_option_id: correctId,
-        explanation: key?.explanation ?? '',
-        is_correct: isCorrect,
-        marks_awarded: Number(marksAwarded.toFixed(2)),
-      };
-    });
-
-    return {
-      attempt: {
-        ...attempt,
-        score: attempt.score !== null ? Number(attempt.score) : null,
-      },
-      exam: examCatalog,
-      section_performance: Array.from(sectionStats.values()),
-      questions: reviewQuestions,
-    };
+    return this.buildReviewPayload(attempt, paper, (answersData ?? []) as AttemptAnswer[], keyMap);
   }
 
   public async listUserAttempts(userId: string): Promise<AttemptHistoryItem[]> {
-    const client = getAdminClient();
-    const { data: attemptsData, error } = await client
-      .from('exam_attempts')
-      .select('*')
-      .eq('user_id', userId)
-      .order('started_at', { ascending: false });
-    if (error) throw new Error(error.message);
+    return getOrSetCached<AttemptHistoryItem[]>(`user_attempts:${userId}`, 15_000, async () => {
+      const client = getAdminClient();
+      const [{ data: attemptsData, error }, allExams] = await Promise.all([
+        client
+          .from('exam_attempts')
+          .select('*')
+          .eq('user_id', userId)
+          .order('started_at', { ascending: false }),
+        this.listExams(true),
+      ]);
+      if (error) throw new Error(error.message);
 
-    const attempts = (attemptsData ?? []) as ExamAttempt[];
-    if (attempts.length === 0) return [];
+      const attempts = (attemptsData ?? []) as ExamAttempt[];
+      if (attempts.length === 0) return [];
 
-    const examIds = Array.from(new Set(attempts.map((a) => a.exam_id)));
-    const { data: examsData } = await client.from('exams').select('*').in('exam_id', examIds);
-    const catalogItems = await this.buildExamCatalogItems((examsData ?? []) as Exam[]);
-    const examMap = new Map<string, ExamCatalogItem>();
-    for (const item of catalogItems) examMap.set(item.exam_id, item);
+      const examMap = new Map<string, ExamCatalogItem>();
+      for (const item of allExams) examMap.set(item.exam_id, item);
 
-    return attempts.map((a) => {
-      const ex = examMap.get(a.exam_id);
-      return {
-        ...a,
-        score: a.score !== null ? Number(a.score) : null,
-        exam_name: ex?.exam_name ?? 'Archived Exam',
-        category_name: ex?.category_name ?? 'General',
-        total_marks: ex?.total_marks ?? 0,
-        duration_minutes: ex?.duration_minutes ?? 0,
-        question_count: ex?.question_count ?? 0,
-      };
+      return attempts.map((a) => {
+        const ex = examMap.get(a.exam_id);
+        return {
+          ...a,
+          score: a.score !== null ? Number(a.score) : null,
+          exam_name: ex?.exam_name ?? 'Archived Exam',
+          category_name: ex?.category_name ?? 'General',
+          total_marks: ex?.total_marks ?? 0,
+          duration_minutes: ex?.duration_minutes ?? 0,
+          question_count: ex?.question_count ?? 0,
+        };
+      });
     });
   }
 
@@ -1235,43 +1288,45 @@ export class SupabaseCbtStore {
   }
 
   public async listAdminQuestions(): Promise<AdminQuestionRecord[]> {
-    const client = getAdminClient();
-    const [{ data: questions }, { data: options }, { data: keys }, { data: mappings }, { data: exams }] =
-      await Promise.all([
-        client.from('questions').select('*').order('created_at', { ascending: false }).range(0, 4999),
-        client.from('question_options').select('*').order('option_order').range(0, 4999),
-        client.from('question_answer_key').select('*').range(0, 4999),
-        client.from('exam_question_map').select('*').range(0, 4999),
-        client.from('exams').select('exam_id, exam_name').range(0, 999),
-      ]);
+    return getOrSetCached<AdminQuestionRecord[]>('admin:questions_all', 30_000, async () => {
+      const client = getAdminClient();
+      const [{ data: questions }, { data: options }, { data: keys }, { data: mappings }, { data: exams }] =
+        await Promise.all([
+          client.from('questions').select('*').order('created_at', { ascending: false }).range(0, 4999),
+          client.from('question_options').select('*').order('option_order').range(0, 4999),
+          client.from('question_answer_key').select('*').range(0, 4999),
+          client.from('exam_question_map').select('*').range(0, 4999),
+          client.from('exams').select('exam_id, exam_name').range(0, 999),
+        ]);
 
-    const examNameMap = new Map<string, string>();
-    for (const e of (exams ?? []) as Array<{ exam_id: string; exam_name: string }>) {
-      examNameMap.set(e.exam_id, e.exam_name);
-    }
+      const examNameMap = new Map<string, string>();
+      for (const e of (exams ?? []) as Array<{ exam_id: string; exam_name: string }>) {
+        examNameMap.set(e.exam_id, e.exam_name);
+      }
 
-    const optList = (options ?? []) as QuestionOption[];
-    const keyMap = new Map<string, QuestionAnswerKey>();
-    for (const k of (keys ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
-    const mapList = (mappings ?? []) as ExamQuestionMap[];
+      const optList = (options ?? []) as QuestionOption[];
+      const keyMap = new Map<string, QuestionAnswerKey>();
+      for (const k of (keys ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
+      const mapList = (mappings ?? []) as ExamQuestionMap[];
 
-    return ((questions ?? []) as Question[]).map((q) => ({
-      ...q,
-      options: optList.filter((o) => o.question_id === q.question_id).sort((a, b) => a.option_order - b.option_order),
-      answer_key: keyMap.get(q.question_id) ?? {
-        question_id: q.question_id,
-        correct_option_id: '',
-        explanation: '',
-      },
-      used_in_exams: mapList
-        .filter((m) => m.question_id === q.question_id)
-        .map((m) => ({
-          exam_id: m.exam_id,
-          exam_name: examNameMap.get(m.exam_id) ?? 'Exam',
-          question_number: m.question_number,
-          marks: Number(m.marks),
-        })),
-    }));
+      return ((questions ?? []) as Question[]).map((q) => ({
+        ...q,
+        options: optList.filter((o) => o.question_id === q.question_id).sort((a, b) => a.option_order - b.option_order),
+        answer_key: keyMap.get(q.question_id) ?? {
+          question_id: q.question_id,
+          correct_option_id: '',
+          explanation: '',
+        },
+        used_in_exams: mapList
+          .filter((m) => m.question_id === q.question_id)
+          .map((m) => ({
+            exam_id: m.exam_id,
+            exam_name: examNameMap.get(m.exam_id) ?? 'Exam',
+            question_number: m.question_number,
+            marks: Number(m.marks),
+          })),
+      }));
+    });
   }
 
   public async createAdminQuestion(input: {
@@ -1554,46 +1609,54 @@ export class SupabaseCbtStore {
     profiles: Profile[];
     attempts: Array<ExamAttempt & { exam_name: string; total_marks: number }>;
   }> {
-    const client = getAdminClient();
-    const [profRes, attRes, examRes] = await Promise.all([
-      client.from('profiles').select('*').order('created_at', { ascending: false }),
-      client.from('exam_attempts').select('*').order('started_at', { ascending: false }),
-      client.from('exams').select('exam_id, exam_name, total_marks'),
-    ]);
-    if (profRes.error) throw new Error(profRes.error.message);
-    if (attRes.error) throw new Error(attRes.error.message);
+    return getOrSetCached('admin:profiles_attempts', 15_000, async () => {
+      const client = getAdminClient();
+      const [profRes, attRes, examRes] = await Promise.all([
+        client.from('profiles').select('*').order('created_at', { ascending: false }),
+        client.from('exam_attempts').select('*').order('started_at', { ascending: false }),
+        client.from('exams').select('exam_id, exam_name, total_marks'),
+      ]);
+      if (profRes.error) throw new Error(profRes.error.message);
+      if (attRes.error) throw new Error(attRes.error.message);
 
-    const examMap = new Map<string, { exam_name: string; total_marks: number }>();
-    for (const ex of (examRes.data ?? []) as Array<{ exam_id: string; exam_name: string; total_marks: number }>) {
-      examMap.set(ex.exam_id, { exam_name: ex.exam_name, total_marks: Number(ex.total_marks) });
-    }
+      const examMap = new Map<string, { exam_name: string; total_marks: number }>();
+      for (const ex of (examRes.data ?? []) as Array<{ exam_id: string; exam_name: string; total_marks: number }>) {
+        examMap.set(ex.exam_id, { exam_name: ex.exam_name, total_marks: Number(ex.total_marks) });
+      }
 
-    const attempts = ((attRes.data ?? []) as ExamAttempt[]).map((a) => {
-      const ex = examMap.get(a.exam_id);
+      const attempts = ((attRes.data ?? []) as ExamAttempt[]).map((a) => {
+        const ex = examMap.get(a.exam_id);
+        return {
+          ...a,
+          score: a.score === null ? null : Number(a.score),
+          exam_name: ex?.exam_name ?? 'Exam',
+          total_marks: ex?.total_marks ?? 0,
+        };
+      });
+
       return {
-        ...a,
-        score: a.score === null ? null : Number(a.score),
-        exam_name: ex?.exam_name ?? 'Exam',
-        total_marks: ex?.total_marks ?? 0,
+        profiles: (profRes.data ?? []) as Profile[],
+        attempts,
       };
     });
+  }
 
-    return {
-      profiles: (profRes.data ?? []) as Profile[],
-      attempts,
-    };
+  public async getAllExamAttemptCounts(): Promise<Record<string, number>> {
+    return getOrSetCached<Record<string, number>>('catalog:all_exam_attempt_counts', 45_000, async () => {
+      const client = getAdminClient();
+      const { data, error } = await client.from('exam_attempts').select('exam_id').range(0, 9999);
+      if (error || !data) return {};
+      const counts: Record<string, number> = {};
+      for (const row of data as Array<{ exam_id: string }>) {
+        counts[row.exam_id] = (counts[row.exam_id] ?? 0) + 1;
+      }
+      return counts;
+    });
   }
 
   public async getExamAttemptCount(examId: string): Promise<number> {
-    return getOrSetCached<number>(`exam_attempt_count:${examId}`, 45_000, async () => {
-      const client = getAdminClient();
-      const { count, error } = await client
-        .from('exam_attempts')
-        .select('attempt_id', { count: 'exact', head: true })
-        .eq('exam_id', examId);
-      if (error) return 0;
-      return count ?? 0;
-    });
+    const allCounts = await this.getAllExamAttemptCounts();
+    return allCounts[examId] ?? 0;
   }
 
   public async updateAdminExamAndQuestions(
@@ -1905,6 +1968,31 @@ export class SupabaseCbtStore {
       created_question_ids: createdIds,
       imported_count: createdIds.length,
     };
+  }
+
+  public async warmHotCaches(): Promise<void> {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const [publishedExams] = await Promise.all([
+        this.listExams(false),
+        this.listCategories(),
+        this.listPracticeTopics(),
+        this.getAllExamAttemptCounts(),
+      ]);
+      // Pre-warm the top 3 published exam papers + answer keys so CBT start/submit is near-instant
+      const topExams = publishedExams.slice(0, 3);
+      await Promise.all(
+        topExams.map(async (exam) => {
+          const paper = await this.getCachedExamPaper(exam.exam_id);
+          await this.getCachedExamAnswerKeys(
+            exam.exam_id,
+            paper.questions.map((q) => q.question_id)
+          );
+        })
+      );
+    } catch {
+      // Non-fatal background cache warm-up
+    }
   }
 }
 

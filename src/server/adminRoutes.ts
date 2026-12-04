@@ -260,13 +260,12 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
   // ---- 1. Admin Dashboard Summary ----
   app.get('/api/admin/dashboard', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const [questionsRaw, exams, profilesAndAttempts, overview] = await Promise.all([
+      const [questionsRaw, exams, profilesAndAttempts] = await Promise.all([
         listLiveQuestions(),
         isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
         isSupabaseConfigured()
           ? supabaseStore.listAllProfilesAndAttempts()
           : Promise.resolve(cbtStore.listAllProfilesAndAttempts()),
-        isSupabaseConfigured() ? supabaseStore.getAdminOverview() : Promise.resolve(cbtStore.getAdminOverview()),
       ]);
 
       const enriched = questionsRaw.map(enrichQuestion);
@@ -279,6 +278,23 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         profilesAndAttempts.profiles,
         profilesAndAttempts.attempts
       );
+
+      const profileById = new Map<string, Profile>();
+      for (const p of profilesAndAttempts.profiles) {
+        profileById.set(p.user_id, p);
+      }
+
+      const recentAttempts = profilesAndAttempts.attempts.slice(0, 8).map((a) => {
+        const student = profileById.get(a.user_id);
+        return {
+          ...a,
+          score: a.score !== null ? Number(a.score) : null,
+          student_name: student?.full_name ?? 'Unknown Student',
+          student_email: student?.email ?? '',
+          exam_name: a.exam_name,
+          total_marks: a.total_marks,
+        };
+      });
 
       const summary: AdminDashboardSummary = {
         totals: {
@@ -296,7 +312,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         },
         recent_imports: adminPhase3Store.listJsonImports().slice(0, 8),
         recent_activity: adminPhase3Store.listAuditLogs({ limit: 8 }),
-        recent_attempts: overview.recent_attempts.slice(0, 8),
+        recent_attempts: recentAttempts,
         supabase_connected: isSupabaseConfigured(),
       };
 
@@ -897,17 +913,18 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
   // ---- 5. Test Series Builder & Delete ----
   app.get('/api/admin/test-series', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
-      const exams = isSupabaseConfigured() ? await supabaseStore.listExams(true) : cbtStore.listExams(true);
+      const [exams, attemptCountsByExam] = await Promise.all([
+        isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
+        isSupabaseConfigured() ? supabaseStore.getAllExamAttemptCounts() : Promise.resolve<Record<string, number>>({}),
+      ]);
       const enriched = await Promise.all(
         exams.map(async (exam) => {
-          const [question_ids, attempt_count] = await Promise.all([
-            isSupabaseConfigured()
-              ? supabaseStore.getExamMappedQuestionIds(exam.exam_id)
-              : Promise.resolve(cbtStore.getExamMappedQuestionIds(exam.exam_id)),
-            isSupabaseConfigured()
-              ? supabaseStore.getExamAttemptCount(exam.exam_id)
-              : Promise.resolve(cbtStore.getExamAttemptCount(exam.exam_id)),
-          ]);
+          const question_ids = isSupabaseConfigured()
+            ? await supabaseStore.getExamMappedQuestionIds(exam.exam_id)
+            : cbtStore.getExamMappedQuestionIds(exam.exam_id);
+          const attempt_count = isSupabaseConfigured()
+            ? (attemptCountsByExam[exam.exam_id] ?? 0)
+            : cbtStore.getExamAttemptCount(exam.exam_id);
           const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
           return {
             ...exam,

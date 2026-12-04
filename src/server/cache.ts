@@ -110,10 +110,28 @@ export function invalidateCachePrefix(prefix: string): void {
 export function invalidateCatalogCaches(examId?: string): void {
   invalidateCachePrefix('catalog:');
   invalidateCachePrefix('student:');
+  invalidateCachePrefix('admin:questions');
+  invalidateCachePrefix('admin:exams');
   if (examId) {
     invalidateCacheKey(`exam_paper:${examId}`);
+    invalidateCacheKey(`exam_keys:${examId}`);
   } else {
     invalidateCachePrefix('exam_paper:');
+    invalidateCachePrefix('exam_keys:');
+  }
+}
+
+export function invalidateAttemptCaches(userId?: string, examId?: string, attemptId?: string): void {
+  invalidateCacheKey('catalog:all_exam_attempt_counts');
+  invalidateCacheKey('admin:profiles_attempts');
+  if (userId) {
+    invalidateCacheKey(`user_attempts:${userId}`);
+  }
+  if (examId) {
+    invalidateCacheKey(`exam_attempt_count:${examId}`);
+  }
+  if (attemptId) {
+    invalidateCacheKey(`attempt_header:${attemptId}`);
   }
 }
 
