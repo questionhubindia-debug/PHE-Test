@@ -95,6 +95,9 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.get('/api/student/entitlements', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      if (getRazorpayCredentials().configured) {
+        await premiumStore.syncRecentRazorpayOrdersForUser(user, false);
+      }
       const published = await fetchPublishedExamsSafe();
       const paidTestsCount = published.filter((e) => {
         const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
@@ -261,6 +264,8 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
 
       const { order, entitlement } = await premiumStore.verifyAndCaptureRazorpayPayment({
         userId: user.user_id,
+        userEmail: user.email,
+        userName: user.full_name,
         orderId: typeof order_id === 'string' && order_id.trim() ? order_id.trim() : razorpay_order_id,
         razorpayOrderId: razorpay_order_id.trim(),
         razorpayPaymentId: razorpay_payment_id.trim(),
@@ -280,6 +285,56 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
       });
     } catch (err) {
       sendError(res, err, 'Payment verification failed.');
+    }
+  });
+
+  // 5b. Poll / check specific Razorpay order status directly via Razorpay API (resolves UPI QR lag)
+  app.post('/api/student/payments/check-status', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const { order_id, razorpay_order_id } = req.body ?? {};
+      if (typeof razorpay_order_id !== 'string' || !razorpay_order_id.trim()) {
+        res.status(400).json({ error: 'razorpay_order_id is required.' });
+        return;
+      }
+
+      const result = await premiumStore.checkAndSyncRazorpayOrder({
+        user,
+        orderId: typeof order_id === 'string' && order_id.trim() ? order_id.trim() : null,
+        razorpayOrderId: razorpay_order_id.trim(),
+      });
+
+      res.json({
+        paid: result.paid,
+        status: result.status,
+        order_id: result.order?.order_id ?? null,
+        entitlement_id: result.entitlement?.entitlement_id ?? null,
+        scope: result.entitlement?.scope ?? null,
+        exam_id: result.entitlement?.exam_id ?? null,
+        message: result.paid
+          ? result.entitlement?.scope === 'all_access'
+            ? 'Payment confirmed! All-Access Pass is now active.'
+            : `${result.order?.exam_name ?? 'Mock test'} unlocked! You can start the exam right away.`
+          : 'Payment not confirmed yet on Razorpay.',
+      });
+    } catch (err) {
+      sendError(res, err, 'Unable to check payment status.');
+    }
+  });
+
+  // 5c. Sync all recent paid Razorpay orders belonging to this signed-in student
+  app.post('/api/student/payments/sync', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const { synced_count } = await premiumStore.syncRecentRazorpayOrdersForUser(user, true);
+      const { hasAllAccessPass, examIds } = premiumStore.getUnlockedExamIdSet(user.user_id);
+      res.json({
+        synced_count,
+        has_all_access_pass: hasAllAccessPass,
+        unlocked_exam_ids: Array.from(examIds),
+      });
+    } catch (err) {
+      sendError(res, err, 'Unable to sync Razorpay payments.');
     }
   });
 

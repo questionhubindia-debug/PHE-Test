@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   CreditCard,
   Lock,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -24,11 +25,19 @@ interface RazorpaySuccessResponse {
 
 interface RazorpayInstance {
   open: () => void;
+  close?: () => void;
   on: (event: string, cb: (res: { error?: { description?: string } }) => void) => void;
 }
 
 interface RazorpayWindow extends Window {
   Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+}
+
+interface PendingOrderState {
+  order_id: string;
+  razorpay_order_id: string;
+  scope: 'single_test' | 'all_access';
+  exam_id: string | null;
 }
 
 let razorpayScriptPromise: Promise<boolean> | null = null;
@@ -60,6 +69,10 @@ function loadRazorpayCheckoutScript(): Promise<boolean> {
   return razorpayScriptPromise;
 }
 
+function getPendingStorageKey(userId: string, examId: string): string {
+  return `tpe_pending_rzp_${userId}_${examId}`;
+}
+
 export function PremiumUnlockPanel({
   test,
   allAccessPass,
@@ -81,8 +94,14 @@ export function PremiumUnlockPanel({
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [pendingOrder, setPendingOrder] = useState<PendingOrderState | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const pollTimerRef = useRef<number | null>(null);
+  const rzpInstanceRef = useRef<RazorpayInstance | null>(null);
+  const completedRef = useRef(false);
 
   const baseAmountInr =
     selectedScope === 'all_access'
@@ -91,6 +110,44 @@ export function PremiumUnlockPanel({
 
   const finalAmountInr = appliedCoupon ? appliedCoupon.final_amount_inr : baseAmountInr;
   const isFreeWithCoupon = Boolean(appliedCoupon?.is_free_unlock && finalAmountInr === 0);
+
+  function stopPolling() {
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }
+
+  function clearPendingStorage() {
+    setPendingOrder(null);
+    if (!user) return;
+    try {
+      window.sessionStorage.removeItem(getPendingStorageKey(user.user_id, test.exam_id));
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const raw = window.sessionStorage.getItem(getPendingStorageKey(user.user_id, test.exam_id));
+      if (raw) {
+        const parsed = JSON.parse(raw) as PendingOrderState;
+        if (parsed?.razorpay_order_id) {
+          setPendingOrder(parsed);
+        }
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  }, [user, test.exam_id]);
+
+  useEffect(() => {
+    return () => {
+      stopPolling();
+    };
+  }, []);
 
   // Re-clear applied coupon if user switches plan scope so server re-validates cleanly
   useEffect(() => {
@@ -144,12 +201,75 @@ export function PremiumUnlockPanel({
         scope: selectedScope,
         exam_id: selectedScope === 'single_test' ? test.exam_id : null,
       });
+      clearPendingStorage();
       setSuccessMsg(res.message);
       onUnlocked();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to unlock with coupon.');
     } finally {
       setProcessing(false);
+    }
+  }
+
+  async function handleVerifyOrSyncPayment(explicitOrder?: PendingOrderState | null, silent = false) {
+    if (!user || completedRef.current) return false;
+    if (!silent) {
+      setCheckingStatus(true);
+      setErrorMsg(null);
+    }
+
+    try {
+      const targetOrder = explicitOrder ?? pendingOrder;
+      if (targetOrder?.razorpay_order_id) {
+        const res = await studentApi.checkPaymentStatus({
+          order_id: targetOrder.order_id,
+          razorpay_order_id: targetOrder.razorpay_order_id,
+        });
+        if (res.paid) {
+          completedRef.current = true;
+          stopPolling();
+          try {
+            rzpInstanceRef.current?.close?.();
+          } catch {
+            // Modal may already be closed
+          }
+          clearPendingStorage();
+          setProcessing(false);
+          setSuccessMsg(res.message);
+          onUnlocked();
+          return true;
+        }
+      }
+
+      if (!silent) {
+        const syncRes = await studentApi.syncPayments();
+        if (
+          syncRes.has_all_access_pass ||
+          syncRes.unlocked_exam_ids.includes(test.exam_id) ||
+          syncRes.synced_count > 0
+        ) {
+          completedRef.current = true;
+          stopPolling();
+          clearPendingStorage();
+          setProcessing(false);
+          setSuccessMsg('Payment confirmed! Mock test unlocked.');
+          onUnlocked();
+          return true;
+        }
+        setErrorMsg(
+          'Payment is not confirmed yet on Razorpay. If you just completed UPI payment, wait 5 seconds and click Verify Payment Status again.'
+        );
+      }
+      return false;
+    } catch (err) {
+      if (!silent) {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to check payment status.');
+      }
+      return false;
+    } finally {
+      if (!silent) {
+        setCheckingStatus(false);
+      }
     }
   }
 
@@ -162,6 +282,8 @@ export function PremiumUnlockPanel({
       return;
     }
 
+    completedRef.current = false;
+    stopPolling();
     setProcessing(true);
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -178,6 +300,34 @@ export function PremiumUnlockPanel({
         exam_id: selectedScope === 'single_test' ? test.exam_id : null,
         coupon_code: appliedCoupon?.code ?? null,
       });
+
+      const pending: PendingOrderState = {
+        order_id: order.order_id,
+        razorpay_order_id: order.razorpay_order_id,
+        scope: order.scope,
+        exam_id: order.exam_id,
+      };
+      setPendingOrder(pending);
+      try {
+        window.sessionStorage.setItem(
+          getPendingStorageKey(user.user_id, test.exam_id),
+          JSON.stringify(pending)
+        );
+      } catch {
+        // Ignore storage errors
+      }
+
+      // Poll Razorpay order status from server every 3s while checkout modal is open
+      // (catches desktop UPI QR scans promptly even if checkout.js QR popup lags)
+      let pollCount = 0;
+      pollTimerRef.current = window.setInterval(() => {
+        pollCount += 1;
+        if (completedRef.current || pollCount > 120) {
+          stopPolling();
+          return;
+        }
+        void handleVerifyOrSyncPayment(pending, true);
+      }, 3000);
 
       const rzp = new RazorpayCtor({
         key: order.razorpay_key_id,
@@ -198,10 +348,15 @@ export function PremiumUnlockPanel({
         },
         modal: {
           ondismiss: () => {
+            stopPolling();
             setProcessing(false);
+            // Run one final server-side check in case user scanned QR and then closed modal
+            void handleVerifyOrSyncPayment(pending, true);
           },
         },
         handler: async (response: RazorpaySuccessResponse) => {
+          if (completedRef.current) return;
+          stopPolling();
           try {
             const verified = await studentApi.verifyPayment({
               order_id: order.order_id,
@@ -209,13 +364,15 @@ export function PremiumUnlockPanel({
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
+            completedRef.current = true;
+            clearPendingStorage();
             setSuccessMsg(verified.message);
             onUnlocked();
           } catch (verifyErr) {
             setErrorMsg(
               verifyErr instanceof Error
                 ? verifyErr.message
-                : 'Payment verification failed. Contact support with your payment ID.'
+                : 'Payment verification failed. Click Verify Payment Status below to sync.'
             );
           } finally {
             setProcessing(false);
@@ -223,13 +380,17 @@ export function PremiumUnlockPanel({
         },
       });
 
+      rzpInstanceRef.current = rzp;
+
       rzp.on('payment.failed', (failure) => {
+        stopPolling();
         setProcessing(false);
         setErrorMsg(failure?.error?.description || 'Payment was not completed. Please try again.');
       });
 
       rzp.open();
     } catch (err) {
+      stopPolling();
       setProcessing(false);
       setErrorMsg(err instanceof Error ? err.message : 'Unable to start Razorpay checkout.');
     }
@@ -404,7 +565,7 @@ export function PremiumUnlockPanel({
           {processing ? 'Unlocking Access…' : 'Unlock Now with Coupon (₹0)'}
         </button>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <button
             type="button"
             disabled={processing || !paymentsConfigured}
@@ -412,8 +573,24 @@ export function PremiumUnlockPanel({
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6E1463] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <CreditCard className="h-4 w-4" />
-            {processing ? 'Opening Secure Checkout…' : `Pay ₹${finalAmountInr} Securely`}
+            {processing ? 'Waiting for Payment Confirmation…' : `Pay ₹${finalAmountInr} Securely`}
           </button>
+
+          {paymentsConfigured && (
+            <button
+              type="button"
+              disabled={checkingStatus}
+              onClick={() => void handleVerifyOrSyncPayment(pendingOrder, false)}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${checkingStatus ? 'animate-spin' : ''}`} />
+              {checkingStatus
+                ? 'Checking Razorpay Status…'
+                : pendingOrder
+                  ? "I've Completed Payment — Verify Status"
+                  : 'Already Paid? Verify Payment Status'}
+            </button>
+          )}
 
           {!paymentsConfigured && (
             <p className="text-center text-[11px] leading-relaxed text-[#6B7280]">
@@ -426,7 +603,7 @@ export function PremiumUnlockPanel({
       <div className="flex items-start gap-2 text-[11px] leading-relaxed text-[#6B7280]">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#15803D]" />
         <span>
-          Pricing, coupon discounts, and payment signatures are verified strictly on the server before unlocking.
+          Pricing, coupon discounts, and payment confirmation are verified directly with Razorpay on the server before unlocking.
         </span>
       </div>
     </div>

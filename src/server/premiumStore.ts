@@ -142,6 +142,7 @@ class PremiumStore {
   private state: PremiumPersistedState;
   private locks = new Map<string, Promise<unknown>>();
   private couponAttempts = new Map<string, number[]>();
+  private rzpSyncTimestamps = new Map<string, number>();
 
   constructor() {
     this.state = this.load();
@@ -615,8 +616,10 @@ class PremiumStore {
         notes: {
           internal_order_id: internalOrderId,
           user_id: input.user.user_id,
+          user_email: input.user.email.slice(0, 200),
           scope: input.scope,
           exam_id: input.examId || '',
+          exam_name: (input.examName || '').slice(0, 200),
           coupon_code: appliedCoupon || '',
         },
       }),
@@ -663,8 +666,86 @@ class PremiumStore {
     return { order, razorpay_key_id: creds.keyId };
   }
 
+  private async reconstructOrderFromRazorpay(
+    razorpayOrderId: string,
+    user: { user_id: string; email: string; full_name: string }
+  ): Promise<PaymentOrderRecord | null> {
+    const creds = getRazorpayCredentials();
+    if (!creds.configured || !razorpayOrderId) return null;
+    const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
+    const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`, {
+      method: 'GET',
+      headers: { Authorization: authHeader },
+    });
+    if (!res.ok) return null;
+    const rzpOrder = (await res.json().catch(() => null)) as {
+      id?: string;
+      amount?: number;
+      amount_paid?: number;
+      currency?: string;
+      status?: string;
+      notes?: Record<string, string>;
+      created_at?: number;
+    } | null;
+    if (!rzpOrder?.id) return null;
+
+    const notes = rzpOrder.notes ?? {};
+    const noteUserId = (notes.user_id || '').trim();
+    const noteEmail = (notes.user_email || '').trim().toLowerCase();
+    const belongsToUser =
+      (noteUserId && noteUserId === user.user_id) ||
+      (noteEmail && noteEmail === user.email.toLowerCase());
+    if (!belongsToUser) {
+      return null;
+    }
+
+    const scope: 'single_test' | 'all_access' =
+      notes.scope === 'all_access' ? 'all_access' : 'single_test';
+    const examId = scope === 'single_test' && notes.exam_id ? notes.exam_id : null;
+    const amountPaise = Math.max(100, Number(rzpOrder.amount ?? 100));
+    const createdAtIso = rzpOrder.created_at
+      ? new Date(rzpOrder.created_at * 1000).toISOString()
+      : new Date().toISOString();
+
+    const reconstructed: PaymentOrderRecord = {
+      order_id: notes.internal_order_id || crypto.randomUUID(),
+      user_id: user.user_id,
+      user_email: user.email,
+      user_name: user.full_name,
+      scope,
+      exam_id: examId,
+      exam_name:
+        scope === 'all_access'
+          ? this.state.pass_config.name
+          : notes.exam_name || 'Premium Mock Test',
+      base_amount_paise: amountPaise,
+      discount_paise: 0,
+      final_amount_paise: amountPaise,
+      currency: 'INR',
+      coupon_code: notes.coupon_code || null,
+      gateway: 'razorpay',
+      razorpay_order_id: rzpOrder.id,
+      razorpay_payment_id: null,
+      status: 'created',
+      failure_reason: null,
+      created_at: createdAtIso,
+      paid_at: null,
+    };
+
+    const existing = this.state.orders.find(
+      (o) => o.order_id === reconstructed.order_id || o.razorpay_order_id === rzpOrder.id
+    );
+    if (existing) return existing;
+
+    this.state.orders.unshift(reconstructed);
+    this.save();
+    return reconstructed;
+  }
+
   public async verifyAndCaptureRazorpayPayment(input: {
     userId: string;
+    userEmail?: string;
+    userName?: string;
     orderId: string;
     razorpayOrderId: string;
     razorpayPaymentId: string;
@@ -675,10 +756,18 @@ class PremiumStore {
       throw new PremiumHttpError(503, 'PAYMENT_GATEWAY_NOT_CONFIGURED', 'Razorpay credentials are not configured.');
     }
 
-    return this.runWithLock(`order:${input.orderId}`, async () => {
-      const order = this.state.orders.find(
+    return this.runWithLock(`order:${input.razorpayOrderId || input.orderId}`, async () => {
+      let order = this.state.orders.find(
         (o) => o.order_id === input.orderId || o.razorpay_order_id === input.razorpayOrderId
       );
+      if (!order && input.razorpayOrderId && input.userEmail) {
+        order =
+          (await this.reconstructOrderFromRazorpay(input.razorpayOrderId, {
+            user_id: input.userId,
+            email: input.userEmail,
+            full_name: input.userName || 'Student',
+          })) ?? undefined;
+      }
       if (!order) {
         throw new PremiumHttpError(404, 'ORDER_NOT_FOUND', 'Payment order not found.');
       }
@@ -701,10 +790,10 @@ class PremiumStore {
         throw new PremiumHttpError(400, 'INVALID_SIGNATURE', 'Payment signature verification failed.');
       }
 
-      // Idempotent return if webhook or retry already completed this order
+      // Idempotent return if webhook, polling, or retry already completed this order
       if (order.status === 'paid') {
         const existingEnt = this.state.entitlements.find(
-          (e) => e.order_id === order.order_id && !e.is_revoked
+          (e) => e.order_id === order!.order_id && !e.is_revoked
         );
         if (existingEnt) {
           return { order, entitlement: existingEnt };
@@ -740,6 +829,251 @@ class PremiumStore {
 
       return this.finalizePaidOrderInternal(order, input.razorpayPaymentId);
     });
+  }
+
+  public async checkAndSyncRazorpayOrder(input: {
+    user: Profile;
+    orderId?: string | null;
+    razorpayOrderId: string;
+  }): Promise<{
+    paid: boolean;
+    status: string;
+    order?: PaymentOrderRecord;
+    entitlement?: UserEntitlementRecord;
+  }> {
+    const creds = getRazorpayCredentials();
+    if (!creds.configured) {
+      return { paid: false, status: 'gateway_unconfigured' };
+    }
+    const rzpOrderId = input.razorpayOrderId.trim();
+    if (!rzpOrderId) {
+      throw new PremiumHttpError(400, 'ORDER_ID_REQUIRED', 'razorpay_order_id is required.');
+    }
+
+    return this.runWithLock(`order:${rzpOrderId}`, async () => {
+      let order = this.state.orders.find(
+        (o) =>
+          (input.orderId && o.order_id === input.orderId) ||
+          o.razorpay_order_id === rzpOrderId
+      );
+
+      if (!order) {
+        order =
+          (await this.reconstructOrderFromRazorpay(rzpOrderId, input.user)) ?? undefined;
+      }
+
+      if (!order) {
+        throw new PremiumHttpError(404, 'ORDER_NOT_FOUND', 'Payment order not found for your account.');
+      }
+      if (order.user_id !== input.user.user_id) {
+        throw new PremiumHttpError(403, 'FORBIDDEN_ORDER', 'This payment order belongs to a different account.');
+      }
+
+      if (order.status === 'paid') {
+        const finalized = await this.finalizePaidOrderInternal(
+          order,
+          order.razorpay_payment_id || `rzp_paid_${rzpOrderId}`
+        );
+        return { paid: true, status: 'paid', ...finalized };
+      }
+
+      const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
+
+      // 1. Check /v1/orders/{id}/payments directly on Razorpay (works immediately for UPI QR even if checkout.js misses callback)
+      const paymentsRes = await fetch(
+        `https://api.razorpay.com/v1/orders/${encodeURIComponent(rzpOrderId)}/payments`,
+        {
+          method: 'GET',
+          headers: { Authorization: authHeader },
+        }
+      );
+
+      if (paymentsRes.ok) {
+        const paymentsBody = (await paymentsRes.json().catch(() => ({}))) as {
+          items?: Array<{
+            id?: string;
+            status?: string;
+            amount?: number;
+            currency?: string;
+          }>;
+        };
+        const items = Array.isArray(paymentsBody.items) ? paymentsBody.items : [];
+        const capturedPay = items.find(
+          (p) =>
+            p.status === 'captured' &&
+            Number(p.amount) === order!.final_amount_paise &&
+            (!p.currency || p.currency === 'INR')
+        );
+        if (capturedPay?.id) {
+          const finalized = await this.finalizePaidOrderInternal(order, capturedPay.id);
+          return { paid: true, status: 'paid', ...finalized };
+        }
+
+        const authorizedPay = items.find(
+          (p) =>
+            p.status === 'authorized' &&
+            Number(p.amount) === order!.final_amount_paise &&
+            (!p.currency || p.currency === 'INR')
+        );
+        if (authorizedPay?.id) {
+          // Attempt auto-capture on Razorpay; if already captured or capture succeeds, unlock!
+          const capRes = await fetch(
+            `https://api.razorpay.com/v1/payments/${encodeURIComponent(authorizedPay.id)}/capture`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: authHeader,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                amount: order.final_amount_paise,
+                currency: 'INR',
+              }),
+            }
+          );
+          let capturedNow = capRes.ok;
+          if (!capturedNow) {
+            const recheckRes = await fetch(
+              `https://api.razorpay.com/v1/payments/${encodeURIComponent(authorizedPay.id)}`,
+              {
+                method: 'GET',
+                headers: { Authorization: authHeader },
+              }
+            );
+            if (recheckRes.ok) {
+              const recheckBody = (await recheckRes.json().catch(() => null)) as {
+                status?: string;
+                amount?: number;
+                currency?: string;
+              } | null;
+              capturedNow =
+                recheckBody?.status === 'captured' &&
+                Number(recheckBody.amount) === order.final_amount_paise &&
+                (!recheckBody.currency || recheckBody.currency === 'INR');
+            }
+          }
+          if (capturedNow) {
+            const finalized = await this.finalizePaidOrderInternal(order, authorizedPay.id);
+            return { paid: true, status: 'paid', ...finalized };
+          }
+        }
+      }
+
+      // 2. Fallback: check /v1/orders/{id} status directly
+      const orderRes = await fetch(
+        `https://api.razorpay.com/v1/orders/${encodeURIComponent(rzpOrderId)}`,
+        {
+          method: 'GET',
+          headers: { Authorization: authHeader },
+        }
+      );
+      if (orderRes.ok) {
+        const rzpOrd = (await orderRes.json().catch(() => null)) as {
+          status?: string;
+          amount?: number;
+          amount_paid?: number;
+        } | null;
+        if (
+          rzpOrd?.status === 'paid' &&
+          Number(rzpOrd.amount_paid ?? 0) >= order.final_amount_paise
+        ) {
+          const finalized = await this.finalizePaidOrderInternal(order, `rzp_paid_${rzpOrderId}`);
+          return { paid: true, status: 'paid', ...finalized };
+        }
+      }
+
+      return { paid: false, status: order.status, order };
+    });
+  }
+
+  public async syncRecentRazorpayOrdersForUser(
+    user: Profile,
+    force = false
+  ): Promise<{ synced_count: number }> {
+    const creds = getRazorpayCredentials();
+    if (!creds.configured) return { synced_count: 0 };
+
+    const now = Date.now();
+    const lastSync = this.rzpSyncTimestamps.get(user.user_id) ?? 0;
+    const minCooldownMs = force ? 2500 : 12000;
+    if (now - lastSync < minCooldownMs) {
+      return { synced_count: 0 };
+    }
+    this.rzpSyncTimestamps.set(user.user_id, now);
+    if (this.rzpSyncTimestamps.size > 500) {
+      const oldest = this.rzpSyncTimestamps.keys().next().value;
+      if (oldest !== undefined) this.rzpSyncTimestamps.delete(oldest);
+    }
+
+    try {
+      const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
+      const res = await fetch('https://api.razorpay.com/v1/orders?count=25', {
+        method: 'GET',
+        headers: { Authorization: authHeader },
+      });
+      if (!res.ok) return { synced_count: 0 };
+
+      const body = (await res.json().catch(() => ({}))) as {
+        items?: Array<{
+          id?: string;
+          status?: string;
+          amount?: number;
+          amount_paid?: number;
+          attempts?: number;
+          created_at?: number;
+          notes?: Record<string, string>;
+        }>;
+      };
+      const items = Array.isArray(body.items) ? body.items : [];
+      let syncedCount = 0;
+      let attemptedChecks = 0;
+      const dayAgoSec = Math.floor(Date.now() / 1000) - 86_400;
+
+      for (const rzpOrd of items) {
+        if (!rzpOrd.id) continue;
+        const notes = rzpOrd.notes ?? {};
+        const noteUserId = (notes.user_id || '').trim();
+        const noteEmail = (notes.user_email || '').trim().toLowerCase();
+        const belongsToUser =
+          (noteUserId && noteUserId === user.user_id) ||
+          (noteEmail && noteEmail === user.email.toLowerCase());
+        if (!belongsToUser) continue;
+
+        const isPaidOnRzp =
+          rzpOrd.status === 'paid' ||
+          (Number(rzpOrd.amount_paid ?? 0) > 0 &&
+            Number(rzpOrd.amount_paid ?? 0) >= Number(rzpOrd.amount ?? 0));
+        const isRecentAttempted =
+          !isPaidOnRzp &&
+          rzpOrd.status === 'attempted' &&
+          Number(rzpOrd.attempts ?? 0) > 0 &&
+          Number(rzpOrd.created_at ?? 0) >= dayAgoSec &&
+          attemptedChecks < 3;
+
+        if (!isPaidOnRzp && !isRecentAttempted) continue;
+        if (isRecentAttempted) attemptedChecks += 1;
+
+        const alreadyUnlocked = this.state.orders.some(
+          (o) =>
+            o.razorpay_order_id === rzpOrd.id &&
+            o.status === 'paid' &&
+            this.state.entitlements.some((e) => e.order_id === o.order_id && !e.is_revoked)
+        );
+        if (alreadyUnlocked) continue;
+
+        const checked = await this.checkAndSyncRazorpayOrder({
+          user,
+          razorpayOrderId: rzpOrd.id,
+        }).catch(() => ({ paid: false }));
+        if (checked.paid) {
+          syncedCount += 1;
+        }
+      }
+
+      return { synced_count: syncedCount };
+    } catch {
+      return { synced_count: 0 };
+    }
   }
 
   public async handleRazorpayWebhook(rawBody: Buffer, signatureHeader: string): Promise<{ handled: boolean; reason?: string }> {

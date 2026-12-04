@@ -754,7 +754,13 @@ export function registerStudentPlatformRoutes(
         return;
       }
 
-      const access = premiumStore.checkExamAccess(req.user, exam.exam_id, exam.is_published, nowMs);
+      let access = premiumStore.checkExamAccess(req.user, exam.exam_id, exam.is_published, nowMs);
+      if (req.user && !access.allowed && access.isPaid && getRazorpayCredentials().configured) {
+        const synced = await premiumStore.syncRecentRazorpayOrdersForUser(req.user, false);
+        if (synced.synced_count > 0) {
+          access = premiumStore.checkExamAccess(req.user, exam.exam_id, exam.is_published, nowMs);
+        }
+      }
       const paidTestsCount = publishedExams.filter((e) => {
         const m = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
         return Boolean(m.is_paid);

@@ -286,4 +286,37 @@ export const studentApi = {
     clearStudentReadCache(true);
     return res;
   },
+
+  checkPaymentStatus: async (body: { order_id?: string | null; razorpay_order_id: string }) => {
+    const res = await studentRequest<{
+      paid: boolean;
+      status: string;
+      order_id: string | null;
+      entitlement_id: string | null;
+      scope: 'single_test' | 'all_access' | null;
+      exam_id: string | null;
+      message: string;
+    }>('/api/student/payments/check-status', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    if (res.paid) {
+      clearStudentReadCache(true);
+    }
+    return res;
+  },
+
+  syncPayments: async () => {
+    const res = await studentRequest<{
+      synced_count: number;
+      has_all_access_pass: boolean;
+      unlocked_exam_ids: string[];
+    }>('/api/student/payments/sync', {
+      method: 'POST',
+    });
+    if (res.synced_count > 0) {
+      clearStudentReadCache(true);
+    }
+    return res;
+  },
 };
