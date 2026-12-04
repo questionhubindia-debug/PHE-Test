@@ -8,44 +8,58 @@
   :root {
     --blue: #2563eb;
     --blue-dark: #1d4ed8;
-    --navy: #0f172a;
-    --text: #172033;
-    --muted: #667085;
-    --border: #e5eaf1;
-    --bg: #f6f8fb;
-    --green: #16a34a;
+    --navy: #1a1d3d;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --bg: #f7f8fc;
+    --green: #15803d;
     --red: #dc2626;
-    --purple: #7c3aed;
+    --purple: #8a1c7c;
 
-    /* Phase 4 Student Platform Tokens (Guidely-inspired) */
-    --brand-primary: #6d28d9;
-    --brand-primary-hover: #5b21b6;
-    --brand-secondary: #db2777;
-    --brand-soft: #f3e8ff;
-    --brand-magenta-soft: #fdf2f8;
-    --page-bg: #f8f7fc;
+    /* Guidely-Inspired Plum × Navy × Cobalt Design Tokens */
+    --brand-primary: #8a1c7c;
+    --brand-primary-hover: #6e1463;
+    --brand-navy: #1a1d3d;
+    --brand-secondary: #2563eb;
+    --brand-soft: #fdf2fa;
+    --brand-blue-soft: #eff6ff;
+    --page-bg: #ffffff;
     --surface: #ffffff;
-    --surface-muted: #f4f2f9;
-    --text-primary: #181326;
-    --text-secondary: #6b6479;
-    --student-border: #e8e3ef;
+    --surface-muted: #f7f8fc;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --student-border: #e5e7eb;
     --success: #15803d;
     --warning: #b45309;
-    --danger: #b91c1c;
+    --danger: #dc2626;
     --radius-sm: 8px;
     --radius-md: 12px;
-    --radius-lg: 18px;
+    --radius-lg: 16px;
     --radius-xl: 24px;
-    --shadow-card: 0 8px 28px rgba(36, 20, 65, 0.06);
+    --shadow-card: 0 2px 10px rgba(26, 29, 61, 0.05);
+  }
+
+  html {
+    font-family: 'DM Sans', 'Plus Jakarta Sans', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
   }
 
   body {
     margin: 0;
     background: var(--page-bg);
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: 'DM Sans', 'Plus Jakarta Sans', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, sans-serif;
     color: var(--text-primary);
     font-size: 14px;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'DM Sans', 'Plus Jakarta Sans', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
   }
 
   button,
@@ -487,8 +501,8 @@
   }
 
   .violet-tag {
-    background: #f5f3ff;
-    color: #7c3aed;
+    background: #F4F5F7;
+    color: #111318;
   }
 
   .green-tag {
@@ -735,8 +749,8 @@
   }
 
   .test-symbol.purple {
-    background: #f5f3ff;
-    color: #7c3aed;
+    background: #F4F5F7;
+    color: #111318;
   }
 
   .test-symbol.green-bg {
@@ -1519,17 +1533,17 @@
   background: #94a3b8;
 }
 
-/* ---- Admin Panel Violet-Slate Harmonization ---- */
+/* ---- Admin Panel Plum-Navy-Cobalt Harmonization ---- */
 #admin .panel,
 #admin .stat-card {
   border-color: var(--student-border);
-  border-radius: 16px;
-  box-shadow: 0 6px 24px rgba(36, 20, 65, 0.04);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(26, 29, 61, 0.04);
 }
 
 #admin .primary {
   background: var(--brand-primary);
-  box-shadow: 0 2px 6px rgba(109, 40, 217, 0.22);
+  box-shadow: 0 2px 6px rgba(138, 28, 124, 0.22);
 }
 
 #admin .primary:hover {
@@ -1537,9 +1551,9 @@
 }
 
 #admin .filter.active {
-  background: var(--brand-soft);
-  border-color: #d8c8f5;
-  color: var(--brand-primary);
+  background: #fdf2fa;
+  border-color: #f3d1ec;
+  color: #8a1c7c;
 }
 
 

@@ -3,7 +3,7 @@ export const SITE_DOMAIN = 'https://thephysicaleducation.in';
 export const SITE_TAGLINE = 'Empowering Physical Education Aspirants Across India';
 
 export const DEFAULT_KEYWORDS =
-  'Physical Education, The Physical Education, UGC NET Physical Education, TGT Physical Education, PGT Physical Education, KVS TGT Physical Education mock test, NVS PGT Physical Education, DSSSB Physical Education Teacher, B.P.Ed entrance exam, M.P.Ed entrance exam, CUET PG Physical Education, Physical Education MCQ bilingual English Hindi, Anatomy and Exercise Physiology MCQs, Kinesiology and Biomechanics questions, Sports Training objective questions';
+  "Physical Education, The Physical Education, India's first Physical Education test series platform, real CBT Physical Education mock test, UGC NET Physical Education, TGT Physical Education, PGT Physical Education, KVS TGT Physical Education mock test, NVS PGT Physical Education, DSSSB Physical Education Teacher, B.P.Ed entrance exam, M.P.Ed entrance exam, CUET PG Physical Education, Physical Education MCQ bilingual English Hindi, Anatomy and Exercise Physiology MCQs, Kinesiology and Biomechanics questions, Sports Training objective questions";
 
 export interface FaqEntry {
   q: string;
@@ -13,7 +13,7 @@ export interface FaqEntry {
 export const HOME_FAQS: FaqEntry[] = [
   {
     q: 'Which Physical Education exams does The Physical Education prepare aspirants for?',
-    a: 'The Physical Education is purpose-built for India’s major Physical Education competitive examinations: NTA UGC NET Physical Education (Paper 2), State SET, TGT and PGT Physical Education (KVS, NVS, DSSSB, UP TGT/PGT, RPSC, EMRS, HTET), and B.P.Ed., M.P.Ed., and CUET PG Physical Education entrance tests.',
+    a: 'The Physical Education is India’s first Physical Education-based test series platform with a real NTA CBT format—purpose-built for NTA UGC NET Physical Education (Paper 2), State SET, TGT and PGT Physical Education (KVS, NVS, DSSSB, UP TGT/PGT, RPSC, EMRS, HTET), and B.P.Ed., M.P.Ed., and CUET PG Physical Education entrance tests.',
   },
   {
     q: 'Are the Physical Education mock tests available in both English and Hindi?',
@@ -62,7 +62,7 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
     alternateName: 'thephysicaleducation.in',
     url: SITE_DOMAIN,
     description:
-      'Online Physical Education learning and CBT mock test platform empowering UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants across India.',
+      'India’s first Physical Education-based test series platform with real NTA CBT format, empowering UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants across India.',
     founder: {
       '@type': 'Person',
       name: 'Khilesh Sethiya',
@@ -85,7 +85,7 @@ export function buildWebsiteJsonLd(): Record<string, unknown> {
     url: SITE_DOMAIN,
     name: SITE_NAME,
     description:
-      'Physical Education mock tests, bilingual MCQs, and competitive exam preparation for UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. across India.',
+      'India’s first Physical Education-based test series platform with real CBT format for UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants.',
     publisher: { '@id': `${SITE_DOMAIN}/#organization` },
     potentialAction: {
       '@type': 'SearchAction',
@@ -215,15 +215,15 @@ export function applyPageSeo(config: PageSeoConfig): void {
 
 export const ROUTE_SEO: Record<string, PageSeoConfig> = {
   home: {
-    title: 'The Physical Education – UGC NET, TGT, PGT Mock Tests',
+    title: 'The Physical Education – India’s First Real-CBT PE Test Series',
     description:
-      'Prepare for Physical Education exams in India—UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed & M.P.Ed—with bilingual CBT mock tests and practice MCQs.',
+      'India’s first Physical Education-based test series platform with real NTA CBT format for UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed & M.P.Ed aspirants.',
     path: '/',
     breadcrumbs: [{ name: 'Home', path: '/' }],
     extraJsonLd: [
       {
         '@type': 'WebApplication',
-        name: `${SITE_NAME} CBT Exam Platform`,
+        name: `${SITE_NAME} Real-CBT Exam Platform`,
         url: SITE_DOMAIN,
         applicationCategory: 'EducationalApplication',
         operatingSystem: 'Web Browser',
@@ -233,12 +233,12 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
     ],
   },
   mock_tests: {
-    title: 'Physical Education Mock Tests – UGC NET, TGT & PGT Series',
+    title: 'Real-CBT Physical Education Mock Tests – UGC NET, TGT & PGT Series',
     description:
-      'Attempt full-length bilingual Physical Education CBT mock tests for UGC NET Paper 2, KVS, NVS, DSSSB, UP TGT/PGT, and B.P.Ed/M.P.Ed with instant scoring.',
+      'Attempt full-length bilingual real-CBT Physical Education mock tests on India’s first dedicated PE test series platform for UGC NET Paper 2, KVS, NVS, DSSSB, UP TGT/PGT, and B.P.Ed/M.P.Ed.',
     path: '/mock-tests',
     keywords:
-      'Physical Education mock test, UGC NET Physical Education mock test free, TGT Physical Education online test series, PGT Physical Education CBT test, KVS NVS DSSSB PE mock test',
+      'Physical Education mock test, India first Physical Education CBT test series, UGC NET Physical Education mock test free, TGT Physical Education online test series, PGT Physical Education CBT test, KVS NVS DSSSB PE mock test',
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Mock Tests', path: '/mock-tests' },
@@ -246,10 +246,10 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
     extraJsonLd: [
       {
         '@type': 'CollectionPage',
-        name: 'Physical Education Mock Test Series',
+        name: 'Physical Education Real-CBT Mock Test Series',
         url: buildCanonicalUrl('/mock-tests'),
         description:
-          'Curated Physical Education computer-based mock tests with English and Hindi support and detailed post-exam analysis.',
+          'India’s first Physical Education-based computer-based mock tests with authentic NTA CBT interface, English & Hindi support, and detailed post-exam analysis.',
       },
     ],
   },

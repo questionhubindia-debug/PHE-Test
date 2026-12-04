@@ -490,11 +490,11 @@ export function AdminJsonUploadModule({
   return (
     <div className="space-y-6">
       {/* Top Upload Card */}
-      <div className="rounded-xl border border-[#e8e3ef] bg-white p-6">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#f0ecf7] pb-5 sm:flex-row sm:items-center">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#EAECEF] pb-5 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-bold text-[#181326]">Upload Questions via JSON</h2>
-            <p className="mt-1 text-xs text-[#6b6479]">
+            <h2 className="text-lg font-semibold text-[#1A1D3D]">Upload Questions via JSON</h2>
+            <p className="mt-1 text-xs text-[#5F6368]">
               Upload a full mock test or an array of MCQs (English or bilingual EN / HI). Validated and saved directly to Supabase.
             </p>
           </div>
@@ -502,17 +502,17 @@ export function AdminJsonUploadModule({
             <button
               type="button"
               onClick={() => downloadJsonTemplate('pe-mock-test-template.json', SAMPLE_MOCK_TEST_JSON)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1D3D] hover:bg-[#FDF2FA] hover:border-[#F3D1EC] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-[#6d28d9]" />
+              <Download className="h-3.5 w-3.5 text-[#8A1C7C]" />
               Mock Test Template
             </button>
             <button
               type="button"
               onClick={() => downloadJsonTemplate('pe-questions-array-template.json', SAMPLE_QUESTIONS_ARRAY_JSON)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1D3D] hover:bg-[#FDF2FA] hover:border-[#F3D1EC] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-[#6d28d9]" />
+              <Download className="h-3.5 w-3.5 text-[#8A1C7C]" />
               Questions Array Template
             </button>
           </div>
@@ -536,8 +536,8 @@ export function AdminJsonUploadModule({
               }}
               className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-7 text-center transition ${
                 dragging
-                  ? 'border-[#6d28d9] bg-[#f5f0ff]'
-                  : 'border-[#d8d0e5] bg-[#faf9fc] hover:border-[#6d28d9]'
+                  ? 'border-[#8A1C7C] bg-[#FDF2FA]'
+                  : 'border-[#D1D5DB] bg-[#F7F8FC] hover:border-[#8A1C7C]'
               }`}
             >
               <input
@@ -547,13 +547,13 @@ export function AdminJsonUploadModule({
                 onChange={handleFileInput}
                 className="hidden"
               />
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f3e8ff] text-[#6d28d9]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FDF2FA] text-[#8A1C7C]">
                 <FileJson className="h-5 w-5" />
               </div>
-              <div className="mt-3 text-sm font-bold text-[#181326]">
+              <div className="mt-3 text-sm font-semibold text-[#1A1D3D]">
                 {rawJsonText ? fileName : 'Drop your .json file here'}
               </div>
-              <p className="mt-1 text-xs text-[#6b6479]">
+              <p className="mt-1 text-xs text-[#5F6368]">
                 or click to browse from your computer
               </p>
               <button
@@ -562,7 +562,7 @@ export function AdminJsonUploadModule({
                   e.stopPropagation();
                   applyLoadedJson(JSON.stringify(SAMPLE_MOCK_TEST_JSON, null, 2), 'sample-bilingual-mock.json');
                 }}
-                className="mt-4 text-xs font-semibold text-[#6d28d9] hover:underline whitespace-nowrap"
+                className="mt-4 text-xs font-semibold text-[#8A1C7C] hover:underline whitespace-nowrap cursor-pointer"
               >
                 Load sample 2-question JSON to test
               </button>
@@ -572,13 +572,13 @@ export function AdminJsonUploadModule({
               <button
                 type="button"
                 onClick={() => setShowSchemaGuide((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6b6479] hover:text-[#181326]"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5F6368] hover:text-[#111318] cursor-pointer"
               >
                 {showSchemaGuide ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 Supported JSON formats &amp; fields
               </button>
               {showSchemaGuide && (
-                <div className="mt-2 rounded-lg border border-[#e8e3ef] bg-[#faf9fc] p-3 text-xs text-[#4c455c] space-y-1.5 leading-relaxed">
+                <div className="mt-2 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] p-3 text-xs text-[#4B5563] space-y-1.5 leading-relaxed">
                   <div>
                     <strong>Test wrapper:</strong> <code>exam_name</code>, <code>duration_minutes</code>, <code>default_marks</code>, <code>negative_marks</code>, <code>questions: [...]</code>
                   </div>
@@ -598,7 +598,7 @@ export function AdminJsonUploadModule({
 
           <div className="lg:col-span-7 flex flex-col">
             <div className="mb-1.5 flex items-center justify-between">
-              <label htmlFor="raw-json-input" className="text-xs font-semibold text-[#4c455c]">
+              <label htmlFor="raw-json-input" className="text-xs font-medium text-[#4B5563]">
                 JSON Content (edit or paste directly)
               </label>
               {rawJsonText && (
@@ -608,7 +608,7 @@ export function AdminJsonUploadModule({
                     setRawJsonText('');
                     setLastResult(null);
                   }}
-                  className="text-xs font-semibold text-[#6b6479] hover:text-[#b91c1c]"
+                  className="text-xs font-medium text-[#5F6368] hover:text-[#B91C1C] cursor-pointer"
                 >
                   Clear
                 </button>
@@ -623,15 +623,15 @@ export function AdminJsonUploadModule({
                 setLastResult(null);
               }}
               placeholder='Paste JSON here, e.g. { "exam_name": "KVS PE Mock 1", "duration_minutes": 120, "questions": [ ... ] }'
-              className="w-full flex-1 rounded-xl border border-[#e8e3ef] bg-[#faf9fc] p-3 font-mono text-xs text-[#181326] outline-none focus:border-[#6d28d9] focus:bg-white"
+              className="w-full flex-1 rounded-xl border border-[#E5E7EB] bg-[#F7F8FC] p-3 font-mono text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C] focus:bg-white"
             />
           </div>
         </div>
 
         {/* Configuration Bar */}
-        <div className="mt-5 border-t border-[#f0ecf7] pt-5 space-y-4">
+        <div className="mt-5 border-t border-[#EAECEF] pt-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] p-1">
+            <div className="inline-flex rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] p-1">
               {(
                 [
                   { id: 'new_test', label: 'Create New Mock Test' },
@@ -643,10 +643,10 @@ export function AdminJsonUploadModule({
                   key={m.id}
                   type="button"
                   onClick={() => setMode(m.id)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition whitespace-nowrap shrink-0 cursor-pointer ${
                     mode === m.id
-                      ? 'bg-white text-[#181326] shadow-xs'
-                      : 'text-[#6b6479] hover:text-[#181326]'
+                      ? 'bg-white text-[#111318] shadow-xs'
+                      : 'text-[#5F6368] hover:text-[#111318]'
                   }`}
                 >
                   {m.label}
@@ -654,7 +654,7 @@ export function AdminJsonUploadModule({
               ))}
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#181326] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#111318] cursor-pointer">
               <input
                 type="checkbox"
                 checked={publishNow}
@@ -666,22 +666,22 @@ export function AdminJsonUploadModule({
 
           {mode === 'new_test' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-              <label className="block text-xs font-semibold text-[#4c455c] lg:col-span-2">
+              <label className="block text-xs font-medium text-[#4B5563] lg:col-span-2">
                 Mock Test Title
                 <input
                   type="text"
                   value={examName}
                   onChange={(e) => setExamName(e.target.value)}
                   placeholder="e.g., DSSSB TGT PE Full Mock 02"
-                  className="mt-1 w-full rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs text-[#181326] outline-none focus:border-[#6d28d9]"
+                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C]"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#4c455c]">
+              <label className="block text-xs font-medium text-[#4B5563]">
                 Category
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs text-[#181326] outline-none focus:border-[#6d28d9]"
+                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C]"
                 >
                   {categories.map((c) => (
                     <option key={c.category_id} value={c.category_id}>
@@ -690,7 +690,7 @@ export function AdminJsonUploadModule({
                   ))}
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-[#4c455c]">
+              <label className="block text-xs font-medium text-[#4B5563]">
                 Duration (min)
                 <input
                   type="number"
@@ -698,10 +698,10 @@ export function AdminJsonUploadModule({
                   max={300}
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs text-[#181326] tabular-nums"
+                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318] tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#4c455c]">
+              <label className="block text-xs font-medium text-[#4B5563]">
                 Marks / Q
                 <input
                   type="number"
@@ -709,10 +709,10 @@ export function AdminJsonUploadModule({
                   min="0.25"
                   value={defaultMarks}
                   onChange={(e) => setDefaultMarks(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs text-[#181326] tabular-nums"
+                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318] tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#4c455c]">
+              <label className="block text-xs font-medium text-[#4B5563]">
                 Negative Marks
                 <input
                   type="number"
@@ -720,7 +720,7 @@ export function AdminJsonUploadModule({
                   min="0"
                   value={negativeMarks}
                   onChange={(e) => setNegativeMarks(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs text-[#181326] tabular-nums"
+                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318] tabular-nums"
                 />
               </label>
             </div>
@@ -728,12 +728,12 @@ export function AdminJsonUploadModule({
 
           {mode === 'append_test' && (
             <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block text-xs font-semibold text-[#4c455c] sm:col-span-2">
+              <label className="block text-xs font-medium text-[#4B5563] sm:col-span-2">
                 Select Existing Mock Test
                 <select
                   value={targetExamId}
                   onChange={(e) => setTargetExamId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs text-[#181326]"
+                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318]"
                 >
                   {existingTests.length === 0 ? (
                     <option value="">No existing tests found</option>
@@ -746,13 +746,13 @@ export function AdminJsonUploadModule({
                   )}
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-[#4c455c]">
+              <label className="block text-xs font-medium text-[#4B5563]">
                 Language Label
                 <input
                   type="text"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#e8e3ef] bg-white px-3 py-2 text-xs text-[#181326]"
+                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318]"
                 />
               </label>
             </div>
@@ -761,9 +761,9 @@ export function AdminJsonUploadModule({
 
         {/* Validation Preview & Action Row */}
         {preview && (
-          <div className="mt-5 border-t border-[#f0ecf7] pt-5 space-y-4">
+          <div className="mt-5 border-t border-[#EAECEF] pt-5 space-y-4">
             {preview.parseError ? (
-              <div className="flex items-start gap-2.5 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-xs text-[#b91c1c]">
+              <div className="flex items-start gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#B91C1C]">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
                   <strong>Parse Error:</strong> {preview.parseError}
@@ -772,14 +772,14 @@ export function AdminJsonUploadModule({
             ) : (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#4c455c] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#4B5563] tabular-nums">
                     <span>
-                      Valid questions: <strong className="text-[#15803d]">{preview.questions.length}</strong>
+                      Valid questions: <strong className="text-[#15803D]">{preview.questions.length}</strong>
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>
                       Skipped / invalid:{' '}
-                      <strong className={preview.errors.length > 0 ? 'text-[#b45309]' : 'text-[#181326]'}>
+                      <strong className={preview.errors.length > 0 ? 'text-[#B45309]' : 'text-[#111318]'}>
                         {preview.errors.length}
                       </strong>
                     </span>
@@ -791,7 +791,7 @@ export function AdminJsonUploadModule({
                     type="button"
                     disabled={uploading || preview.questions.length === 0}
                     onClick={() => void handleCommitImport()}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#6d28d9] px-4 py-2 text-xs font-bold text-white hover:bg-[#5b21b6] disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Upload className="h-3.5 w-3.5" />
                     {uploading
@@ -805,7 +805,7 @@ export function AdminJsonUploadModule({
                 </div>
 
                 {preview.errors.length > 0 && (
-                  <div className="rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-xs text-[#92400e]">
+                  <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 text-xs text-[#92400E]">
                     <strong>Validation warnings ({preview.errors.length}):</strong>{' '}
                     {preview.errors
                       .slice(0, 4)
@@ -815,9 +815,9 @@ export function AdminJsonUploadModule({
                 )}
 
                 {preview.questions.length > 0 && (
-                  <div className="overflow-x-auto rounded-lg border border-[#e8e3ef]">
+                  <div className="overflow-x-auto rounded-lg border border-[#E5E7EB]">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#faf9fc] text-[11px] font-semibold uppercase tracking-wide text-[#6b6479] border-b border-[#e8e3ef]">
+                      <thead className="bg-[#F8F9FA] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368] border-b border-[#E5E7EB]">
                         <tr>
                           <th className="px-3 py-2">#</th>
                           <th className="px-3 py-2">Question Preview</th>
@@ -826,26 +826,26 @@ export function AdminJsonUploadModule({
                           <th className="px-3 py-2">Section</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#f0ecf7]">
+                      <tbody className="divide-y divide-[#EAECEF]">
                         {preview.questions.slice(0, 8).map((q) => (
-                          <tr key={q.row_number} className="hover:bg-[#faf9fc]">
-                            <td className="px-3 py-2 font-mono tabular-nums text-[#6b6479]">
+                          <tr key={q.row_number} className="hover:bg-[#F8F9FA]">
+                            <td className="px-3 py-2 font-mono tabular-nums text-[#5F6368]">
                               {q.row_number}
                             </td>
-                            <td className="px-3 py-2 max-w-md truncate font-medium text-[#181326]">
+                            <td className="px-3 py-2 max-w-md truncate font-medium text-[#111318]">
                               {q.question_text}
                             </td>
-                            <td className="px-3 py-2 text-[#4c455c]">{q.topic}</td>
-                            <td className="px-3 py-2 font-semibold text-[#15803d]">
+                            <td className="px-3 py-2 text-[#4B5563]">{q.topic}</td>
+                            <td className="px-3 py-2 font-semibold text-[#15803D]">
                               {String.fromCharCode(65 + q.correct_index)}
                             </td>
-                            <td className="px-3 py-2 text-[#6b6479]">{q.section_name}</td>
+                            <td className="px-3 py-2 text-[#5F6368]">{q.section_name}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                     {preview.questions.length > 8 && (
-                      <div className="border-t border-[#f0ecf7] bg-[#faf9fc] px-3 py-2 text-[11px] text-[#6b6479] tabular-nums">
+                      <div className="border-t border-[#EAECEF] bg-[#F8F9FA] px-3 py-2 text-[11px] text-[#5F6368] tabular-nums">
                         Showing first 8 of {preview.questions.length} parsed questions.
                       </div>
                     )}
@@ -857,7 +857,7 @@ export function AdminJsonUploadModule({
         )}
 
         {lastResult && (
-          <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-[#bbf7d0] bg-[#ecfdf3] px-4 py-3 text-xs font-medium text-[#15803d]">
+          <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-3 text-xs font-medium text-[#15803D]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>
               Successfully imported <strong>{lastResult.imported_count}</strong> questions
@@ -869,15 +869,15 @@ export function AdminJsonUploadModule({
       </div>
 
       {/* Recent JSON Upload History */}
-      <div className="rounded-xl border border-[#e8e3ef] bg-white p-6">
-        <h3 className="text-base font-bold text-[#181326]">Recent JSON Uploads</h3>
-        <p className="mt-0.5 text-xs text-[#6b6479]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">
+        <h3 className="text-base font-semibold text-[#1A1D3D]">Recent JSON Uploads</h3>
+        <p className="mt-0.5 text-xs text-[#5F6368]">
           Audit log of recent bulk JSON imports into your Supabase database.
         </p>
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#e8e3ef] text-[11px] font-semibold uppercase tracking-wide text-[#6b6479]">
+            <thead className="border-b border-[#E5E7EB] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
               <tr>
                 <th className="py-2.5 pr-4">File</th>
                 <th className="py-2.5 pr-4">Target</th>
@@ -886,27 +886,27 @@ export function AdminJsonUploadModule({
                 <th className="py-2.5 text-right">Date</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f0ecf7]">
+            <tbody className="divide-y divide-[#EAECEF]">
               {history.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-[#6b6479]">
+                  <td colSpan={5} className="py-6 text-center text-[#5F6368]">
                     No JSON files uploaded yet.
                   </td>
                 </tr>
               ) : (
                 history.map((item) => (
-                  <tr key={item.import_id} className="hover:bg-[#faf9fc]">
-                    <td className="py-2.5 pr-4 font-semibold text-[#181326]">{item.file_name}</td>
-                    <td className="py-2.5 pr-4 text-[#4c455c]">
+                  <tr key={item.import_id} className="hover:bg-[#F8F9FA]">
+                    <td className="py-2.5 pr-4 font-semibold text-[#111318]">{item.file_name}</td>
+                    <td className="py-2.5 pr-4 text-[#4B5563]">
                       {item.exam_name || (item.mode === 'bank_only' ? 'Question Bank' : 'Mock Test')}
                     </td>
-                    <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-[#181326]">
+                    <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-[#111318]">
                       {item.imported_count}
                     </td>
-                    <td className="py-2.5 pr-4 text-[#15803d] font-semibold">
+                    <td className="py-2.5 pr-4 text-[#15803D] font-semibold">
                       {item.published ? 'Published' : 'Draft'}
                     </td>
-                    <td className="py-2.5 text-right tabular-nums text-[#6b6479]">
+                    <td className="py-2.5 text-right tabular-nums text-[#5F6368]">
                       {new Date(item.created_at).toLocaleString()}
                     </td>
                   </tr>

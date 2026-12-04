@@ -82,7 +82,7 @@ const NotFoundPage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 text-center text-xs font-medium text-[#6b6479]">
+    <div className="mx-auto max-w-5xl px-4 py-12 text-center text-xs font-medium text-[#5F6368]">
       Loading workspace…
     </div>
   );
@@ -570,18 +570,18 @@ export default function App() {
    * ========================================================================== */
   if (route.kind === 'admin') {
     return (
-      <div className="min-h-screen bg-[#f8f7fc] text-[#181326]">
-        <header className="sticky top-0 z-30 border-b border-[#2e1065]/40 bg-[#181326] text-white">
-          <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="min-h-screen bg-[#F7F8FC] text-[#111827]">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-gradient-to-r from-[#1A1D3D] via-[#3B1653] to-[#6E1463] text-white">
+          <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6d28d9] to-[#db2777] text-white shadow-sm">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#FACC15]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-extrabold leading-tight tracking-tight">
+                <div className="text-sm font-semibold leading-tight tracking-[-0.015em]">
                   The Physical Education — Admin Panel
                 </div>
-                <div className="text-[11px] text-[#b7aecb]">
+                <div className="text-[11px] text-[#9CA3AF]">
                   {user?.role === 'admin'
                     ? `Signed in as ${user.full_name} (${user.email})`
                     : 'Role-protected examination operations workspace'}
@@ -592,7 +592,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-white/20 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Student Site
@@ -601,7 +601,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-[#d6d0e3] hover:bg-white/10 hover:text-white whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-medium text-[#D1D5DB] hover:bg-white/10 hover:text-white whitespace-nowrap shrink-0"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out
@@ -710,7 +710,7 @@ export default function App() {
       sortParam === 'popular' || sortParam === 'duration' ? sortParam : 'latest';
 
     return (
-      <div className="flex min-h-screen flex-col bg-[#f8f7fc]">
+      <div className="flex min-h-screen flex-col bg-[#F7F8FC]">
         <StudentHeader
           user={user}
           currentPath={route.pathname}

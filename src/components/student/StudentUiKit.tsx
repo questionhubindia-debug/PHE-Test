@@ -1,10 +1,11 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   Award,
   BarChart3,
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -12,11 +13,11 @@ import {
   Eye,
   EyeOff,
   FileText,
-  GraduationCap,
   HelpCircle,
   LayoutDashboard,
   LogOut,
   Mail,
+  MapPin,
   Menu,
   RefreshCw,
   Search,
@@ -60,6 +61,46 @@ export function CrawlLink({
   );
 }
 
+/** Crisp geometric emblem combining Berry-Plum (#8A1C7C) and Cobalt (#2563EB) */
+export function BrandMark({ className = 'h-7 w-7', inverted = false }: { className?: string; inverted?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect
+        x="1"
+        y="1"
+        width="30"
+        height="30"
+        rx="8"
+        fill={inverted ? '#FFFFFF' : '#FDF2FA'}
+        fillOpacity={inverted ? 0.14 : 1}
+        stroke={inverted ? '#FFFFFF' : '#F3D1EC'}
+        strokeOpacity={inverted ? 0.22 : 1}
+        strokeWidth="1.2"
+      />
+      <path
+        d="M7.5 23.5L14.7 8.4C15.2 7.35 16.8 7.35 17.3 8.4L24.5 23.5"
+        stroke={inverted ? '#F472B6' : '#8A1C7C'}
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11.6 19.2C14.0 17.2 18.0 17.2 20.4 19.2"
+        stroke={inverted ? '#60A5FA' : '#2563EB'}
+        strokeWidth="2.3"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="13.4" r="1.75" fill={inverted ? '#FFFFFF' : '#1A1D3D'} />
+    </svg>
+  );
+}
+
 export function BrandLogo({ onClick }: { onClick?: () => void }) {
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
     if (onClick && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
@@ -72,19 +113,12 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
     <a
       href="/"
       onClick={handleClick}
-      className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6d28d9] rounded-lg shrink-0"
+      className="inline-flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A1C7C] rounded-lg shrink-0"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6d28d9] to-[#db2777] text-white font-extrabold tracking-tight shadow-sm">
-        <GraduationCap className="h-5 w-5" />
-      </div>
-      <div className="leading-tight">
-        <div className="text-[15px] sm:text-[16px] font-extrabold tracking-tight text-[#181326] whitespace-nowrap">
-          The Physical <span className="text-[#6d28d9]">Education</span>
-        </div>
-        <div className="text-[11px] font-medium text-[#6b6479] whitespace-nowrap">
-          thephysicaleducation.in
-        </div>
-      </div>
+      <BrandMark className="h-[30px] w-[30px] shrink-0" />
+      <span className="text-[16px] sm:text-[17px] font-bold tracking-[-0.025em] text-[#1A1D3D] whitespace-nowrap">
+        The <span className="text-[#8A1C7C]">Physical</span> Education
+      </span>
     </a>
   );
 }
@@ -99,23 +133,23 @@ export function StatusBadge({
   children: ReactNode;
 }) {
   const styles: Record<string, string> = {
-    purple: 'bg-[#f3e8ff] text-[#6d28d9] border-[#e4d4fd]',
-    magenta: 'bg-[#fdf2f8] text-[#be185d] border-[#fbcfe8]',
-    success: 'bg-[#ecfdf3] text-[#15803d] border-[#bbf7d0]',
-    warning: 'bg-[#fffbeb] text-[#b45309] border-[#fde68a]',
-    danger: 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]',
-    neutral: 'bg-[#f4f2f9] text-[#524c63] border-[#e8e3ef]',
+    purple: 'bg-[#FDF2FA] text-[#8A1C7C] border-[#F3D1EC]',
+    magenta: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+    success: 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]',
+    warning: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+    danger: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+    neutral: 'bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]',
   };
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold leading-none ${styles[tone]}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[11px] font-semibold leading-snug ${styles[tone]}`}
     >
       {children}
     </span>
   );
 }
 
-/* ---- Public Header (Clean 1-Row, 3-Zone Navigation) ---- */
+/* ---- Public Header (Guidely-Inspired High-Trust Clean Portal Header) ---- */
 
 export function StudentHeader({
   user,
@@ -129,18 +163,19 @@ export function StudentHeader({
   onSignOut: () => void;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const primaryNav = [
-    { label: 'Home', path: '/' },
     { label: 'Mock Tests', path: '/mock-tests' },
     { label: 'Exam Guide', path: '/physical-education-exams' },
-    { label: 'Practice', path: '/practice-questions' },
+    { label: 'Practice MCQs', path: '/practice-questions' },
     { label: 'About Us', path: '/about-us' },
+    { label: 'Contact', path: '/contact-us' },
   ];
 
   const mobileLinks = [
+    { label: 'Home', path: '/' },
     ...primaryNav,
-    { label: 'Contact Us', path: '/contact-us' },
     ...(user
       ? [
           { label: 'Dashboard', path: '/dashboard' },
@@ -156,50 +191,75 @@ export function StudentHeader({
     onNavigate(path);
   }
 
-  return (
-    <header className="sticky top-0 z-40 border-b border-[#e8e3ef] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <BrandLogo onClick={() => go('/')} />
+  function handleSearchSubmit(e: FormEvent) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) {
+      go('/mock-tests');
+      return;
+    }
+    go(`/mock-tests?search=${encodeURIComponent(q)}`);
+  }
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-          {primaryNav.map((item) => {
-            const active =
-              item.path === '/'
-                ? currentPath === '/'
-                : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
-            return (
-              <CrawlLink
-                key={item.path}
-                href={item.path}
-                onNavigate={go}
-                className={`inline-flex items-center rounded-lg px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap shrink-0 transition ${
-                  active
-                    ? 'bg-[#f3e8ff] text-[#6d28d9]'
-                    : 'text-[#4c455c] hover:bg-[#f4f2f9] hover:text-[#181326]'
-                }`}
-              >
-                {item.label}
-              </CrawlLink>
-            );
-          })}
-        </nav>
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white shadow-[0_1px_3px_rgba(26,29,61,0.04)]">
+      {/* Row 1: Brand + Global Search + Auth CTAs (matching Guidely top header rhythm) */}
+      <div className="mx-auto flex h-[64px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-6 min-w-0">
+          <BrandLogo onClick={() => go('/')} />
+
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+            {primaryNav.map((item) => {
+              const active =
+                item.path === '/'
+                  ? currentPath === '/'
+                  : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
+              return (
+                <CrawlLink
+                  key={item.path}
+                  href={item.path}
+                  onNavigate={go}
+                  className={`inline-flex items-center rounded-lg px-3 py-1.5 text-[13.5px] whitespace-nowrap shrink-0 transition ${
+                    active
+                      ? 'bg-[#FDF2FA] font-semibold text-[#8A1C7C]'
+                      : 'font-medium text-[#374151] hover:bg-[#F7F8FC] hover:text-[#8A1C7C]'
+                  }`}
+                >
+                  {item.label}
+                </CrawlLink>
+              );
+            })}
+          </nav>
+        </div>
 
         <div className="hidden items-center gap-2.5 md:flex shrink-0">
+          <form onSubmit={handleSearchSubmit} className="relative hidden xl:block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search mock tests, exams..."
+              aria-label="Search Physical Education mock tests"
+              className="w-[215px] rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] py-1.5 pl-8.5 pr-3 text-[12.5px] text-[#111827] placeholder-[#6B7280] outline-none transition focus:border-[#8A1C7C] focus:bg-white focus:ring-2 focus:ring-[#8A1C7C]/15"
+            />
+          </form>
+
           {user ? (
             <>
               <CrawlLink
                 href="/dashboard"
                 onNavigate={go}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#5b21b6] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
               >
-                <LayoutDashboard className="h-4 w-4" />
+                <LayoutDashboard className="h-3.5 w-3.5" />
                 Dashboard
               </CrawlLink>
               <CrawlLink
                 href="/profile"
                 onNavigate={go}
                 title={user.full_name}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8e3ef] bg-[#f3e8ff] text-xs font-extrabold text-[#6d28d9] shrink-0"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F3D1EC] bg-[#FDF2FA] text-xs font-bold text-[#8A1C7C] transition hover:border-[#8A1C7C] shrink-0"
               >
                 {getInitials(user.full_name)}
               </CrawlLink>
@@ -209,17 +269,16 @@ export function StudentHeader({
               <CrawlLink
                 href="/login"
                 onNavigate={go}
-                className="rounded-lg border border-[#e8e3ef] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#181326] hover:border-[#d5cce6] hover:bg-[#f8f7fc] whitespace-nowrap shrink-0"
+                className="rounded-lg border border-[#D1D5DB] bg-white px-4 py-2 text-[13px] font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] whitespace-nowrap shrink-0"
               >
-                Sign In
+                Login
               </CrawlLink>
               <CrawlLink
                 href="/register"
                 onNavigate={go}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#5b21b6] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
               >
-                Start Free
-                <ArrowRight className="h-4 w-4" />
+                Register for Free
               </CrawlLink>
             </>
           )}
@@ -227,7 +286,7 @@ export function StudentHeader({
 
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e8e3ef] bg-white text-[#181326] md:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#1A1D3D] md:hidden"
           aria-label="Toggle menu"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
@@ -236,26 +295,36 @@ export function StudentHeader({
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-[#e8e3ef] bg-white px-4 py-4 shadow-lg md:hidden">
+        <div className="border-t border-[#E5E7EB] bg-white px-4 py-4 shadow-lg md:hidden">
+          <form onSubmit={handleSearchSubmit} className="relative mb-3">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search mock tests or topics..."
+              className="w-full rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] py-2 pl-9 pr-3 text-sm text-[#111827] outline-none focus:border-[#8A1C7C] focus:bg-white"
+            />
+          </form>
           <div className="flex flex-col gap-1">
             {mobileLinks.map((item) => (
               <CrawlLink
                 key={item.path}
                 href={item.path}
                 onNavigate={go}
-                className="rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-[#181326] hover:bg-[#f4f2f9]"
+                className="rounded-lg px-3.5 py-2.5 text-left text-sm font-medium text-[#1A1D3D] hover:bg-[#FDF2FA] hover:text-[#8A1C7C]"
               >
                 {item.label}
               </CrawlLink>
             ))}
           </div>
-          <div className="mt-4 flex flex-col gap-2 border-t border-[#e8e3ef] pt-4">
+          <div className="mt-4 flex flex-col gap-2 border-t border-[#E5E7EB] pt-4">
             {user ? (
               <>
                 <CrawlLink
                   href="/dashboard"
                   onNavigate={go}
-                  className="w-full rounded-lg bg-[#6d28d9] px-4 py-2.5 text-center text-sm font-semibold text-white"
+                  className="w-full rounded-lg bg-[#8A1C7C] px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
                   Open Student Dashboard
                 </CrawlLink>
@@ -265,7 +334,7 @@ export function StudentHeader({
                     setMobileOpen(false);
                     onSignOut();
                   }}
-                  className="w-full rounded-lg border border-[#e8e3ef] px-4 py-2.5 text-center text-sm font-semibold text-[#6b6479]"
+                  className="w-full rounded-lg border border-[#E5E7EB] px-4 py-2.5 text-center text-sm font-medium text-[#4B5563]"
                 >
                   Sign Out
                 </button>
@@ -275,16 +344,16 @@ export function StudentHeader({
                 <CrawlLink
                   href="/register"
                   onNavigate={go}
-                  className="w-full rounded-lg bg-[#6d28d9] px-4 py-2.5 text-center text-sm font-semibold text-white"
+                  className="w-full rounded-lg bg-[#8A1C7C] px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
-                  Create Free Account
+                  Register for Free
                 </CrawlLink>
                 <CrawlLink
                   href="/login"
                   onNavigate={go}
-                  className="w-full rounded-lg border border-[#e8e3ef] px-4 py-2.5 text-center text-sm font-semibold text-[#181326]"
+                  className="w-full rounded-lg border border-[#D1D5DB] px-4 py-2.5 text-center text-sm font-semibold text-[#1A1D3D]"
                 >
-                  Sign In
+                  Login
                 </CrawlLink>
               </>
             )}
@@ -333,17 +402,17 @@ export function StudentWorkspaceShell({
     )?.label ?? 'Student Portal';
 
   return (
-    <div className="flex min-h-screen bg-[#f8f7fc] text-[#181326]">
+    <div className="flex min-h-screen bg-[#F7F8FC] text-[#111827]">
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#181326]/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 bg-[#1A1D3D]/40 backdrop-blur-[1px] lg:hidden"
           onClick={() => setDrawerOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[264px] shrink-0 flex-col border-r border-[#e8e3ef] bg-white px-4 py-5 transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[264px] shrink-0 flex-col border-r border-[#E5E7EB] bg-white px-4 py-5 transition-transform duration-200 lg:static lg:translate-x-0 ${
           drawerOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'
         }`}
       >
@@ -352,14 +421,14 @@ export function StudentWorkspaceShell({
           <button
             type="button"
             onClick={() => setDrawerOpen(false)}
-            className="rounded-lg p-1.5 text-[#6b6479] hover:bg-[#f4f2f9] lg:hidden"
+            className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] lg:hidden"
             aria-label="Close navigation"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="px-2 pb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#8d859c]">
+        <div className="px-2.5 pb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6B7280]">
           Student Workspace
         </div>
 
@@ -374,43 +443,43 @@ export function StudentWorkspaceShell({
                 key={item.path}
                 href={item.path}
                 onNavigate={go}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold transition ${
+                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-medium transition ${
                   active
-                    ? 'bg-gradient-to-r from-[#6d28d9] to-[#7c3aed] text-white shadow-sm'
-                    : 'text-[#4c455c] hover:bg-[#f4f2f9] hover:text-[#181326]'
+                    ? 'bg-[#8A1C7C] text-white shadow-xs'
+                    : 'text-[#4B5563] hover:bg-[#FDF2FA] hover:text-[#8A1C7C]'
                 }`}
               >
-                <Icon className={`h-[18px] w-[18px] ${active ? 'text-white' : 'text-[#6d28d9]'}`} />
+                <Icon className={`h-[17px] w-[17px] ${active ? 'text-white' : 'text-[#6B7280]'}`} />
                 <span>{item.label}</span>
               </CrawlLink>
             );
           })}
         </nav>
 
-        <div className="mt-6 rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#6d28d9]">
-            <Compass className="h-4 w-4" />
-            PE Exam Readiness
+        <div className="mt-6 rounded-xl border border-[#F3D1EC] bg-[#FDF2FA] p-3.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#8A1C7C]">
+            <Compass className="h-4 w-4 text-[#8A1C7C]" />
+            India’s 1st PE Real-CBT
           </div>
-          <p className="mt-1 text-[12px] leading-relaxed text-[#6b6479]">
-            Prepare Smart. Practice More. Achieve Success with timed bilingual mocks each week.
+          <p className="mt-1 text-[12px] leading-relaxed text-[#4B5563]">
+            Prepare Smart. Practice More. Achieve Success with real NTA-format bilingual PE mock tests.
           </p>
         </div>
 
-        <div className="mt-4 border-t border-[#e8e3ef] pt-4">
+        <div className="mt-4 border-t border-[#E5E7EB] pt-4">
           {user ? (
             <div className="flex items-center gap-2.5">
               <CrawlLink
                 href="/profile"
                 onNavigate={go}
-                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-[#f4f2f9]"
+                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-[#F7F8FC]"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3e8ff] text-xs font-extrabold text-[#6d28d9]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#F3D1EC] bg-[#FDF2FA] text-xs font-bold text-[#8A1C7C]">
                   {getInitials(user.full_name)}
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-bold text-[#181326]">{user.full_name}</div>
-                  <div className="truncate text-[11px] text-[#6b6479]">{user.email}</div>
+                  <div className="truncate text-[13px] font-semibold text-[#111827]">{user.full_name}</div>
+                  <div className="truncate text-[11px] text-[#6B7280]">{user.email}</div>
                 </div>
               </CrawlLink>
               <button
@@ -418,7 +487,7 @@ export function StudentWorkspaceShell({
                 onClick={onSignOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#e8e3ef] text-[#6b6479] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] text-[#6B7280] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -427,7 +496,7 @@ export function StudentWorkspaceShell({
             <CrawlLink
               href={`/login?next=${encodeURIComponent(currentPath)}`}
               onNavigate={go}
-              className="block w-full rounded-xl bg-[#6d28d9] px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-[#5b21b6]"
+              className="block w-full rounded-lg bg-[#8A1C7C] px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-[#6E1463]"
             >
               Sign In to Track Progress
             </CrawlLink>
@@ -436,26 +505,26 @@ export function StudentWorkspaceShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-4 border-b border-[#e8e3ef] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[64px] items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#e8e3ef] bg-white text-[#181326] lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#1A1D3D] lg:hidden"
               aria-label="Open student menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2 text-xs text-[#6b6479] min-w-0">
+            <div className="flex items-center gap-2 text-xs text-[#6B7280] min-w-0">
               <CrawlLink
                 href="/"
                 onNavigate={go}
-                className="font-medium hover:text-[#6d28d9] truncate max-w-[140px] sm:max-w-none"
+                className="font-medium hover:text-[#8A1C7C] truncate max-w-[150px] sm:max-w-none"
               >
                 The Physical Education
               </CrawlLink>
-              <span>/</span>
-              <span className="font-bold text-[#181326] truncate">{activeLabel}</span>
+              <span className="text-[#9CA3AF]">/</span>
+              <span className="font-semibold text-[#1A1D3D] truncate">{activeLabel}</span>
             </div>
           </div>
 
@@ -464,7 +533,7 @@ export function StudentWorkspaceShell({
               <CrawlLink
                 href="/admin"
                 onNavigate={go}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d8c8f5] bg-[#f3e8ff] px-2.5 sm:px-3 py-2 text-xs font-bold text-[#6d28d9] hover:bg-[#ead8fd] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE] whitespace-nowrap shrink-0"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Admin</span>
@@ -475,7 +544,7 @@ export function StudentWorkspaceShell({
               href="/mock-tests"
               onNavigate={go}
               title="Browse Mock Tests"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#4c455c] hover:border-[#d8c8f5] hover:text-[#6d28d9] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] px-3 py-1.5 text-xs font-medium text-[#4B5563] hover:border-[#F3D1EC] hover:bg-[#FDF2FA] hover:text-[#8A1C7C] whitespace-nowrap shrink-0"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Browse Mock Tests</span>
@@ -484,9 +553,9 @@ export function StudentWorkspaceShell({
               <CrawlLink
                 href="/profile"
                 onNavigate={go}
-                className="flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc]"
+                className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white py-1 pl-1 pr-2.5 text-xs font-medium text-[#111827] hover:border-[#F3D1EC]"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3e8ff] text-[11px] font-extrabold text-[#6d28d9]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FDF2FA] text-[11px] font-bold text-[#8A1C7C]">
                   {getInitials(user.full_name)}
                 </span>
                 <span className="hidden max-w-[140px] truncate sm:inline">{user.full_name}</span>
@@ -495,9 +564,9 @@ export function StudentWorkspaceShell({
               <CrawlLink
                 href={`/login?next=${encodeURIComponent(currentPath)}`}
                 onNavigate={go}
-                className="rounded-lg bg-[#6d28d9] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#5b21b6]"
+                className="rounded-lg bg-[#8A1C7C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6E1463]"
               >
-                Sign In
+                Login
               </CrawlLink>
             )}
           </div>
@@ -507,20 +576,20 @@ export function StudentWorkspaceShell({
           {children}
         </main>
 
-        <footer className="border-t border-[#e8e3ef] bg-white px-4 py-4 text-xs text-[#6b6479] sm:px-6 lg:px-8">
+        <footer className="border-t border-[#E5E7EB] bg-white px-4 py-4 text-xs text-[#6B7280] sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 sm:flex-row">
             <span>© 2026 The Physical Education (thephysicaleducation.in)</span>
             <div className="flex flex-wrap items-center gap-4">
-              <CrawlLink href="/mock-tests" onNavigate={go} className="hover:text-[#6d28d9]">
+              <CrawlLink href="/mock-tests" onNavigate={go} className="hover:text-[#8A1C7C]">
                 Mock Tests
               </CrawlLink>
-              <CrawlLink href="/about-us" onNavigate={go} className="hover:text-[#6d28d9]">
+              <CrawlLink href="/about-us" onNavigate={go} className="hover:text-[#8A1C7C]">
                 About Us
               </CrawlLink>
-              <CrawlLink href="/privacy-policy" onNavigate={go} className="hover:text-[#6d28d9]">
+              <CrawlLink href="/privacy-policy" onNavigate={go} className="hover:text-[#8A1C7C]">
                 Privacy
               </CrawlLink>
-              <CrawlLink href="/contact-us" onNavigate={go} className="hover:text-[#6d28d9]">
+              <CrawlLink href="/contact-us" onNavigate={go} className="hover:text-[#8A1C7C]">
                 Contact
               </CrawlLink>
             </div>
@@ -531,38 +600,78 @@ export function StudentWorkspaceShell({
   );
 }
 
-/* ---- Public SEO & Legal Footer ---- */
+/* ---- Public SEO & Legal Footer (Guidely Clean Light Multi-Column Style) ---- */
 
 export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
-    <footer className="border-t border-[#e8e3ef] bg-[#181326] text-[#d6d0e3]">
+    <footer className="border-t border-[#E5E7EB] bg-[#F9FAFB] text-[#4B5563]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#6d28d9] to-[#db2777] text-white">
-                <GraduationCap className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-base font-extrabold text-white">The Physical Education</div>
-                <div className="text-xs text-[#a99fc0]">thephysicaleducation.in</div>
-              </div>
+            <BrandLogo onClick={() => onNavigate('/')} />
+            <p className="mt-3.5 max-w-sm text-[13.5px] leading-relaxed text-[#4B5563]">
+              India’s first Physical Education-based test series platform with real NTA CBT format—empowering UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants across India.
+            </p>
+            <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-3 py-1.5 text-xs font-medium text-[#8A1C7C]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              Founded by Khilesh Sethiya · UGC NET Qualified
             </div>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#b7aecb]">
-              Empowering Physical Education aspirants across India with bilingual CBT mock tests, topic-wise practice MCQs, and exam-oriented preparation for UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed.
-            </p>
-            <p className="mt-3 text-xs font-semibold text-[#ddd6fe]">
-              Founded by Khilesh Sethiya · Prepare Smart. Practice More. Achieve Success.
-            </p>
+          </div>
+
+          <div className="lg:col-span-2">
+            <h3 className="text-[13px] font-bold text-[#1A1D3D]">Company</h3>
+            <ul className="mt-3.5 space-y-2.5 text-[13px]">
+              <li>
+                <CrawlLink href="/about-us" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  About Us &amp; Founder
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/contact-us" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Contact Us
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/privacy-policy" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Privacy Policy
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink
+                  href="/terms-and-conditions"
+                  onNavigate={onNavigate}
+                  className="transition hover:text-[#8A1C7C]"
+                >
+                  Terms &amp; Conditions
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink
+                  href="/refund-and-cancellation-policy"
+                  onNavigate={onNavigate}
+                  className="transition hover:text-[#8A1C7C]"
+                >
+                  Refund Policy
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/disclaimer" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Disclaimer
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/cookie-policy" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Cookie Policy
+                </CrawlLink>
+              </li>
+            </ul>
           </div>
 
           <div className="lg:col-span-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-              Physical Education
-            </h3>
-            <ul className="mt-3 space-y-2.5 text-sm">
+            <h3 className="text-[13px] font-bold text-[#1A1D3D]">Useful Links</h3>
+            <ul className="mt-3.5 space-y-2.5 text-[13px]">
               <li>
-                <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="hover:text-white">
+                <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Mock Test Series
                 </CrawlLink>
               </li>
@@ -570,7 +679,7 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
                 <CrawlLink
                   href="/physical-education-exams"
                   onNavigate={onNavigate}
-                  className="hover:text-white"
+                  className="transition hover:text-[#8A1C7C]"
                 >
                   Physical Education Exams Guide
                 </CrawlLink>
@@ -579,49 +688,28 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
                 <CrawlLink
                   href="/practice-questions"
                   onNavigate={onNavigate}
-                  className="hover:text-white"
+                  className="transition hover:text-[#8A1C7C]"
                 >
-                  Practice Questions &amp; MCQs
+                  Topic-Wise Practice MCQs
                 </CrawlLink>
               </li>
               <li>
-                <CrawlLink href="/dashboard" onNavigate={onNavigate} className="hover:text-white">
+                <CrawlLink href="/dashboard" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Student Dashboard
                 </CrawlLink>
               </li>
               <li>
-                <CrawlLink href="/results" onNavigate={onNavigate} className="hover:text-white">
+                <CrawlLink href="/results" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Results &amp; Score Reports
                 </CrawlLink>
               </li>
-            </ul>
-          </div>
-
-          <div className="lg:col-span-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Platform</h3>
-            <ul className="mt-3 space-y-2.5 text-sm">
               <li>
-                <CrawlLink href="/about-us" onNavigate={onNavigate} className="hover:text-white">
-                  About Us &amp; Founder
-                </CrawlLink>
-              </li>
-              <li>
-                <CrawlLink href="/contact-us" onNavigate={onNavigate} className="hover:text-white">
-                  Contact Us
-                </CrawlLink>
-              </li>
-              <li>
-                <CrawlLink href="/register" onNavigate={onNavigate} className="hover:text-white">
+                <CrawlLink href="/register" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Create Free Account
                 </CrawlLink>
               </li>
               <li>
-                <CrawlLink href="/login" onNavigate={onNavigate} className="hover:text-white">
-                  Student Sign In
-                </CrawlLink>
-              </li>
-              <li>
-                <CrawlLink href="/admin" onNavigate={onNavigate} className="hover:text-white">
+                <CrawlLink href="/admin" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Admin Panel
                 </CrawlLink>
               </li>
@@ -629,64 +717,55 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
           </div>
 
           <div className="lg:col-span-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Legal &amp; Policies</h3>
-            <ul className="mt-3 space-y-2.5 text-sm">
-              <li>
-                <CrawlLink href="/privacy-policy" onNavigate={onNavigate} className="hover:text-white">
-                  Privacy Policy
-                </CrawlLink>
-              </li>
-              <li>
-                <CrawlLink
-                  href="/terms-and-conditions"
-                  onNavigate={onNavigate}
-                  className="hover:text-white"
-                >
-                  Terms &amp; Conditions
-                </CrawlLink>
-              </li>
-              <li>
-                <CrawlLink href="/disclaimer" onNavigate={onNavigate} className="hover:text-white">
-                  Disclaimer
-                </CrawlLink>
-              </li>
-              <li>
-                <CrawlLink
-                  href="/refund-and-cancellation-policy"
-                  onNavigate={onNavigate}
-                  className="hover:text-white"
-                >
-                  Refund &amp; Cancellation Policy
-                </CrawlLink>
-              </li>
-              <li>
-                <CrawlLink href="/cookie-policy" onNavigate={onNavigate} className="hover:text-white">
-                  Cookie Policy
-                </CrawlLink>
-              </li>
-            </ul>
+            <h3 className="text-[13px] font-bold text-[#1A1D3D]">Get in Touch</h3>
+            <div className="mt-3.5 space-y-3.5 text-[13px]">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FDF2FA] text-[#8A1C7C]">
+                  <MapPin className="h-3.5 w-3.5" />
+                </span>
+                <div>
+                  <div className="font-semibold text-[#1A1D3D]">Platform</div>
+                  <div className="text-xs text-[#6B7280]">thephysicaleducation.in · Serving Aspirants Across India</div>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                  <Mail className="h-3.5 w-3.5" />
+                </span>
+                <div>
+                  <div className="font-semibold text-[#1A1D3D]">System Architecture &amp; Tech</div>
+                  <div className="text-xs text-[#6B7280]">
+                    Ashish Mehar ·{' '}
+                    <a href="mailto:me@ashishmehar.in" className="font-medium text-[#2563EB] hover:underline">
+                      me@ashishmehar.in
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-3 text-xs text-[#4B5563]">
+                <strong className="text-[#1A1D3D]">Prepare Smart. Practice More. Achieve Success.</strong>
+                <p className="mt-1 text-[11.5px] text-[#6B7280]">
+                  Server-verified NTA CBT simulation with persistent student sessions.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#9e94b5] md:flex-row">
-          <span>
-            © 2026 The Physical Education (thephysicaleducation.in). All rights reserved.
-          </span>
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[#E5E7EB] pt-6 text-xs text-[#6B7280] md:flex-row">
+          <span>© 2026 The Physical Education (thephysicaleducation.in). All rights reserved.</span>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#a78bfa]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#8A1C7C]" />
               Server-verified CBT scoring
             </span>
             <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1.5 text-[#c8c0d8]">
-              Engineered by <strong className="text-white">Ashish Mehar</strong>
-              <a
-                href="mailto:me@ashishmehar.in"
-                className="inline-flex items-center gap-1 text-[#c4b5fd] hover:text-white hover:underline"
-              >
-                <Mail className="h-3 w-3" />
+            <span>
+              Engineered by <strong className="font-semibold text-[#1A1D3D]">Ashish Mehar</strong> (
+              <a href="mailto:me@ashishmehar.in" className="text-[#2563EB] hover:underline">
                 me@ashishmehar.in
               </a>
+              )
             </span>
           </div>
         </div>
@@ -712,14 +791,14 @@ export function PageHeading({
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
         {eyebrow && (
-          <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#6d28d9]">
+          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#181326] sm:text-[28px]">
+        <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[30px]">
           {title}
         </h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-[#6b6479]">{description}</p>}
+        {description && <p className="mt-1.5 max-w-2xl text-sm text-[#4B5563]">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
@@ -742,28 +821,28 @@ export function MetricCard({
   accent?: 'purple' | 'magenta' | 'success' | 'warning';
 }) {
   const iconBg: Record<string, string> = {
-    purple: 'bg-[#f3e8ff] text-[#6d28d9]',
-    magenta: 'bg-[#fdf2f8] text-[#db2777]',
-    success: 'bg-[#ecfdf3] text-[#15803d]',
-    warning: 'bg-[#fffbeb] text-[#b45309]',
+    purple: 'bg-[#FDF2FA] text-[#8A1C7C]',
+    magenta: 'bg-[#EFF6FF] text-[#2563EB]',
+    success: 'bg-[#ECFDF5] text-[#15803D]',
+    warning: 'bg-[#FFFBEB] text-[#B45309]',
   };
   return (
-    <div className="rounded-[18px] border border-[#e8e3ef] bg-white p-5 shadow-[0_8px_28px_rgba(36,20,65,0.05)]">
+    <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_2px_8px_rgba(26,29,61,0.03)]">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-[#6b6479]">{label}</span>
+        <span className="text-xs font-medium text-[#6B7280]">{label}</span>
         <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${iconBg[accent]}`}>
           {icon}
         </div>
       </div>
-      <div className="mt-3 text-2xl font-extrabold tracking-tight text-[#181326] tabular-nums">
+      <div className="mt-3 text-2xl font-bold tracking-[-0.02em] text-[#1A1D3D] tabular-nums">
         {value}
       </div>
-      {subtext && <p className="mt-1 text-xs text-[#6b6479]">{subtext}</p>}
+      {subtext && <p className="mt-1 text-xs text-[#6B7280]">{subtext}</p>}
     </div>
   );
 }
 
-/* ---- Test Card ---- */
+/* ---- Test Card (Guidely-Style Package Card with Crisp Checkmarks & Plum Action) ---- */
 
 export function TestCard({
   test,
@@ -775,12 +854,18 @@ export function TestCard({
   const isFull = test.test_type === 'full_length';
   const targetKey = test.slug || test.exam_id;
   const href = `/mock-tests/${targetKey}`;
-  const availBadge =
+  const availLabel =
     test.availability_state === 'upcoming'
-      ? { tone: 'warning' as const, label: 'Scheduled' }
+      ? 'Scheduled'
       : test.availability_state === 'expired'
-        ? { tone: 'danger' as const, label: 'Window Closed' }
-        : { tone: 'success' as const, label: 'Available Now' };
+        ? 'Window Closed'
+        : 'Live Now';
+  const availColor =
+    test.availability_state === 'upcoming'
+      ? 'text-[#B45309]'
+      : test.availability_state === 'expired'
+        ? 'text-[#B91C1C]'
+        : 'text-[#15803D]';
 
   function handleOpen(e: MouseEvent<HTMLAnchorElement>) {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
@@ -790,77 +875,61 @@ export function TestCard({
   }
 
   return (
-    <article className="group flex flex-col rounded-[18px] border border-[#e8e3ef] bg-white p-5 shadow-[0_8px_28px_rgba(36,20,65,0.05)] transition hover:-translate-y-0.5 hover:border-[#cdb8f6] hover:shadow-[0_14px_34px_rgba(109,40,217,0.10)]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          {test.is_free_mock ? (
-            <StatusBadge tone="success">Free Mock Test</StatusBadge>
-          ) : (
-            <StatusBadge tone={isFull ? 'purple' : 'magenta'}>
-              {isFull ? 'Full-Length Mock' : 'Topic-Wise Test'}
-            </StatusBadge>
-          )}
-        </div>
-        <StatusBadge tone={availBadge.tone}>{availBadge.label}</StatusBadge>
+    <article className="group flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_2px_10px_rgba(26,29,61,0.04)] transition hover:border-[#D6A6CF] hover:shadow-[0_10px_28px_rgba(138,28,124,0.08)]">
+      <div className="flex items-center justify-between gap-2 text-[11.5px]">
+        <span className="font-semibold text-[#8A1C7C]">
+          {test.is_free_mock ? 'Free Mock Test' : isFull ? 'Full-Length CBT' : 'Topic-Wise Test'}
+        </span>
+        <span className={`font-semibold ${availColor}`}>{availLabel}</span>
       </div>
 
-      <div className="mt-3.5 text-[11px] font-bold uppercase tracking-wider text-[#8d859c]">
+      <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#2563EB]">
         {test.category_name}
       </div>
-      <h3 className="mt-1 text-[17px] font-bold leading-snug text-[#181326] group-hover:text-[#6d28d9]">
-        <a href={href} onClick={handleOpen} className="hover:underline">
+
+      <h3 className="mt-1 text-[16.5px] font-bold leading-snug tracking-[-0.015em] text-[#1A1D3D] group-hover:text-[#8A1C7C] transition-colors">
+        <a href={href} onClick={handleOpen}>
           {test.exam_name}
         </a>
       </h3>
-      <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#6b6479]">
+
+      <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-[#4B5563]">
         {test.short_description}
       </p>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-[#f0ecf7] bg-[#f8f7fc] p-3 text-center">
-        <div>
-          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
-            <HelpCircle className="h-3.5 w-3.5 text-[#6d28d9]" />
-            Questions
-          </div>
-          <div className="mt-0.5 text-sm font-extrabold text-[#181326] tabular-nums">
-            {test.question_count}
-          </div>
-        </div>
-        <div className="border-x border-[#e8e3ef]">
-          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
-            <Clock className="h-3.5 w-3.5 text-[#db2777]" />
-            Duration
-          </div>
-          <div className="mt-0.5 text-sm font-extrabold text-[#181326] tabular-nums">
-            {test.duration_minutes}m
-          </div>
-        </div>
-        <div>
-          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
-            <Award className="h-3.5 w-3.5 text-[#6d28d9]" />
-            Marks
-          </div>
-          <div className="mt-0.5 text-sm font-extrabold text-[#181326] tabular-nums">
-            {test.total_marks}
-          </div>
-        </div>
-      </div>
+      <ul className="mt-4 space-y-2 border-t border-[#F3F4F6] pt-3.5 text-[12.5px] text-[#374151]">
+        <li className="flex items-center gap-2 tabular-nums">
+          <Check className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
+          <span>
+            <strong className="font-semibold text-[#1A1D3D]">{test.question_count}</strong> Questions ·{' '}
+            <strong className="font-semibold text-[#1A1D3D]">{test.duration_minutes}</strong> Minutes
+          </span>
+        </li>
+        <li className="flex items-center gap-2 tabular-nums">
+          <Check className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
+          <span>
+            Max Marks: <strong className="font-semibold text-[#1A1D3D]">{test.total_marks}</strong> (
+            +{test.default_marks} / -{test.negative_marks})
+          </span>
+        </li>
+        <li className="flex items-center gap-2">
+          <Check className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
+          <span>
+            {test.language} · {test.attempt_limit !== null ? `${test.attempt_limit} attempt(s)` : 'Multiple attempts'}
+          </span>
+        </li>
+      </ul>
 
-      <div className="mt-4 flex items-center justify-between gap-2 pt-1 text-xs text-[#6b6479]">
-        <span>
-          {test.attempt_limit !== null ? `Limit: ${test.attempt_limit} attempt(s)` : 'Multiple attempts'}
-        </span>
-        <span className="tabular-nums">-{test.negative_marks} negative</span>
+      <div className="mt-auto pt-5">
+        <a
+          href={href}
+          onClick={handleOpen}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2.5 text-[13px] font-semibold text-[#8A1C7C] transition group-hover:border-[#8A1C7C] group-hover:bg-[#8A1C7C] group-hover:text-white"
+        >
+          View Mock Test
+          <ArrowRight className="h-3.5 w-3.5" />
+        </a>
       </div>
-
-      <a
-        href={href}
-        onClick={handleOpen}
-        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#5b21b6]"
-      >
-        View Test
-        <ArrowRight className="h-4 w-4" />
-      </a>
     </article>
   );
 }
@@ -875,23 +944,27 @@ export function SubjectCard({
   onSelectSubject: (subject: StudentSubjectSummary) => void;
 }) {
   return (
-    <div className="flex flex-col rounded-[18px] border border-[#e8e3ef] bg-white p-5 shadow-[0_8px_28px_rgba(36,20,65,0.05)] transition hover:border-[#cdb8f6]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#f3e8ff] to-[#fdf2f8] text-[#6d28d9]">
-          <BookOpen className="h-5 w-5" />
+    <div className="group flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_2px_8px_rgba(26,29,61,0.03)] transition hover:border-[#D6A6CF] hover:shadow-[0_10px_24px_rgba(138,28,124,0.07)]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2FA] text-[#8A1C7C] group-hover:bg-[#8A1C7C] group-hover:text-white transition-colors">
+          <BookOpen className="h-4.5 w-4.5" />
         </div>
-        <StatusBadge tone="neutral">{subject.topic_count} topics</StatusBadge>
+        <span className="text-xs font-medium text-[#6B7280] tabular-nums">
+          {subject.topic_count} topics
+        </span>
       </div>
-      <h3 className="mt-4 text-base font-bold text-[#181326]">{subject.name}</h3>
-      <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-[#6b6479]">{subject.description}</p>
-      <div className="mt-4 flex items-center justify-between border-t border-[#f0ecf7] pt-3.5 text-xs">
-        <span className="font-semibold text-[#4c455c] tabular-nums">
-          {subject.question_count} approved questions
+      <h3 className="mt-4 text-[15.5px] font-bold tracking-[-0.015em] text-[#1A1D3D]">
+        {subject.name}
+      </h3>
+      <p className="mt-1.5 flex-1 text-[12.5px] leading-relaxed text-[#4B5563]">{subject.description}</p>
+      <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3.5 text-xs">
+        <span className="font-medium text-[#4B5563] tabular-nums">
+          {subject.question_count} questions
         </span>
         <button
           type="button"
           onClick={() => onSelectSubject(subject)}
-          className="inline-flex items-center gap-1 font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+          className="inline-flex items-center gap-1 font-semibold text-[#8A1C7C] hover:text-[#6E1463]"
         >
           Practice
           <ArrowRight className="h-3.5 w-3.5" />
@@ -915,12 +988,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[18px] border border-dashed border-[#d8cfe8] bg-white px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f3e8ff] text-[#6d28d9]">
-        {icon ?? <BookOpen className="h-6 w-6" />}
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D1D5DB] bg-white px-6 py-12 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDF2FA] text-[#8A1C7C]">
+        {icon ?? <BookOpen className="h-5 w-5" />}
       </div>
-      <h3 className="mt-4 text-lg font-bold text-[#181326]">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm text-[#6b6479]">{description}</p>
+      <h3 className="mt-4 text-lg font-bold text-[#1A1D3D]">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm text-[#4B5563]">{description}</p>
       {action && <div className="mt-5 flex flex-wrap justify-center gap-3">{action}</div>}
     </div>
   );
@@ -934,17 +1007,17 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[18px] border border-[#fecaca] bg-[#fef2f2] px-6 py-10 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#b91c1c] shadow-sm">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-6 py-10 text-center">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#B91C1C] shadow-sm">
         <AlertCircle className="h-5 w-5" />
       </div>
-      <h3 className="mt-3 text-base font-bold text-[#7f1d1d]">Something went wrong</h3>
-      <p className="mt-1 max-w-md text-sm text-[#991b1b]">{message}</p>
+      <h3 className="mt-3 text-base font-bold text-[#7F1D1D]">Something went wrong</h3>
+      <p className="mt-1 max-w-md text-sm text-[#991B1B]">{message}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#b91c1c] px-4 py-2 text-xs font-semibold text-white hover:bg-[#991b1b]"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#991B1B]"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Try Again
@@ -960,16 +1033,20 @@ export function LoadingSkeleton({ cards = 3 }: { cards?: number }) {
       {Array.from({ length: cards }).map((_, idx) => (
         <div
           key={idx}
-          className="h-[260px] animate-pulse rounded-[18px] border border-[#e8e3ef] bg-white p-5"
+          className="h-[270px] animate-pulse rounded-2xl border border-[#E5E7EB] bg-white p-5"
         >
           <div className="flex justify-between">
-            <div className="h-5 w-24 rounded bg-[#ece7f6]" />
-            <div className="h-5 w-20 rounded bg-[#ece7f6]" />
+            <div className="h-4 w-28 rounded bg-[#E5E7EB]" />
+            <div className="h-4 w-16 rounded bg-[#E5E7EB]" />
           </div>
-          <div className="mt-5 h-5 w-3/4 rounded bg-[#ece7f6]" />
-          <div className="mt-2 h-4 w-full rounded bg-[#f4f2f9]" />
-          <div className="mt-6 h-16 w-full rounded-xl bg-[#f4f2f9]" />
-          <div className="mt-6 h-10 w-full rounded-xl bg-[#ece7f6]" />
+          <div className="mt-5 h-5 w-3/4 rounded bg-[#E5E7EB]" />
+          <div className="mt-2 h-4 w-full rounded bg-[#F3F4F6]" />
+          <div className="mt-6 space-y-2">
+            <div className="h-3.5 w-2/3 rounded bg-[#F3F4F6]" />
+            <div className="h-3.5 w-3/4 rounded bg-[#F3F4F6]" />
+            <div className="h-3.5 w-1/2 rounded bg-[#F3F4F6]" />
+          </div>
+          <div className="mt-6 h-10 w-full rounded-lg bg-[#FDF2FA]" />
         </div>
       ))}
     </div>
@@ -989,8 +1066,8 @@ export function Pagination({
 }) {
   if (totalPages <= 1) return null;
   return (
-    <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e8e3ef] bg-white px-4 py-3">
-      <span className="text-xs font-semibold text-[#6b6479] tabular-nums">
+    <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3">
+      <span className="text-xs font-medium text-[#6B7280] tabular-nums">
         Page {page} of {totalPages}
       </span>
       <div className="flex items-center gap-2">
@@ -998,7 +1075,7 @@ export function Pagination({
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#e8e3ef] px-3 py-1.5 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc] disabled:opacity-45"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] hover:text-[#8A1C7C] disabled:opacity-45"
         >
           <ChevronLeft className="h-4 w-4" />
           Previous
@@ -1007,7 +1084,7 @@ export function Pagination({
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#e8e3ef] px-3 py-1.5 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc] disabled:opacity-45"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] hover:text-[#8A1C7C] disabled:opacity-45"
         >
           Next
           <ChevronRight className="h-4 w-4" />
@@ -1034,12 +1111,12 @@ export function AuthFormField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-bold text-[#181326]">
+      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-[#1A1D3D]">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="mt-1 text-[11px] text-[#6b6479]">{hint}</p>}
-      {error && <p className="mt-1 text-xs font-medium text-[#b91c1c]">{error}</p>}
+      {hint && !error && <p className="mt-1 text-[11px] text-[#6B7280]">{hint}</p>}
+      {error && <p className="mt-1 text-xs font-medium text-[#B91C1C]">{error}</p>}
     </div>
   );
 }
@@ -1067,13 +1144,13 @@ export function PasswordField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         autoComplete={autoComplete}
-        className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 pr-11 text-sm text-[#181326] outline-none transition focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+        className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 pr-11 text-sm text-[#111827] outline-none transition focus:border-[#8A1C7C] focus:ring-2 focus:ring-[#8A1C7C]/15"
       />
       <button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute inset-y-0 right-2 flex items-center px-2 text-[#6b6479] hover:text-[#181326]"
+        className="absolute inset-y-0 right-2 flex items-center px-2 text-[#6B7280] hover:text-[#1A1D3D]"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>

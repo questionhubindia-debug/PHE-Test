@@ -360,7 +360,7 @@ class CbtStore {
       rahul = {
         user_id: IDS.users.rahul,
         full_name: 'Rahul Sharma',
-        email: 'rahul.sharma@kinesiscbt.edu',
+        email: 'student@thephysicaleducation.in',
         role: 'student',
         created_at: new Date().toISOString(),
       };
@@ -456,11 +456,14 @@ class CbtStore {
       adminProfile = {
         user_id: crypto.randomUUID(),
         full_name: 'Exam Administrator',
-        email: 'admin@kinesiscbt.edu',
+        email: 'admin@thephysicaleducation.in',
         role: 'admin',
         created_at: new Date().toISOString(),
       };
       this.state.db.profiles.push(adminProfile);
+      this.persist();
+    } else if (adminProfile.email === 'admin@kinesiscbt.edu') {
+      adminProfile.email = 'admin@thephysicaleducation.in';
       this.persist();
     }
     return adminProfile;

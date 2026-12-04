@@ -115,7 +115,7 @@ export function StudentTestSeriesPage({
       />
 
       {/* Filter & Search Bar */}
-      <div className="rounded-[18px] border border-[#e8e3ef] bg-white p-4 shadow-[0_8px_28px_rgba(36,20,65,0.04)]">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Type Tabs */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -133,10 +133,10 @@ export function StudentTestSeriesPage({
                   setTypeFilter(tab.id);
                   setPage(1);
                 }}
-                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                   typeFilter === tab.id
-                    ? 'bg-[#6d28d9] text-white'
-                    : 'bg-[#f4f2f9] text-[#4c455c] hover:bg-[#ece7f6]'
+                    ? 'bg-[#8A1C7C] text-white'
+                    : 'bg-[#F3F4F6] text-[#4B5563] hover:bg-[#FDF2FA] hover:text-[#8A1C7C]'
                 }`}
               >
                 {tab.label}
@@ -146,30 +146,30 @@ export function StudentTestSeriesPage({
             <button
               type="button"
               onClick={() => setFiltersOpenMobile((prev) => !prev)}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#e8e3ef] px-3 py-2 text-xs font-semibold text-[#181326] lg:hidden"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] px-3 py-1.5 text-xs font-medium text-[#111318] lg:hidden"
             >
-              <Filter className="h-3.5 w-3.5 text-[#6d28d9]" />
+              <Filter className="h-3.5 w-3.5 text-[#2563EB]" />
               Filters
             </button>
           </div>
 
           {/* Search Input */}
           <div className="relative w-full lg:w-[290px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8d859c]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by test name or topic…"
               aria-label="Search test series"
-              className="w-full rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] py-2 pl-9 pr-3 text-sm text-[#181326] outline-none transition focus:border-[#6d28d9] focus:bg-white"
+              className="w-full rounded-full border border-[#E5E7EB] bg-[#F8F9FA] py-2 pl-9 pr-3.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:bg-white"
             />
           </div>
         </div>
 
         {/* Secondary Filters (Collapsible on Mobile) */}
         <div
-          className={`mt-3.5 grid gap-3 border-t border-[#f0ecf7] pt-3.5 sm:grid-cols-3 lg:grid-cols-4 ${
+          className={`mt-3.5 grid gap-3 border-t border-[#EAECEF] pt-3.5 sm:grid-cols-3 lg:grid-cols-4 ${
             filtersOpenMobile ? 'grid' : 'hidden lg:grid'
           }`}
         >
@@ -180,7 +180,7 @@ export function StudentTestSeriesPage({
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-xl border border-[#e8e3ef] bg-white px-3 py-2 text-xs font-semibold text-[#181326] outline-none focus:border-[#6d28d9]"
+            className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-medium text-[#111318] outline-none focus:border-[#2563EB]"
           >
             <option value="all">All Categories</option>
             {(data?.categories ?? []).map((cat) => (
@@ -197,7 +197,7 @@ export function StudentTestSeriesPage({
               setSubjectFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-xl border border-[#e8e3ef] bg-white px-3 py-2 text-xs font-semibold text-[#181326] outline-none focus:border-[#6d28d9]"
+            className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-medium text-[#111318] outline-none focus:border-[#2563EB]"
           >
             <option value="all">All PE Subjects</option>
             {(data?.subjects ?? []).map((sub) => (
@@ -214,7 +214,7 @@ export function StudentTestSeriesPage({
               setSort(e.target.value as 'latest' | 'popular' | 'duration');
               setPage(1);
             }}
-            className="rounded-xl border border-[#e8e3ef] bg-white px-3 py-2 text-xs font-semibold text-[#181326] outline-none focus:border-[#6d28d9]"
+            className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-medium text-[#111318] outline-none focus:border-[#2563EB]"
           >
             <option value="latest">Sort: Latest Published</option>
             <option value="popular">Sort: Most Popular</option>
@@ -223,7 +223,7 @@ export function StudentTestSeriesPage({
 
           <div className="flex items-center justify-between gap-2 sm:col-span-3 lg:col-span-1 lg:justify-end">
             {data && (
-              <span className="text-xs font-semibold text-[#6b6479] tabular-nums">
+              <span className="text-xs font-medium text-[#5F6368] tabular-nums">
                 {data.total} {data.total === 1 ? 'test' : 'tests'} found
               </span>
             )}
@@ -231,7 +231,7 @@ export function StudentTestSeriesPage({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#e8e3ef] px-2.5 py-1.5 text-xs font-semibold text-[#6d28d9] hover:bg-[#f3e8ff]"
+                className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] px-3 py-1 text-xs font-medium text-[#111318] hover:bg-[#F4F5F7]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset
@@ -259,7 +259,7 @@ export function StudentTestSeriesPage({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="rounded-xl bg-[#6d28d9] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#5b21b6]"
+                className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463]"
               >
                 Reset All Filters
               </button>
@@ -369,7 +369,7 @@ export function StudentTestDetailPage({
         <button
           type="button"
           onClick={() => onNavigate('/mock-tests')}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Mock Tests
@@ -386,19 +386,19 @@ export function StudentTestDetailPage({
 
   const eligibilityBannerTone =
     eligibility === 'available' || eligibility === 'in_progress'
-      ? 'border-[#bbf7d0] bg-[#ecfdf3] text-[#15803d]'
+      ? 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]'
       : eligibility === 'login_required'
-        ? 'border-[#e4d4fd] bg-[#f3e8ff] text-[#6d28d9]'
+        ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
         : eligibility === 'not_yet_available'
-          ? 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]'
-          : 'border-[#fecaca] bg-[#fef2f2] text-[#991b1b]';
+          ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
+          : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]';
 
   return (
     <div className="space-y-6">
       <button
         type="button"
         onClick={() => onNavigate('/mock-tests')}
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Mock Tests
@@ -407,88 +407,91 @@ export function StudentTestDetailPage({
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Main Details */}
         <div className="space-y-6 lg:col-span-8">
-          <div className="rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.05)] sm:p-7">
-            <div className="flex flex-wrap items-center gap-2">
-              {test.is_free_mock && <StatusBadge tone="success">Free Mock Test</StatusBadge>}
-              <StatusBadge tone={test.test_type === 'full_length' ? 'purple' : 'magenta'}>
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-7">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#5F6368]">
+              {test.is_free_mock && <span className="font-semibold text-[#15803D]">Free Mock Test</span>}
+              {test.is_free_mock && <span aria-hidden="true" className="text-[#CBD5E1]">·</span>}
+              <span className="font-semibold text-[#2563EB]">
                 {test.test_type === 'full_length' ? 'Full-Length Mock' : 'Topic-Wise Test'}
-              </StatusBadge>
-              <StatusBadge tone="neutral">{test.category_name}</StatusBadge>
-              <StatusBadge tone="neutral">{test.language}</StatusBadge>
+              </span>
+              <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+              <span>{test.category_name}</span>
+              <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+              <span>{test.language}</span>
             </div>
 
-            <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+            <h1 className="mt-3 text-2xl font-medium tracking-[-0.03em] text-[#111318] sm:text-3xl">
               {test.exam_name}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#6b6479]">{test.short_description}</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#5F6368]">{test.short_description}</p>
 
             {/* Key Specs */}
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-[#6b6479]">
-                  <HelpCircle className="h-3.5 w-3.5 text-[#6d28d9]" />
+              <div className="rounded-xl border border-[#EAECEF] bg-[#F8F9FA] p-3.5">
+                <div className="flex items-center gap-1.5 text-xs text-[#5F6368]">
+                  <HelpCircle className="h-3.5 w-3.5 text-[#2563EB]" />
                   Questions
                 </div>
-                <div className="mt-1 text-xl font-extrabold tabular-nums text-[#181326]">
+                <div className="mt-1 text-xl font-semibold tabular-nums text-[#111318]">
                   {test.question_count}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-[#6b6479]">
-                  <Clock className="h-3.5 w-3.5 text-[#db2777]" />
+              <div className="rounded-xl border border-[#EAECEF] bg-[#F8F9FA] p-3.5">
+                <div className="flex items-center gap-1.5 text-xs text-[#5F6368]">
+                  <Clock className="h-3.5 w-3.5 text-[#4B5563]" />
                   Duration
                 </div>
-                <div className="mt-1 text-xl font-extrabold tabular-nums text-[#181326]">
+                <div className="mt-1 text-xl font-semibold tabular-nums text-[#111318]">
                   {test.duration_minutes}m
                 </div>
               </div>
-              <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-[#6b6479]">
-                  <Award className="h-3.5 w-3.5 text-[#6d28d9]" />
+              <div className="rounded-xl border border-[#EAECEF] bg-[#F8F9FA] p-3.5">
+                <div className="flex items-center gap-1.5 text-xs text-[#5F6368]">
+                  <Award className="h-3.5 w-3.5 text-[#2563EB]" />
                   Total Marks
                 </div>
-                <div className="mt-1 text-xl font-extrabold tabular-nums text-[#181326]">
+                <div className="mt-1 text-xl font-semibold tabular-nums text-[#111318]">
                   {test.total_marks}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-[#6b6479]">
-                  <Layers className="h-3.5 w-3.5 text-[#db2777]" />
+              <div className="rounded-xl border border-[#EAECEF] bg-[#F8F9FA] p-3.5">
+                <div className="flex items-center gap-1.5 text-xs text-[#5F6368]">
+                  <Layers className="h-3.5 w-3.5 text-[#4B5563]" />
                   Sections
                 </div>
-                <div className="mt-1 text-xl font-extrabold tabular-nums text-[#181326]">
+                <div className="mt-1 text-xl font-semibold tabular-nums text-[#111318]">
                   {test.section_count}
                 </div>
               </div>
             </div>
 
             {/* Marking Scheme & Sections */}
-            <div className="mt-6 grid gap-5 border-t border-[#f0ecf7] pt-6 sm:grid-cols-2">
+            <div className="mt-6 grid gap-5 border-t border-[#EAECEF] pt-6 sm:grid-cols-2">
               <div>
-                <h2 className="text-sm font-bold text-[#181326]">Marking Scheme</h2>
-                <ul className="mt-3 space-y-2 text-xs text-[#4c455c]">
-                  <li className="flex justify-between rounded-lg bg-[#f8f7fc] px-3 py-2">
+                <h2 className="text-sm font-semibold text-[#111318]">Marking Scheme</h2>
+                <ul className="mt-3 space-y-2 text-xs text-[#4B5563]">
+                  <li className="flex justify-between rounded-lg bg-[#F8F9FA] px-3 py-2">
                     <span>Correct Answer</span>
-                    <strong className="text-[#15803d] tabular-nums">+{test.default_marks} mark(s)</strong>
+                    <strong className="font-semibold text-[#15803D] tabular-nums">+{test.default_marks} mark(s)</strong>
                   </li>
-                  <li className="flex justify-between rounded-lg bg-[#f8f7fc] px-3 py-2">
+                  <li className="flex justify-between rounded-lg bg-[#F8F9FA] px-3 py-2">
                     <span>Incorrect Answer</span>
-                    <strong className="text-[#b91c1c] tabular-nums">-{test.negative_marks} mark(s)</strong>
+                    <strong className="font-semibold text-[#B91C1C] tabular-nums">-{test.negative_marks} mark(s)</strong>
                   </li>
-                  <li className="flex justify-between rounded-lg bg-[#f8f7fc] px-3 py-2">
+                  <li className="flex justify-between rounded-lg bg-[#F8F9FA] px-3 py-2">
                     <span>Unanswered</span>
-                    <strong className="tabular-nums">{test.unanswered_score} mark(s)</strong>
+                    <strong className="font-semibold text-[#111318] tabular-nums">{test.unanswered_score} mark(s)</strong>
                   </li>
                 </ul>
               </div>
 
               <div>
-                <h2 className="text-sm font-bold text-[#181326]">Subject &amp; Section Coverage</h2>
+                <h2 className="text-sm font-semibold text-[#111318]">Subject &amp; Section Coverage</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {test.sections.map((sec) => (
                     <span
                       key={sec.section_id}
-                      className="rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] px-3 py-1.5 text-xs font-semibold text-[#181326]"
+                      className="rounded-lg border border-[#EAECEF] bg-[#F8F9FA] px-3 py-1.5 text-xs font-medium text-[#111318]"
                     >
                       {sec.section_order}. {sec.section_name}
                     </span>
@@ -498,16 +501,16 @@ export function StudentTestDetailPage({
             </div>
 
             {/* Instructions Preview */}
-            <div className="mt-6 border-t border-[#f0ecf7] pt-6">
-              <h2 className="text-sm font-bold text-[#181326]">Instructions Summary</h2>
-              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#4c455c]">
+            <div className="mt-6 border-t border-[#EAECEF] pt-6">
+              <h2 className="text-sm font-semibold text-[#111318]">Instructions Summary</h2>
+              <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#4B5563]">
                 {test.instructions
                   .split(/\n+/)
                   .map((line) => line.trim())
                   .filter(Boolean)
                   .map((line, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6d28d9]" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
                       <span>{line}</span>
                     </li>
                   ))}
@@ -518,45 +521,45 @@ export function StudentTestDetailPage({
 
         {/* Sticky Eligibility & Action Card */}
         <div className="lg:col-span-4">
-          <div className="sticky top-[92px] rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_10px_30px_rgba(36,20,65,0.06)]">
-            <h2 className="text-base font-extrabold text-[#181326]">Attempt Eligibility</h2>
+          <div className="sticky top-[88px] rounded-2xl border border-[#E5E7EB] bg-white p-6">
+            <h2 className="text-base font-semibold text-[#111318]">Attempt Eligibility</h2>
 
-            <div className={`mt-4 rounded-xl border p-3.5 text-xs font-semibold ${eligibilityBannerTone}`}>
+            <div className={`mt-4 rounded-xl border p-3.5 text-xs font-medium ${eligibilityBannerTone}`}>
               {eligibility_message}
             </div>
 
-            <div className="mt-5 space-y-3 text-xs text-[#4c455c]">
+            <div className="mt-5 space-y-3 text-xs text-[#4B5563]">
               <div className="flex items-center justify-between">
                 <span>Allowed Attempts</span>
-                <strong className="text-[#181326]">
+                <strong className="font-semibold text-[#111318]">
                   {test.attempt_limit !== null ? test.attempt_limit : 'Unlimited'}
                 </strong>
               </div>
               <div className="flex items-center justify-between">
                 <span>Pause Policy</span>
-                <strong className="text-[#181326]">
+                <strong className="font-semibold text-[#111318]">
                   {test.pause_allowed ? 'Pause Allowed (up to 3)' : 'Strict Timed (No Pause)'}
                 </strong>
               </div>
               {user && (
                 <div className="flex items-center justify-between">
                   <span>Your Attempts Used</span>
-                  <strong className="text-[#181326] tabular-nums">{detail.student_attempts_used}</strong>
+                  <strong className="font-semibold text-[#111318] tabular-nums">{detail.student_attempts_used}</strong>
                 </div>
               )}
               {(test.start_time || test.end_time) && (
-                <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3">
-                  <div className="flex items-center gap-1.5 font-bold text-[#181326]">
-                    <CalendarClock className="h-3.5 w-3.5 text-[#6d28d9]" />
+                <div className="rounded-xl border border-[#EAECEF] bg-[#F8F9FA] p-3">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#111318]">
+                    <CalendarClock className="h-3.5 w-3.5 text-[#2563EB]" />
                     Availability Window
                   </div>
                   {test.start_time && (
-                    <div className="mt-1 text-[11px] text-[#6b6479]">
+                    <div className="mt-1 text-[11px] text-[#5F6368]">
                       Opens: {new Date(test.start_time).toLocaleString()}
                     </div>
                   )}
                   {test.end_time && (
-                    <div className="mt-0.5 text-[11px] text-[#6b6479]">
+                    <div className="mt-0.5 text-[11px] text-[#5F6368]">
                       Closes: {new Date(test.end_time).toLocaleString()}
                     </div>
                   )}
@@ -573,7 +576,7 @@ export function StudentTestDetailPage({
                       `/login?next=${encodeURIComponent(`/mock-tests/${test.slug || test.exam_id}`)}`
                     )
                   }
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
                 >
                   <Lock className="h-4 w-4" />
                   Sign In to Start Test
@@ -584,7 +587,7 @@ export function StudentTestDetailPage({
                 <button
                   type="button"
                   onClick={() => onResumeAttempt(detail.active_attempt_id!)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
                 >
                   <Play className="h-4 w-4" />
                   Continue Active Attempt
@@ -597,7 +600,7 @@ export function StudentTestDetailPage({
                   onClick={() =>
                     onNavigate(`/mock-tests/${test.slug || test.exam_id}/instructions`)
                   }
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
                 >
                   Proceed to Instructions
                   <ArrowRight className="h-4 w-4" />
@@ -610,7 +613,7 @@ export function StudentTestDetailPage({
                 <button
                   type="button"
                   disabled
-                  className="w-full rounded-xl bg-[#ece7f6] px-4 py-3 text-sm font-bold text-[#6b6479]"
+                  className="w-full rounded-full bg-[#F4F5F7] px-4 py-3 text-sm font-medium text-[#6B7280]"
                 >
                   {eligibility === 'limit_reached'
                     ? 'Attempt Limit Reached'
@@ -624,15 +627,15 @@ export function StudentTestDetailPage({
                 <button
                   type="button"
                   onClick={() => onOpenResultReview(detail.latest_submitted_attempt_id!)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-xs font-medium text-[#111318] transition hover:bg-[#F4F5F7]"
                 >
                   View Previous Attempt Result
                 </button>
               )}
             </div>
 
-            <div className="mt-5 flex items-start gap-2 rounded-xl bg-[#f8f7fc] p-3 text-[11px] leading-relaxed text-[#6b6479]">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#6d28d9]" />
+            <div className="mt-5 flex items-start gap-2 rounded-xl bg-[#F8F9FA] p-3 text-[11px] leading-relaxed text-[#5F6368]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
               <span>
                 Answer keys are securely withheld on the server during testing and verified after submission.
               </span>
@@ -716,24 +719,24 @@ export function StudentExamInstructionsPage({
       <button
         type="button"
         onClick={() => onNavigate(`/mock-tests/${test.slug || test.exam_id}`)}
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Test Details
       </button>
 
-      <div className="rounded-[22px] border border-[#e8e3ef] bg-white p-6 shadow-[0_12px_34px_rgba(36,20,65,0.06)] sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0ecf7] pb-5">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] pb-5">
           <div>
             <StatusBadge tone="purple">Exam Instructions</StatusBadge>
-            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326]">
+            <h1 className="mt-2.5 text-2xl font-medium tracking-[-0.03em] text-[#111318]">
               {test.exam_name}
             </h1>
-            <p className="mt-1 text-xs text-[#6b6479]">{test.category_name}</p>
+            <p className="mt-1 text-xs text-[#5F6368]">{test.category_name}</p>
           </div>
-          <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-2.5 text-right">
-            <div className="text-[11px] font-semibold text-[#6b6479]">Duration</div>
-            <div className="text-lg font-extrabold text-[#6d28d9] tabular-nums">
+          <div className="rounded-xl border border-[#EAECEF] bg-[#F8F9FA] px-4 py-2.5 text-right">
+            <div className="text-[11px] font-medium text-[#5F6368]">Duration</div>
+            <div className="text-lg font-semibold text-[#111318] tabular-nums">
               {test.duration_minutes} mins
             </div>
           </div>
@@ -741,27 +744,27 @@ export function StudentExamInstructionsPage({
 
         {/* Summary Strip */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl bg-[#f8f7fc] p-3">
-            <div className="text-[11px] text-[#6b6479]">Questions</div>
-            <div className="text-base font-extrabold text-[#181326] tabular-nums">
+          <div className="rounded-xl bg-[#F8F9FA] p-3">
+            <div className="text-[11px] text-[#5F6368]">Questions</div>
+            <div className="text-base font-semibold text-[#111318] tabular-nums">
               {test.question_count}
             </div>
           </div>
-          <div className="rounded-xl bg-[#f8f7fc] p-3">
-            <div className="text-[11px] text-[#6b6479]">Total Marks</div>
-            <div className="text-base font-extrabold text-[#181326] tabular-nums">
+          <div className="rounded-xl bg-[#F8F9FA] p-3">
+            <div className="text-[11px] text-[#5F6368]">Total Marks</div>
+            <div className="text-base font-semibold text-[#111318] tabular-nums">
               {test.total_marks}
             </div>
           </div>
-          <div className="rounded-xl bg-[#f8f7fc] p-3">
-            <div className="text-[11px] text-[#6b6479]">Correct Answer</div>
-            <div className="text-base font-extrabold text-[#15803d] tabular-nums">
+          <div className="rounded-xl bg-[#F8F9FA] p-3">
+            <div className="text-[11px] text-[#5F6368]">Correct Answer</div>
+            <div className="text-base font-semibold text-[#15803D] tabular-nums">
               +{test.default_marks}
             </div>
           </div>
-          <div className="rounded-xl bg-[#f8f7fc] p-3">
-            <div className="text-[11px] text-[#6b6479]">Negative Marking</div>
-            <div className="text-base font-extrabold text-[#b91c1c] tabular-nums">
+          <div className="rounded-xl bg-[#F8F9FA] p-3">
+            <div className="text-[11px] text-[#5F6368]">Negative Marking</div>
+            <div className="text-base font-semibold text-[#B91C1C] tabular-nums">
               -{test.negative_marks}
             </div>
           </div>
@@ -769,9 +772,9 @@ export function StudentExamInstructionsPage({
 
         {/* Structured Rules */}
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <div className="rounded-xl border border-[#e8e3ef] p-4">
-            <h2 className="text-sm font-bold text-[#181326]">Navigation &amp; Answer Rules</h2>
-            <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#4c455c]">
+          <div className="rounded-xl border border-[#EAECEF] p-4">
+            <h2 className="text-sm font-semibold text-[#111318]">Navigation &amp; Answer Rules</h2>
+            <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#4B5563]">
               <li>Switch freely between sections and questions using the question palette.</li>
               <li>Use <strong>Save &amp; Next</strong> to save your response and move forward.</li>
               <li>Use <strong>Mark for Review</strong> to flag questions you want to revisit.</li>
@@ -779,9 +782,9 @@ export function StudentExamInstructionsPage({
             </ul>
           </div>
 
-          <div className="rounded-xl border border-[#e8e3ef] p-4">
-            <h2 className="text-sm font-bold text-[#181326]">Timer &amp; Submission Behavior</h2>
-            <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#4c455c]">
+          <div className="rounded-xl border border-[#EAECEF] p-4">
+            <h2 className="text-sm font-semibold text-[#111318]">Timer &amp; Submission Behavior</h2>
+            <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#4B5563]">
               <li>The countdown timer is controlled by the server once your attempt begins.</li>
               <li>
                 {test.pause_allowed
@@ -795,9 +798,9 @@ export function StudentExamInstructionsPage({
         </div>
 
         {/* Test-Specific Instructions */}
-        <div className="mt-5 rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-4">
-          <h2 className="text-sm font-bold text-[#181326]">Specific Examination Guidelines</h2>
-          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[#4c455c]">
+        <div className="mt-5 rounded-xl border border-[#EAECEF] bg-[#F8F9FA] p-4">
+          <h2 className="text-sm font-semibold text-[#111318]">Specific Examination Guidelines</h2>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[#4B5563]">
             {test.instructions
               .split(/\n+/)
               .map((line) => line.trim())
@@ -809,36 +812,36 @@ export function StudentExamInstructionsPage({
         </div>
 
         {/* Important Warnings */}
-        <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-4 text-xs leading-relaxed text-[#92400e]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#b45309]" />
+        <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs leading-relaxed text-[#92400E]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
           <div>
             <strong>Important:</strong> Ensure a stable internet connection before beginning. Once submitted, an attempt is locked and cannot be edited.
           </div>
         </div>
 
         {!canStart && (
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-4 text-xs font-semibold text-[#991b1b]">
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs font-medium text-[#991B1B]">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{eligibility_message}</span>
           </div>
         )}
 
         {startError && (
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-4 text-xs font-semibold text-[#991b1b]">
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs font-medium text-[#991B1B]">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{startError}</span>
           </div>
         )}
 
         {/* Confirmation Checkbox & Start CTA */}
-        <div className="mt-6 border-t border-[#f0ecf7] pt-6">
-          <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-[#181326]">
+        <div className="mt-6 border-t border-[#EAECEF] pt-6">
+          <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-[#111318]">
             <input
               type="checkbox"
               checked={agreed}
               disabled={!canStart || starting}
               onChange={(e) => setAgreed(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded accent-[#6d28d9]"
+              className="mt-0.5 h-4 w-4 rounded accent-[#111318]"
             />
             <span className="font-medium">
               I have read and understood all exam instructions, marking rules, and timer behavior, and I am ready to begin this examination.
@@ -849,7 +852,7 @@ export function StudentExamInstructionsPage({
             <button
               type="button"
               onClick={() => onNavigate(`/mock-tests/${test.slug || test.exam_id}`)}
-              className="rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c455c] hover:bg-[#f8f7fc]"
+              className="rounded-lg border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#4B5563] hover:bg-[#F7F8FC]"
             >
               Cancel
             </button>
@@ -858,7 +861,7 @@ export function StudentExamInstructionsPage({
               type="button"
               disabled={!agreed || !canStart || starting}
               onClick={() => void handleStartExam()}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#db2777] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:opacity-95 disabled:opacity-45"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463] disabled:opacity-45"
             >
               <Play className="h-4 w-4" />
               {starting

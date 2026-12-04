@@ -59,24 +59,24 @@ function SpaLink({
 
 export function AboutUsPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
-    <div className="bg-[#f8f7fc] text-[#181326]">
+    <div className="bg-[#F7F8FC] text-[#111827]">
       {/* Hero */}
-      <section className="border-b border-[#e8e3ef] bg-white">
+      <section className="border-b border-[#E5E7EB] bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
-            About The Physical Education · thephysicaleducation.in
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
+            India’s First Real-CBT Physical Education Platform · thephysicaleducation.in
           </p>
-          <h1 className="mt-3 max-w-3xl text-3xl font-extrabold tracking-tight text-[#181326] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+          <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-[-0.03em] text-[#1A1D3D] sm:text-4xl lg:text-[42px] lg:leading-[1.1]">
             Empowering Physical Education Aspirants Across India
           </h1>
-          <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#4c455c]">
-            The Physical Education is an exam-focused online learning and computer-based testing (CBT) platform built specifically for UGC NET Physical Education, TGT &amp; PGT recruitment exams (KVS, NVS, DSSSB, UP TGT/PGT, RPSC, EMRS), and B.P.Ed. / M.P.Ed. aspirants across India.
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#4B5563]">
+            The Physical Education is India’s first Physical Education-based test series platform with a real NTA Computer-Based Test (CBT) format—built specifically for UGC NET Physical Education, TGT &amp; PGT recruitment exams (KVS, NVS, DSSSB, UP TGT/PGT, RPSC, EMRS), and B.P.Ed. / M.P.Ed. aspirants across India.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#6b6479]">
-            <span>Bilingual CBT Mock Tests (English &amp; हिन्दी)</span>
-            <span aria-hidden="true">·</span>
-            <span>Topic-Wise Physical Education MCQs</span>
-            <span aria-hidden="true">·</span>
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-[#4B5563]">
+            <span>Real NTA-Format CBT Interface</span>
+            <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
+            <span>Bilingual Mock Tests (English &amp; हिन्दी)</span>
+            <span aria-hidden="true" className="text-[#CBD5E1]">·</span>
             <span>Server-Verified Scoring &amp; Explanations</span>
           </div>
         </div>
@@ -84,49 +84,49 @@ export function AboutUsPage({ onNavigate }: { onNavigate: (path: string) => void
 
       {/* Meet Our Founder — Exact Verbatim User Bio */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="overflow-hidden rounded-[22px] border border-[#e8e3ef] bg-white shadow-[0_12px_36px_rgba(36,20,65,0.06)]">
+        <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_18px_rgba(26,29,61,0.05)]">
           <div className="grid lg:grid-cols-12">
-            <div className="flex flex-col justify-between bg-gradient-to-br from-[#2e1065] via-[#5b21b6] to-[#9d174d] p-7 text-white sm:p-9 lg:col-span-4">
+            <div className="flex flex-col justify-between bg-gradient-to-br from-[#1A1D3D] via-[#4A1458] to-[#8A1C7C] p-7 text-white sm:p-9 lg:col-span-4">
               <div>
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 text-xl font-extrabold tracking-tight text-white backdrop-blur">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-lg font-bold tracking-tight text-white">
                   KS
                 </div>
-                <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.12em] text-[#f3e8ff]">
+                <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.1em] text-[#FACC15]">
                   Meet Our Founder
                 </p>
-                <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-white">
+                <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-white">
                   Khilesh Sethiya
                 </h2>
-                <p className="mt-1 text-sm font-semibold text-[#f9a8d4]">
+                <p className="mt-1 text-sm font-medium text-white/85">
                   Founder – The Physical Education
                 </p>
               </div>
 
-              <div className="mt-8 space-y-2.5 border-t border-white/15 pt-5 text-xs text-[#ede9fe]">
+              <div className="mt-8 space-y-2.5 border-t border-white/15 pt-5 text-xs text-white/85">
                 <div className="flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                  <GraduationCap className="h-4 w-4 shrink-0 text-[#FACC15]" />
                   <span>B.P.Ed. &amp; M.P.Ed. · Pursuing Ph.D. in Physical Education</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Award className="h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                  <Award className="h-4 w-4 shrink-0 text-[#FACC15]" />
                   <span>UGC NET Qualified · TGT &amp; PGT Exam Specialist</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                  <MapPin className="h-4 w-4 shrink-0 text-[#FACC15]" />
                   <span>Serving Physical Education Aspirants Across India</span>
                 </div>
               </div>
             </div>
 
             <div className="p-7 sm:p-9 lg:col-span-8">
-              <h2 className="text-xl font-extrabold tracking-tight text-[#181326] sm:text-2xl">
+              <h2 className="text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-2xl">
                 Meet Our Founder
               </h2>
-              <p className="mt-1 text-sm font-bold text-[#6d28d9]">
+              <p className="mt-1 text-sm font-semibold text-[#8A1C7C]">
                 Khilesh Sethiya — Founder – The Physical Education
               </p>
 
-              <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-[#373046]">
+              <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-[#4B5563]">
                 <p>
                   Khilesh Sethiya is a dedicated Physical Education professional with a strong academic background. He has completed his Bachelor of Physical Education (B.P.Ed.) and Master of Physical Education (M.P.Ed.) and is currently pursuing a Ph.D. in Physical Education.
                 </p>
@@ -143,39 +143,39 @@ export function AboutUsPage({ onNavigate }: { onNavigate: (path: string) => void
 
         {/* Mission, Vision & Motto */}
         <div className="mt-8 grid gap-6 md:grid-cols-2">
-          <article className="rounded-[20px] border border-[#e8e3ef] bg-white p-7 shadow-[0_8px_28px_rgba(36,20,65,0.05)]">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f3e8ff] text-[#6d28d9]">
+          <article className="rounded-2xl border border-[#E5E7EB] bg-white p-7">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF2FA] text-[#8A1C7C]">
               <Target className="h-5 w-5" />
             </div>
-            <h2 className="mt-4 text-xl font-extrabold tracking-tight text-[#181326]">Our Mission</h2>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-[#4c455c]">
+            <h2 className="mt-4 text-xl font-bold tracking-[-0.02em] text-[#1A1D3D]">Our Mission</h2>
+            <p className="mt-2.5 text-[15px] leading-relaxed text-[#4B5563]">
               To empower Physical Education aspirants through quality mock test series, bilingual study materials, topic-wise practice questions, and exam-focused preparation resources.
             </p>
           </article>
 
-          <article className="rounded-[20px] border border-[#e8e3ef] bg-white p-7 shadow-[0_8px_28px_rgba(36,20,65,0.05)]">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fdf2f8] text-[#be185d]">
+          <article className="rounded-2xl border border-[#E5E7EB] bg-white p-7">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
               <Compass className="h-5 w-5" />
             </div>
-            <h2 className="mt-4 text-xl font-extrabold tracking-tight text-[#181326]">Our Vision</h2>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-[#4c455c]">
+            <h2 className="mt-4 text-xl font-bold tracking-[-0.02em] text-[#1A1D3D]">Our Vision</h2>
+            <p className="mt-2.5 text-[15px] leading-relaxed text-[#4B5563]">
               To establish The Physical Education as a trusted and leading online learning platform for Physical Education competitive examinations across India.
             </p>
           </article>
         </div>
 
-        <div className="mt-8 rounded-[20px] border border-[#e2d6fa] bg-gradient-to-r from-[#f5f0ff] via-white to-[#fdf2f8] p-7 text-center sm:p-9">
-          <p className="text-xl font-extrabold tracking-tight text-[#181326] sm:text-2xl">
+        <div className="mt-8 rounded-2xl border border-[#F3D1EC] bg-gradient-to-r from-[#FDF2FA] via-white to-[#EFF6FF] p-7 text-center sm:p-9">
+          <p className="text-xl font-bold tracking-[-0.02em] text-[#1A1D3D] sm:text-2xl">
             Prepare Smart. Practice More. Achieve Success.
           </p>
-          <p className="mt-2 text-sm font-semibold text-[#6d28d9]">
+          <p className="mt-2 text-sm font-semibold text-[#8A1C7C]">
             The Physical Education – Empowering Physical Education Aspirants Across India.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <SpaLink
               href="/mock-tests"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#5b21b6]"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
             >
               Explore Physical Education Mock Tests
               <ArrowRight className="h-4 w-4" />
@@ -183,7 +183,7 @@ export function AboutUsPage({ onNavigate }: { onNavigate: (path: string) => void
             <SpaLink
               href="/physical-education-exams"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#d8c8f5] bg-white px-5 py-3 text-sm font-bold text-[#5b21b6] hover:bg-[#f3e8ff]"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C]"
             >
               Read Exam Syllabus Guide
             </SpaLink>
@@ -192,28 +192,28 @@ export function AboutUsPage({ onNavigate }: { onNavigate: (path: string) => void
       </section>
 
       {/* System Architecture & Engineering Credit */}
-      <section className="border-t border-[#e8e3ef] bg-white py-12 sm:py-16">
+      <section className="border-t border-[#EAECEF] bg-white py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#2563EB]">
                 Platform Engineering &amp; System Architecture
               </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+              <h2 className="mt-2 text-2xl font-medium tracking-[-0.03em] text-[#111318] sm:text-3xl">
                 Built for Speed, Reliability &amp; Exam Integrity
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#6b6479]">
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5F6368]">
                 Engineered to deliver zero-latency question navigation during live high-stakes Physical Education CBT sessions across mobile and desktop connections.
               </p>
             </div>
-            <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-3 text-left sm:text-right">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#6b6479]">
+            <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] px-4 py-3 text-left sm:text-right">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B7280]">
                 System Architect &amp; Developer
               </div>
-              <div className="mt-0.5 text-base font-extrabold text-[#181326]">Ashish Mehar</div>
+              <div className="mt-0.5 text-base font-semibold text-[#111318]">Ashish Mehar</div>
               <a
                 href="mailto:me@ashishmehar.in"
-                className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:underline"
+                className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
               >
                 <Mail className="h-3.5 w-3.5" />
                 me@ashishmehar.in
@@ -252,37 +252,37 @@ export function AboutUsPage({ onNavigate }: { onNavigate: (path: string) => void
               return (
                 <div
                   key={item.title}
-                  className="rounded-[18px] border border-[#e8e3ef] bg-[#f8f7fc] p-5"
+                  className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] p-5"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#6d28d9] shadow-sm">
-                    <Icon className="h-5 w-5" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#111318]">
+                    <Icon className="h-[18px] w-[18px]" />
                   </div>
-                  <h3 className="mt-3.5 text-sm font-extrabold text-[#181326]">{item.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#4c455c]">{item.detail}</p>
+                  <h3 className="mt-3.5 text-sm font-semibold text-[#111318]">{item.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#5F6368]">{item.detail}</p>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e8e3ef] bg-[#181326] px-6 py-5 text-white">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#1A1D3D] via-[#3B1653] to-[#8A1C7C] px-6 py-5 text-white">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6d28d9] to-[#db2777]">
-                <Code2 className="h-5 w-5 text-white" />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#FACC15]">
+                <Code2 className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-extrabold">
+                <div className="text-sm font-bold text-white">
                   System Architecture &amp; Full-Stack Development by Ashish Mehar
                 </div>
-                <div className="mt-0.5 text-xs text-[#c8c0d8]">
+                <div className="mt-0.5 text-xs text-white/80">
                   React 19 · TypeScript · Vite · Express Serverless · Supabase PostgreSQL · NTA-Style CBT Engine
                 </div>
               </div>
             </div>
             <a
               href="mailto:me@ashishmehar.in"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#181326] hover:bg-[#f3e8ff] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#1A1D3D] transition hover:bg-[#FDF2FA] whitespace-nowrap shrink-0"
             >
-              <Mail className="h-3.5 w-3.5 text-[#6d28d9]" />
+              <Mail className="h-3.5 w-3.5 text-[#8A1C7C]" />
               me@ashishmehar.in
             </a>
           </div>
@@ -390,23 +390,23 @@ const SYLLABUS_UNITS = [
 
 export function PhysicalEducationExamsPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
-    <div className="bg-[#f8f7fc] text-[#181326]">
-      <section className="border-b border-[#e8e3ef] bg-white">
+    <div className="bg-[#F7F8FC] text-[#111827]">
+      <section className="border-b border-[#E5E7EB] bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
             Complete Physical Education Exam Guide · India
           </p>
-          <h1 className="mt-3 max-w-4xl text-3xl font-extrabold tracking-tight text-[#181326] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+          <h1 className="mt-3 max-w-4xl text-3xl font-bold tracking-[-0.03em] text-[#1A1D3D] sm:text-4xl lg:text-[42px] lg:leading-[1.1]">
             Physical Education Competitive Exams, Syllabus &amp; Preparation Roadmap
           </h1>
-          <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#4c455c]">
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#4B5563]">
             A structured reference for Physical Education aspirants preparing for NTA UGC NET, KVS, NVS, DSSSB, UP TGT/PGT, RPSC, EMRS, B.P.Ed., M.P.Ed., and CUET PG Physical Education examinations across India.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <SpaLink
               href="/mock-tests"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#5b21b6]"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
             >
               Start Bilingual Mock Test
               <ArrowRight className="h-4 w-4" />
@@ -414,7 +414,7 @@ export function PhysicalEducationExamsPage({ onNavigate }: { onNavigate: (path: 
             <SpaLink
               href="/practice-questions"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-5 py-3 text-sm font-bold text-[#181326] hover:border-[#cdb8f6] hover:text-[#6d28d9]"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C]"
             >
               Practice Topic-Wise MCQs
             </SpaLink>
@@ -424,10 +424,10 @@ export function PhysicalEducationExamsPage({ onNavigate }: { onNavigate: (path: 
 
       {/* Major Exam Tracks */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+        <h2 className="text-2xl font-medium tracking-[-0.03em] text-[#111318] sm:text-3xl">
           Major Physical Education Examinations in India
         </h2>
-        <p className="mt-2 max-w-2xl text-sm text-[#6b6479]">
+        <p className="mt-2 max-w-2xl text-sm text-[#5F6368]">
           Understand the test format, negative marking rules, and focus areas across India’s leading Physical Education recruitment and eligibility exams.
         </p>
 
@@ -435,22 +435,22 @@ export function PhysicalEducationExamsPage({ onNavigate }: { onNavigate: (path: 
           {EXAM_TRACKS.map((exam) => (
             <article
               key={exam.title}
-              className="rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.04)] sm:p-7"
+              className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-7"
             >
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#6d28d9]">
+              <div className="text-xs font-semibold uppercase tracking-[0.08em] text-[#2563EB]">
                 {exam.category}
               </div>
-              <h3 className="mt-1.5 text-xl font-extrabold text-[#181326]">{exam.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#4c455c]">{exam.summary}</p>
+              <h3 className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-[#111318]">{exam.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#5F6368]">{exam.summary}</p>
 
-              <div className="mt-4 rounded-xl border border-[#eee9f7] bg-[#f8f7fc] px-4 py-3 text-xs font-bold text-[#373046]">
-                Exam Pattern: <span className="font-semibold text-[#5b21b6]">{exam.pattern}</span>
+              <div className="mt-4 rounded-xl border border-[#EAECEF] bg-[#F8F9FA] px-4 py-3 text-xs font-semibold text-[#111318]">
+                Exam Pattern: <span className="font-medium text-[#4B5563]">{exam.pattern}</span>
               </div>
 
-              <ul className="mt-4 grid gap-2.5 text-sm text-[#4c455c] sm:grid-cols-3">
+              <ul className="mt-4 grid gap-2.5 text-sm text-[#4B5563] sm:grid-cols-3">
                 {exam.highlights.map((point) => (
                   <li key={point} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -461,21 +461,21 @@ export function PhysicalEducationExamsPage({ onNavigate }: { onNavigate: (path: 
       </section>
 
       {/* 10 Core Syllabus Units */}
-      <section className="border-t border-[#e8e3ef] bg-white py-12 sm:py-16">
+      <section className="border-t border-[#EAECEF] bg-white py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#be185d]">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#2563EB]">
                 Core Physical Education Curriculum
               </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+              <h2 className="mt-2 text-2xl font-medium tracking-[-0.03em] text-[#111318] sm:text-3xl">
                 10 Essential Syllabus Units Every Aspirant Must Master
               </h2>
             </div>
             <SpaLink
               href="/practice-questions"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
             >
               Practice MCQs by Topic
               <ArrowRight className="h-4 w-4" />
@@ -486,30 +486,32 @@ export function PhysicalEducationExamsPage({ onNavigate }: { onNavigate: (path: 
             {SYLLABUS_UNITS.map((item) => (
               <div
                 key={item.unit}
-                className="rounded-[16px] border border-[#e8e3ef] bg-[#f8f7fc] p-5"
+                className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] p-5"
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-base font-extrabold text-[#181326]">{item.name}</h3>
-                  <span className="shrink-0 text-xs font-bold text-[#6d28d9] tabular-nums">
+                  <h3 className="text-base font-semibold text-[#111318]">{item.name}</h3>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#2563EB] tabular-nums">
                     {item.unit}
                   </span>
                 </div>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#4c455c]">{item.topics}</p>
+                <p className="mt-2 text-[13px] leading-relaxed text-[#5F6368]">{item.topics}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-[20px] bg-gradient-to-r from-[#2e1065] via-[#5b21b6] to-[#9d174d] p-7 text-white sm:flex-row">
+          <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#8A1C7C] via-[#5E1A75] to-[#1A1D3D] p-7 text-white sm:flex-row">
             <div>
-              <h3 className="text-xl font-extrabold">Ready to Test Your Physical Education Readiness?</h3>
-              <p className="mt-1 text-sm text-[#ede9fe]">
+              <h3 className="text-xl font-bold tracking-[-0.02em]">
+                Ready to Test Your Physical Education Readiness?
+              </h3>
+              <p className="mt-1 text-sm text-white/85">
                 Attempt our full-length 125-question Bilingual CBT mock test with instant section-wise score analytics.
               </p>
             </div>
             <SpaLink
               href="/mock-tests"
               onNavigate={onNavigate}
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#5b21b6] hover:bg-[#f3e8ff] whitespace-nowrap"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#8A1C7C] transition hover:bg-[#FDF2FA] whitespace-nowrap"
             >
               Open Mock Test Series
               <ArrowRight className="h-4 w-4" />
@@ -552,16 +554,16 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
   }
 
   return (
-    <div className="bg-[#f8f7fc] text-[#181326]">
-      <section className="border-b border-[#e8e3ef] bg-white">
+    <div className="bg-[#F8F9FA] text-[#111318]">
+      <section className="border-b border-[#EAECEF] bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#2563EB]">
             Contact The Physical Education
           </p>
-          <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-[#181326] sm:text-4xl">
+          <h1 className="mt-2.5 text-3xl font-medium tracking-[-0.03em] text-[#111318] sm:text-4xl">
             Academic Support &amp; Platform Inquiries
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#4c455c] sm:text-base">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#5F6368] sm:text-base">
             Have a question about UGC NET, TGT/PGT mock tests, question bank corrections, or technical support? Reach our academic and engineering desks directly.
           </p>
         </div>
@@ -570,46 +572,46 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
-            <div className="rounded-[18px] border border-[#e8e3ef] bg-white p-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f3e8ff] text-[#6d28d9]">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
                 <GraduationCap className="h-5 w-5" />
               </div>
-              <h2 className="mt-3.5 text-base font-extrabold text-[#181326]">
+              <h2 className="mt-3.5 text-base font-semibold text-[#111318]">
                 Founder &amp; Academic Desk
               </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#4c455c]">
-                Led by <strong>Khilesh Sethiya</strong> (Founder – The Physical Education). For Physical Education mock test suggestions, syllabus coverage, or bilingual question feedback.
+              <p className="mt-1.5 text-sm leading-relaxed text-[#5F6368]">
+                Led by <strong className="font-semibold text-[#111318]">Khilesh Sethiya</strong> (Founder – The Physical Education). For Physical Education mock test suggestions, syllabus coverage, or bilingual question feedback.
               </p>
-              <div className="mt-3 text-xs font-semibold text-[#6b6479]">
+              <div className="mt-3 text-xs font-medium text-[#5F6368]">
                 Website:{' '}
-                <SpaLink href="/about-us" onNavigate={onNavigate} className="font-bold text-[#6d28d9] hover:underline">
+                <SpaLink href="/about-us" onNavigate={onNavigate} className="font-semibold text-[#2563EB] hover:underline">
                   thephysicaleducation.in
                 </SpaLink>
               </div>
             </div>
 
-            <div className="rounded-[18px] border border-[#e8e3ef] bg-white p-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fdf2f8] text-[#be185d]">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4F5F7] text-[#111318]">
                 <Cpu className="h-5 w-5" />
               </div>
-              <h2 className="mt-3.5 text-base font-extrabold text-[#181326]">
+              <h2 className="mt-3.5 text-base font-semibold text-[#111318]">
                 System Architecture &amp; Technical Support
               </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#4c455c]">
-                Maintained by <strong>Ashish Mehar</strong> (System Architect &amp; Developer). Reach out for account issues, CBT bug reports, performance feedback, or security disclosures.
+              <p className="mt-1.5 text-sm leading-relaxed text-[#5F6368]">
+                Maintained by <strong className="font-semibold text-[#111318]">Ashish Mehar</strong> (System Architect &amp; Developer). Reach out for account issues, CBT bug reports, performance feedback, or security disclosures.
               </p>
               <a
                 href="mailto:me@ashishmehar.in"
-                className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[#6d28d9] hover:underline"
+                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#2563EB] hover:underline"
               >
                 <Mail className="h-4 w-4" />
                 me@ashishmehar.in
               </a>
             </div>
 
-            <div className="rounded-[18px] border border-[#e8e3ef] bg-white p-6 text-xs leading-relaxed text-[#4c455c]">
-              <div className="font-extrabold text-[#181326]">Quick Links</div>
-              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-2 font-semibold text-[#6d28d9]">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 text-xs leading-relaxed text-[#5F6368]">
+              <div className="font-semibold text-[#111318]">Quick Links</div>
+              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-2 font-medium text-[#2563EB]">
                 <SpaLink href="/privacy-policy" onNavigate={onNavigate} className="hover:underline">
                   Privacy Policy
                 </SpaLink>
@@ -627,15 +629,15 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
           </div>
 
           <div className="lg:col-span-7">
-            <div className="rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.05)] sm:p-8">
-              <h2 className="text-xl font-extrabold text-[#181326]">Send a Message</h2>
-              <p className="mt-1 text-xs text-[#6b6479]">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+              <h2 className="text-xl font-medium tracking-[-0.02em] text-[#111318]">Send a Message</h2>
+              <p className="mt-1 text-xs text-[#5F6368]">
                 We respond to aspirant and technical inquiries within 1–2 business days.
               </p>
 
               {submitted ? (
-                <div className="mt-6 rounded-2xl border border-[#bbf7d0] bg-[#ecfdf3] p-6">
-                  <div className="flex items-center gap-2 text-base font-extrabold text-[#15803d]">
+                <div className="mt-6 rounded-2xl border border-[#BBF7D0] bg-[#ECFDF5] p-6">
+                  <div className="flex items-center gap-2 text-base font-semibold text-[#15803D]">
                     <CheckCircle2 className="h-5 w-5" />
                     Inquiry Prepared
                   </div>
@@ -643,7 +645,7 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
                     Thank you, <strong>{name}</strong>. For urgent technical or platform requests, you can also send this message directly via email to{' '}
                     <a
                       href={`mailto:me@ashishmehar.in?subject=${encodeURIComponent(`[The Physical Education] ${topic}`)}&body=${encodeURIComponent(`From: ${name} (${email})\n\n${message}`)}`}
-                      className="font-bold underline"
+                      className="font-semibold underline"
                     >
                       me@ashishmehar.in
                     </a>
@@ -657,7 +659,7 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
                       setEmail('');
                       setMessage('');
                     }}
-                    className="mt-4 rounded-xl bg-[#15803d] px-4 py-2 text-xs font-bold text-white hover:bg-[#166534]"
+                    className="mt-4 rounded-full bg-[#15803D] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534]"
                   >
                     Send Another Inquiry
                   </button>
@@ -665,13 +667,13 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
               ) : (
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                   {error && (
-                    <div className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-xs font-semibold text-[#b91c1c]">
+                    <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#B91C1C]">
                       {error}
                     </div>
                   )}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="contact-name" className="mb-1.5 block text-xs font-bold text-[#181326]">
+                      <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold text-[#111318]">
                         Full Name
                       </label>
                       <input
@@ -681,11 +683,11 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Rohit Sharma"
-                        className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+                        className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                       />
                     </div>
                     <div>
-                      <label htmlFor="contact-email" className="mb-1.5 block text-xs font-bold text-[#181326]">
+                      <label htmlFor="contact-email" className="mb-1.5 block text-xs font-semibold text-[#111318]">
                         Email Address
                       </label>
                       <input
@@ -695,20 +697,20 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+                        className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="contact-topic" className="mb-1.5 block text-xs font-bold text-[#181326]">
+                    <label htmlFor="contact-topic" className="mb-1.5 block text-xs font-semibold text-[#111318]">
                       Inquiry Category
                     </label>
                     <select
                       id="contact-topic"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
-                      className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+                      className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                     >
                       <option>Mock Test &amp; Syllabus Query</option>
                       <option>Question Bank Correction / Feedback</option>
@@ -718,7 +720,7 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
                   </div>
 
                   <div>
-                    <label htmlFor="contact-msg" className="mb-1.5 block text-xs font-bold text-[#181326]">
+                    <label htmlFor="contact-msg" className="mb-1.5 block text-xs font-semibold text-[#111318]">
                       Message
                     </label>
                     <textarea
@@ -728,13 +730,13 @@ export function ContactUsPage({ onNavigate }: { onNavigate: (path: string) => vo
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Write your question or feedback in detail..."
-                      className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+                      className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#5b21b6]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
                   >
                     Submit Inquiry
                     <ArrowRight className="h-4 w-4" />
@@ -1003,26 +1005,26 @@ export function LegalDocumentPage({
   const doc = LEGAL_DOCUMENTS[kind];
 
   return (
-    <div className="bg-[#f8f7fc] text-[#181326]">
-      <section className="border-b border-[#e8e3ef] bg-white">
+    <div className="bg-[#F8F9FA] text-[#111318]">
+      <section className="border-b border-[#EAECEF] bg-white">
         <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#2563EB]">
             <Scale className="h-4 w-4" />
             Legal &amp; Trust · The Physical Education
           </div>
-          <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-[#181326] sm:text-4xl">
+          <h1 className="mt-2.5 text-3xl font-medium tracking-[-0.03em] text-[#111318] sm:text-4xl">
             {doc.title}
           </h1>
-          <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#4c455c] sm:text-base">
+          <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#5F6368] sm:text-base">
             {doc.subtitle}
           </p>
-          <p className="mt-3 text-xs font-semibold text-[#6b6479]">
+          <p className="mt-3 text-xs font-medium text-[#6B7280]">
             {doc.effectiveDate} · Applies to https://thephysicaleducation.in
           </p>
 
           <nav
             aria-label="Legal documents navigation"
-            className="mt-6 flex flex-wrap gap-2 border-t border-[#f0ecf7] pt-5"
+            className="mt-6 flex flex-wrap gap-2 border-t border-[#EAECEF] pt-5"
           >
             {LEGAL_NAV.map((item) => {
               const active = item.kind === kind;
@@ -1031,10 +1033,10 @@ export function LegalDocumentPage({
                   key={item.path}
                   href={item.path}
                   onNavigate={onNavigate}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                     active
-                      ? 'bg-[#6d28d9] text-white'
-                      : 'border border-[#e8e3ef] bg-[#f8f7fc] text-[#4c455c] hover:border-[#cdb8f6] hover:text-[#6d28d9]'
+                      ? 'bg-[#8A1C7C] text-white'
+                      : 'border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#F3D1EC] hover:bg-[#FDF2FA] hover:text-[#8A1C7C]'
                   }`}
                 >
                   {item.label}
@@ -1046,20 +1048,20 @@ export function LegalDocumentPage({
       </section>
 
       <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <article className="rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.04)] sm:p-9">
+        <article className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-9">
           <div className="space-y-8">
             {doc.sections.map((section) => (
               <section key={section.id} id={section.id} className="scroll-mt-24">
-                <h2 className="text-lg font-extrabold tracking-tight text-[#181326] sm:text-xl">
+                <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#111318] sm:text-xl">
                   {section.heading}
                 </h2>
-                <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-[#373046]">
+                <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-[#4B5563]">
                   {section.paragraphs.map((para) => (
                     <p key={para}>{para}</p>
                   ))}
                 </div>
                 {section.bullets && (
-                  <ul className="mt-3.5 space-y-2 pl-5 text-[14.5px] leading-relaxed text-[#373046] list-disc">
+                  <ul className="mt-3.5 space-y-2 pl-5 text-[14.5px] leading-relaxed text-[#4B5563] list-disc">
                     {section.bullets.map((b) => (
                       <li key={b}>{b}</li>
                     ))}
@@ -1069,12 +1071,12 @@ export function LegalDocumentPage({
             ))}
           </div>
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[#e8e3ef] pt-6 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2 text-xs text-[#6b6479]">
-              <ShieldCheck className="h-4 w-4 text-[#6d28d9]" />
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[#EAECEF] pt-6 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2 text-xs text-[#5F6368]">
+              <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
               <span>
                 Questions about this policy? Contact{' '}
-                <a href="mailto:me@ashishmehar.in" className="font-bold text-[#6d28d9] hover:underline">
+                <a href="mailto:me@ashishmehar.in" className="font-semibold text-[#2563EB] hover:underline">
                   me@ashishmehar.in
                 </a>
               </span>
@@ -1082,7 +1084,7 @@ export function LegalDocumentPage({
             <SpaLink
               href="/contact-us"
               onNavigate={onNavigate}
-              className="text-xs font-bold text-[#6d28d9] hover:underline"
+              className="text-xs font-semibold text-[#2563EB] hover:underline"
             >
               Visit Contact Us →
             </SpaLink>
@@ -1106,24 +1108,24 @@ export function NotFoundPage({
 }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-24">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f3e8ff] text-[#6d28d9]">
-        <Globe className="h-7 w-7" />
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F5F7] text-[#111318]">
+        <Globe className="h-6 w-6" />
       </div>
-      <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#6d28d9]">
+      <p className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#2563EB]">
         Error 404 · Page Not Found
       </p>
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#181326] sm:text-4xl">
+      <h1 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-[#111318] sm:text-4xl">
         We couldn’t find that page
       </h1>
-      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#6b6479]">
-        The address <code className="rounded bg-[#f0ecf7] px-1.5 py-0.5 text-xs font-semibold text-[#181326]">{pathname}</code> does not exist on The Physical Education. Use one of our organized sections below to continue your preparation.
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#5F6368]">
+        The address <code className="rounded bg-[#F4F5F7] px-1.5 py-0.5 font-mono text-xs font-medium text-[#111318]">{pathname}</code> does not exist on The Physical Education. Use one of our organized sections below to continue your preparation.
       </p>
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <SpaLink
           href="/"
           onNavigate={onNavigate}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
         >
           Back to Home
           <ArrowRight className="h-4 w-4" />
@@ -1131,25 +1133,25 @@ export function NotFoundPage({
         <SpaLink
           href="/mock-tests"
           onNavigate={onNavigate}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-5 py-3 text-sm font-bold text-[#181326] hover:border-[#cdb8f6] hover:text-[#6d28d9]"
+          className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-medium text-[#111318] transition hover:bg-[#F4F5F7]"
         >
-          <FileText className="h-4 w-4 text-[#6d28d9]" />
+          <FileText className="h-4 w-4 text-[#5F6368]" />
           Mock Tests
         </SpaLink>
         <SpaLink
           href="/physical-education-exams"
           onNavigate={onNavigate}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-5 py-3 text-sm font-bold text-[#181326] hover:border-[#cdb8f6] hover:text-[#6d28d9]"
+          className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-medium text-[#111318] transition hover:bg-[#F4F5F7]"
         >
-          <Layers className="h-4 w-4 text-[#6d28d9]" />
+          <Layers className="h-4 w-4 text-[#5F6368]" />
           Exam Guide
         </SpaLink>
         <SpaLink
           href="/practice-questions"
           onNavigate={onNavigate}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-5 py-3 text-sm font-bold text-[#181326] hover:border-[#cdb8f6] hover:text-[#6d28d9]"
+          className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-medium text-[#111318] transition hover:bg-[#F4F5F7]"
         >
-          <BookOpen className="h-4 w-4 text-[#6d28d9]" />
+          <BookOpen className="h-4 w-4 text-[#5F6368]" />
           Practice MCQs
         </SpaLink>
       </div>

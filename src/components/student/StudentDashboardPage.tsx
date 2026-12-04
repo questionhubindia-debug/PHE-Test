@@ -75,7 +75,7 @@ export function StudentDashboardPage({
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-24 animate-pulse rounded-[18px] bg-white border border-[#e8e3ef]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-white border border-[#E5E7EB]" />
         <LoadingSkeleton cards={3} />
       </div>
     );
@@ -112,7 +112,7 @@ export function StudentDashboardPage({
           <button
             type="button"
             onClick={() => onNavigate('/mock-tests')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#5b21b6]"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#6E1463]"
           >
             Explore Tests
             <ArrowRight className="h-4 w-4" />
@@ -160,17 +160,17 @@ export function StudentDashboardPage({
 
       {/* New-Student Empty Welcome Banner */}
       {data.is_new_student && (
-        <section className="rounded-[22px] bg-gradient-to-r from-[#5b21b6] via-[#6d28d9] to-[#be185d] p-6 text-white shadow-lg sm:p-8">
+        <section className="rounded-2xl bg-gradient-to-r from-[#1A1D3D] via-[#4E165C] to-[#8A1C7C] p-6 text-white shadow-sm sm:p-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1 text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[#FACC15]">
                 <Sparkles className="h-3.5 w-3.5" />
                 Getting Started
               </div>
-              <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
+              <h2 className="mt-2.5 text-2xl font-bold tracking-[-0.025em]">
                 Start your first Physical Education CBT mock test
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#f3e8ff]">
+              <p className="mt-2 text-sm leading-relaxed text-white/85">
                 You haven&apos;t attempted a mock test yet. Pick a full-length or topic-wise paper from the Test Series, review the exam instructions, and submit your answers to unlock detailed section accuracy and solutions.
               </p>
             </div>
@@ -178,7 +178,7 @@ export function StudentDashboardPage({
               <button
                 type="button"
                 onClick={() => onNavigate('/mock-tests')}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#6d28d9] hover:bg-[#f3e8ff]"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#8A1C7C] transition hover:bg-[#FDF2FA]"
               >
                 Explore Test Series
                 <ArrowRight className="h-4 w-4" />
@@ -186,7 +186,7 @@ export function StudentDashboardPage({
               <button
                 type="button"
                 onClick={() => onNavigate('/practice-questions')}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/20"
+                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
               >
                 <BookOpen className="h-4 w-4" />
                 Practice Questions
@@ -199,7 +199,7 @@ export function StudentDashboardPage({
       {/* Continue Preparation + Weekly Progress */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <div className="flex h-full flex-col justify-between rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.05)]">
+          <div className="flex h-full flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <StatusBadge
@@ -210,7 +210,7 @@ export function StudentDashboardPage({
                     : 'Continue Preparation'}
                 </StatusBadge>
                 {data.continue_preparation && (
-                  <span className="text-xs font-semibold text-[#6b6479]">
+                  <span className="text-xs font-medium text-[#5F6368]">
                     {data.continue_preparation.test.category_name}
                   </span>
                 )}
@@ -218,31 +218,31 @@ export function StudentDashboardPage({
 
               {data.continue_preparation ? (
                 <>
-                  <h2 className="mt-4 text-xl font-extrabold text-[#181326]">
+                  <h2 className="mt-4 text-xl font-medium tracking-[-0.02em] text-[#111318]">
                     {data.continue_preparation.test.exam_name}
                   </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#6b6479]">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#5F6368]">
                     {data.continue_preparation.test.short_description}
                   </p>
-                  <div className="mt-5 flex flex-wrap gap-4 text-xs font-semibold text-[#4c455c]">
+                  <div className="mt-5 flex flex-wrap gap-4 text-xs font-medium text-[#4B5563]">
                     <span className="inline-flex items-center gap-1.5">
-                      <FileText className="h-4 w-4 text-[#6d28d9]" />
+                      <FileText className="h-4 w-4 text-[#2563EB]" />
                       {data.continue_preparation.test.question_count} Questions
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 text-[#db2777]" />
+                      <Clock className="h-4 w-4 text-[#4B5563]" />
                       {data.continue_preparation.test.duration_minutes} Minutes
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <Award className="h-4 w-4 text-[#6d28d9]" />
+                      <Award className="h-4 w-4 text-[#2563EB]" />
                       {data.continue_preparation.test.total_marks} Marks
                     </span>
                   </div>
                 </>
               ) : (
                 <div className="mt-4">
-                  <h2 className="text-lg font-bold text-[#181326]">No open mock tests right now</h2>
-                  <p className="mt-1 text-sm text-[#6b6479]">
+                  <h2 className="text-lg font-semibold text-[#111318]">No open mock tests right now</h2>
+                  <p className="mt-1 text-sm text-[#5F6368]">
                     Browse subjects and topics in Practice Questions while new tests are published.
                   </p>
                 </div>
@@ -250,13 +250,13 @@ export function StudentDashboardPage({
             </div>
 
             {data.continue_preparation && (
-              <div className="mt-6 flex flex-wrap gap-3 border-t border-[#f0ecf7] pt-5">
+              <div className="mt-6 flex flex-wrap gap-3 border-t border-[#EAECEF] pt-5">
                 {data.continue_preparation.type === 'resume_attempt' &&
                 data.continue_preparation.attempt_id ? (
                   <button
                     type="button"
                     onClick={() => onResumeAttempt(data.continue_preparation!.attempt_id!)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#5b21b6]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
                   >
                     <Play className="h-4 w-4" />
                     Resume Examination
@@ -269,7 +269,7 @@ export function StudentDashboardPage({
                         `/mock-tests/${data.continue_preparation!.test.slug || data.continue_preparation!.test.exam_id}`
                       )
                     }
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#5b21b6]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
                   >
                     View Test &amp; Instructions
                     <ArrowRight className="h-4 w-4" />
@@ -278,9 +278,9 @@ export function StudentDashboardPage({
                 <button
                   type="button"
                   onClick={() => onNavigate('/practice-questions')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-sm font-semibold text-[#181326] hover:bg-[#f8f7fc]"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C]"
                 >
-                  <Compass className="h-4 w-4 text-[#6d28d9]" />
+                  <Compass className="h-4 w-4 text-[#8A1C7C]" />
                   Practice by Topic
                 </button>
               </div>
@@ -289,14 +289,14 @@ export function StudentDashboardPage({
         </div>
 
         <div className="lg:col-span-5">
-          <div className="flex h-full flex-col rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.05)]">
+          <div className="flex h-full flex-col rounded-2xl border border-[#E5E7EB] bg-white p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-[#181326]">Weekly Progress</h2>
-                <p className="text-xs text-[#6b6479]">Actual activity over the last 7 days</p>
+                <h2 className="text-base font-semibold text-[#111318]">Weekly Progress</h2>
+                <p className="text-xs text-[#5F6368]">Actual activity over the last 7 days</p>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#f4f2f9] px-2.5 py-1 text-[11px] font-semibold text-[#524c63]">
-                <Calendar className="h-3.5 w-3.5 text-[#6d28d9]" />
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5F6368]">
+                <Calendar className="h-3.5 w-3.5 text-[#2563EB]" />
                 7 Days
               </span>
             </div>
@@ -309,21 +309,21 @@ export function StudentDashboardPage({
                   day.attempts_count > 0 ? Math.max(18, Math.round((metricVal / maxBar) * 100)) : 8;
                 return (
                   <div key={day.date} className="flex flex-1 flex-col items-center gap-2">
-                    <span className="text-[10px] font-bold text-[#6b6479] tabular-nums">
+                    <span className="text-[10px] font-semibold text-[#5F6368] tabular-nums">
                       {day.avg_score_pct !== null
                         ? `${day.avg_score_pct}%`
                         : day.attempts_count > 0
                           ? `${day.attempts_count}x`
                           : ''}
                     </span>
-                    <div className="flex h-[110px] w-full items-end justify-center rounded-lg bg-[#f8f7fc] p-1">
+                    <div className="flex h-[110px] w-full items-end justify-center rounded-lg bg-[#F8F9FA] p-1">
                       <div
                         className={`w-6 rounded-md transition-all ${
                           day.attempts_count === 0
-                            ? 'bg-[#e8e3ef]'
+                            ? 'bg-[#EAECEF]'
                             : day.is_today
-                              ? 'bg-gradient-to-t from-[#6d28d9] to-[#db2777]'
-                              : 'bg-[#a78bfa]'
+                              ? 'bg-[#8A1C7C]'
+                              : 'bg-[#D89AD0]'
                         }`}
                         style={{ height: `${heightPct}%` }}
                         title={`${day.day}: ${day.attempts_count} attempt(s)${
@@ -332,8 +332,8 @@ export function StudentDashboardPage({
                       />
                     </div>
                     <span
-                      className={`text-[11px] font-semibold ${
-                        day.is_today ? 'text-[#6d28d9]' : 'text-[#6b6479]'
+                      className={`text-[11px] font-medium ${
+                        day.is_today ? 'text-[#8A1C7C] font-bold' : 'text-[#6B7280]'
                       }`}
                     >
                       {day.day}
@@ -351,15 +351,15 @@ export function StudentDashboardPage({
         <section>
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-extrabold text-[#181326]">Recommended Tests</h2>
-              <p className="text-xs text-[#6b6479]">
+              <h2 className="text-lg font-medium tracking-[-0.02em] text-[#111318]">Recommended Tests</h2>
+              <p className="text-xs text-[#5F6368]">
                 Unattempted and high-priority PE exams aligned with your syllabus.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('/mock-tests')}
-              className="text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+              className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
             >
               View all →
             </button>
@@ -377,32 +377,32 @@ export function StudentDashboardPage({
       )}
 
       {/* Recent Activity */}
-      <section className="rounded-[20px] border border-[#e8e3ef] bg-white p-6 shadow-[0_8px_28px_rgba(36,20,65,0.05)]">
+      <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
         <div className="mb-4 flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-extrabold text-[#181326]">Recent Activity</h2>
-            <p className="text-xs text-[#6b6479]">
+            <h2 className="text-lg font-medium tracking-[-0.02em] text-[#111318]">Recent Activity</h2>
+            <p className="text-xs text-[#5F6368]">
               Your latest exam attempts and server-verified scores.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('/results')}
-            className="text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+            className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
           >
             All Results →
           </button>
         </div>
 
         {data.recent_activity.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#e8e3ef] bg-[#f8f7fc] p-6 text-center text-sm text-[#6b6479]">
+          <div className="rounded-xl border border-dashed border-[#D1D5DB] bg-[#F8F9FA] p-6 text-center text-sm text-[#5F6368]">
             No attempts recorded yet. Your completed and in-progress exams will appear here.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#e8e3ef] text-[11px] font-bold uppercase tracking-wider text-[#8d859c]">
+                <tr className="border-b border-[#EAECEF] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
                   <th className="py-3 pr-4">Test Name</th>
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Score</th>
@@ -410,28 +410,28 @@ export function StudentDashboardPage({
                   <th className="py-3 pl-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f0ecf7] text-sm">
+              <tbody className="divide-y divide-[#EAECEF] text-sm">
                 {data.recent_activity.map((item) => (
-                  <tr key={item.attempt_id} className="hover:bg-[#f8f7fc]">
+                  <tr key={item.attempt_id} className="hover:bg-[#F8F9FA]">
                     <td className="py-3.5 pr-4">
-                      <div className="font-bold text-[#181326]">{item.exam_name}</div>
-                      <div className="text-xs text-[#6b6479]">{item.category_name}</div>
+                      <div className="font-semibold text-[#111318]">{item.exam_name}</div>
+                      <div className="text-xs text-[#5F6368]">{item.category_name}</div>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#6b6479]">
+                    <td className="py-3.5 px-4 text-xs text-[#5F6368]">
                       {formatShortDate(item.submitted_at || item.started_at)}
                     </td>
-                    <td className="py-3.5 px-4 font-bold tabular-nums text-[#181326]">
+                    <td className="py-3.5 px-4 font-semibold tabular-nums text-[#111318]">
                       {item.status === 'submitted' && item.score !== null ? (
                         <span>
                           {item.score}/{item.total_marks}{' '}
                           {item.percentage !== null && (
-                            <span className="text-xs font-semibold text-[#6d28d9]">
+                            <span className="text-xs font-medium text-[#2563EB]">
                               ({item.percentage}%)
                             </span>
                           )}
                         </span>
                       ) : (
-                        <span className="text-xs font-normal text-[#8d859c]">Pending</span>
+                        <span className="text-xs font-normal text-[#6B7280]">Pending</span>
                       )}
                     </td>
                     <td className="py-3.5 px-4">
@@ -449,7 +449,7 @@ export function StudentDashboardPage({
                         <button
                           type="button"
                           onClick={() => onResumeAttempt(item.attempt_id)}
-                          className="rounded-lg bg-[#6d28d9] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#5b21b6]"
+                          className="rounded-lg bg-[#8A1C7C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6E1463]"
                         >
                           Resume
                         </button>
@@ -457,12 +457,12 @@ export function StudentDashboardPage({
                         <button
                           type="button"
                           onClick={() => onOpenResultReview(item.attempt_id)}
-                          className="rounded-lg border border-[#d8c8f5] bg-[#f3e8ff] px-3 py-1.5 text-xs font-bold text-[#6d28d9] hover:bg-[#e9d5ff]"
+                          className="rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-3.5 py-1.5 text-xs font-semibold text-[#8A1C7C] hover:bg-[#8A1C7C] hover:text-white"
                         >
                           Review
                         </button>
                       ) : (
-                        <span className="text-xs text-[#8d859c]">Review locked</span>
+                        <span className="text-xs text-[#6B7280]">Review locked</span>
                       )}
                     </td>
                   </tr>

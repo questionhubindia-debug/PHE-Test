@@ -164,7 +164,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
     >
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h2 id="auth-modal-title" className="text-lg font-semibold text-slate-900">
+          <h2 id="auth-modal-title" className="text-lg font-semibold text-[#1A1D3D]">
             Account Access
           </h2>
           <button
@@ -275,7 +275,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={tab === 'admin' ? 'Dr. Ananya Rao' : 'Rahul Sharma'}
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#8A1C7C] focus:ring-2 focus:ring-[#FDF2FA]"
                 />
               </div>
             )}
@@ -292,7 +292,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={tab === 'admin' ? 'admin@pecbt.edu' : 'student@university.edu'}
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#8A1C7C] focus:ring-2 focus:ring-[#FDF2FA]"
                 />
               </div>
             )}
@@ -309,7 +309,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="Enter configured ADMIN_PASSCODE"
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#8A1C7C] focus:ring-2 focus:ring-[#FDF2FA]"
                 />
               </div>
             ) : (
@@ -327,7 +327,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#8A1C7C] focus:ring-2 focus:ring-[#FDF2FA]"
                 />
               </div>
             )}
@@ -343,7 +343,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#6d28d9] hover:bg-[#5b21b6] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#8A1C7C] hover:bg-[#6E1463] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
             >
               {submitting
                 ? 'Please wait...'
@@ -368,7 +368,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
                 onClick={() => void handleDemoStudent()}
                 className="w-full py-2.5 px-4 text-sm font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <UserCheck className="w-4 h-4 text-blue-700" />
+                <UserCheck className="w-4 h-4 text-[#8A1C7C]" />
                 Continue as Student (Rahul Sharma)
               </button>
             </div>

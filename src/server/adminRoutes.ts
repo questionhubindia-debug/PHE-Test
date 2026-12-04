@@ -137,6 +137,125 @@ function validateQuestionPayload(body: Record<string, unknown>): {
   };
 }
 
+function normalizeStudentIdentityKey(profile: { user_id: string; email?: string | null }): string {
+  const cleanEmail = (profile.email || '').trim().toLowerCase();
+  return cleanEmail || `id:${profile.user_id}`;
+}
+
+function buildDeduplicatedStudentStats<
+  TAttempt extends {
+    user_id: string;
+    status: string;
+    score: number | null;
+    total_marks: number;
+    started_at: string;
+    submitted_at: string | null;
+  }
+>(profiles: Profile[], attempts: TAttempt[]) {
+  const grouped = new Map<
+    string,
+    {
+      canonical: Profile;
+      userIds: Set<string>;
+      earliestCreatedAt: string;
+    }
+  >();
+
+  for (const p of profiles) {
+    const emailKey = normalizeStudentIdentityKey(p);
+    const groupKey = `${p.role}:${emailKey}`;
+    const existing = grouped.get(groupKey);
+    if (!existing) {
+      grouped.set(groupKey, {
+        canonical: p,
+        userIds: new Set([p.user_id]),
+        earliestCreatedAt: p.created_at,
+      });
+    } else {
+      existing.userIds.add(p.user_id);
+      if (p.created_at && existing.earliestCreatedAt && p.created_at < existing.earliestCreatedAt) {
+        existing.earliestCreatedAt = p.created_at;
+      }
+      if ((!existing.canonical.full_name || existing.canonical.full_name === 'Student') && p.full_name) {
+        existing.canonical = { ...existing.canonical, full_name: p.full_name };
+      }
+    }
+  }
+
+  const userIdToStudentKey = new Map<string, string>();
+  let uniqueRegisteredStudents = 0;
+
+  for (const entry of grouped.values()) {
+    if (entry.canonical.role === 'student') {
+      uniqueRegisteredStudents += 1;
+      const identityKey = normalizeStudentIdentityKey(entry.canonical);
+      for (const uid of entry.userIds) {
+        userIdToStudentKey.set(uid, identityKey);
+      }
+    }
+  }
+
+  const attemptedStudentKeys = new Set<string>();
+  for (const att of attempts) {
+    const mapped = userIdToStudentKey.get(att.user_id);
+    if (mapped) {
+      attemptedStudentKeys.add(mapped);
+    } else {
+      const prof = profiles.find((p) => p.user_id === att.user_id);
+      if (!prof || prof.role === 'student') {
+        attemptedStudentKeys.add(prof ? normalizeStudentIdentityKey(prof) : `id:${att.user_id}`);
+      }
+    }
+  }
+
+  const records: AdminStudentRecord[] = [];
+  for (const entry of grouped.values()) {
+    const p = entry.canonical;
+    const userAttempts = attempts
+      .filter((a) => entry.userIds.has(a.user_id))
+      .sort((a, b) => (b.started_at || '').localeCompare(a.started_at || ''));
+    const submitted = userAttempts.filter((a) => a.status === 'submitted');
+    const avgPct =
+      submitted.length > 0
+        ? Math.round(
+            submitted.reduce((sum, a) => {
+              const pct = a.total_marks > 0 ? ((a.score ?? 0) / a.total_marks) * 100 : 0;
+              return sum + Math.max(0, Math.min(100, pct));
+            }, 0) / submitted.length
+          )
+        : 0;
+    const meta = adminPhase3Store.getStudentMeta(p.user_id);
+    const lastActivity = userAttempts[0]?.submitted_at ?? userAttempts[0]?.started_at ?? null;
+
+    records.push({
+      user_id: p.user_id,
+      full_name: p.full_name,
+      email: p.email,
+      role: p.role,
+      admin_tier: p.role === 'admin' ? adminPhase3Store.getAdminTier(p.user_id) : undefined,
+      created_at: entry.earliestCreatedAt,
+      account_status: meta.status,
+      support_notes: meta.support_notes,
+      attempt_count: userAttempts.length,
+      submitted_count: submitted.length,
+      avg_score_pct: avgPct,
+      last_activity: lastActivity,
+    });
+  }
+
+  records.sort((a, b) => {
+    const aKey = a.last_activity ?? a.created_at;
+    const bKey = b.last_activity ?? b.created_at;
+    return (bKey || '').localeCompare(aKey || '');
+  });
+
+  return {
+    records,
+    uniqueRegisteredStudents,
+    uniqueAttemptedStudents: attemptedStudentKeys.size,
+  };
+}
+
 export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddleware): void {
   // ---- 1. Admin Dashboard Summary ----
   app.get('/api/admin/dashboard', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
@@ -156,7 +275,10 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
       const missingExplanations = enriched.filter((q) => q.missing_explanation).length;
       const pendingReview = enriched.filter((q) => q.status === 'pending_review').length;
       const publishedTests = exams.filter((e) => e.is_published).length;
-      const studentsOnly = profilesAndAttempts.profiles.filter((p) => p.role === 'student').length;
+      const studentStats = buildDeduplicatedStudentStats(
+        profilesAndAttempts.profiles,
+        profilesAndAttempts.attempts
+      );
 
       const summary: AdminDashboardSummary = {
         totals: {
@@ -164,7 +286,8 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
           draft_or_pending_questions: draftOrPending,
           published_tests: publishedTests,
           draft_tests: exams.length - publishedTests,
-          registered_students: studentsOnly,
+          registered_students: studentStats.uniqueRegisteredStudents,
+          students_attempted: studentStats.uniqueAttemptedStudents,
           total_attempts: profilesAndAttempts.attempts.length,
         },
         content_health: {
@@ -1068,38 +1191,8 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         ? await supabaseStore.listAllProfilesAndAttempts()
         : cbtStore.listAllProfilesAndAttempts();
 
-      const students: AdminStudentRecord[] = profiles.map((p) => {
-        const userAttempts = attempts.filter((a) => a.user_id === p.user_id);
-        const submitted = userAttempts.filter((a) => a.status === 'submitted');
-        const avgPct =
-          submitted.length > 0
-            ? Math.round(
-                submitted.reduce((sum, a) => {
-                  const pct = a.total_marks > 0 ? ((a.score ?? 0) / a.total_marks) * 100 : 0;
-                  return sum + Math.max(0, Math.min(100, pct));
-                }, 0) / submitted.length
-              )
-            : 0;
-        const meta = adminPhase3Store.getStudentMeta(p.user_id);
-        const lastActivity = userAttempts[0]?.submitted_at ?? userAttempts[0]?.started_at ?? null;
-
-        return {
-          user_id: p.user_id,
-          full_name: p.full_name,
-          email: p.email,
-          role: p.role,
-          admin_tier: p.role === 'admin' ? adminPhase3Store.getAdminTier(p.user_id) : undefined,
-          created_at: p.created_at,
-          account_status: meta.status,
-          support_notes: meta.support_notes,
-          attempt_count: userAttempts.length,
-          submitted_count: submitted.length,
-          avg_score_pct: avgPct,
-          last_activity: lastActivity,
-        };
-      });
-
-      res.json({ students });
+      const { records } = buildDeduplicatedStudentStats(profiles, attempts);
+      res.json({ students: records });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load students.' });
     }
@@ -1116,7 +1209,14 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         res.status(404).json({ error: 'Student account not found.' });
         return;
       }
-      const userAttempts = attempts.filter((a) => a.user_id === studentId);
+      const identityKey = normalizeStudentIdentityKey(profile);
+      const matchingIds = new Set(
+        profiles
+          .filter((p) => p.role === profile.role && normalizeStudentIdentityKey(p) === identityKey)
+          .map((p) => p.user_id)
+      );
+      matchingIds.add(studentId);
+      const userAttempts = attempts.filter((a) => matchingIds.has(a.user_id));
       const meta = adminPhase3Store.getStudentMeta(studentId);
       res.json({
         profile,

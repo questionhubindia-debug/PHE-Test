@@ -5,25 +5,36 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
+  Dumbbell,
   FileText,
+  Flame,
   GraduationCap,
+  HeartPulse,
   HelpCircle,
   Languages,
   Layers,
+  LayoutDashboard,
   Lock,
   ShieldCheck,
+  Sparkles,
   Target,
   Timer,
+  Trophy,
+  UserCheck,
 } from 'lucide-react';
 import { HOME_FAQS } from '../../lib/seo.ts';
 import { studentApi } from '../../lib/studentApi.ts';
 import type { Profile } from '../../types/database.ts';
 import type { PublicHomePayload } from '../../types/student.ts';
 import {
+  BrandMark,
   CrawlLink,
   EmptyState,
   ErrorState,
@@ -34,21 +45,90 @@ import {
 
 const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 
-const EXAM_COVERAGE_PILLARS = [
+const TRENDING_LINKS = [
+  { label: 'UGC NET PE Paper 2', href: '/physical-education-exams' },
+  { label: '125-Q Bilingual CBT Mock', href: '/mock-tests' },
+  { label: 'KVS TGT Physical Education', href: '/mock-tests?search=KVS' },
+  { label: 'NVS PGT PE', href: '/mock-tests?search=NVS' },
+  { label: 'DSSSB PET', href: '/mock-tests?search=DSSSB' },
+  { label: 'UP TGT & PGT PE', href: '/physical-education-exams' },
+  { label: 'B.P.Ed. & M.P.Ed. Entrance', href: '/physical-education-exams' },
+  { label: 'Topic-Wise PE MCQs', href: '/practice-questions' },
+];
+
+const EXAM_TRACK_PACKAGES = [
   {
-    tag: 'National Eligibility',
+    badge: 'National Eligibility',
     title: 'UGC NET & State SET Physical Education',
-    desc: 'All 10 Paper 2 units with bilingual CBT practice, timed pacing, and concept-level post-exam answer review.',
+    subtitle: 'Paper 2 Complete 10-Unit Coverage',
+    accentBorder: 'border-t-[#8A1C7C]',
+    bullets: [
+      'Full 10-unit NTA syllabus blueprint',
+      'Bilingual English & हिन्दी questions',
+      'Authentic NTA CBT mark-for-review UI',
+      'Post-exam section-wise accuracy analysis',
+    ],
+    ctaLabel: 'Explore UGC NET Track',
+    href: '/physical-education-exams',
   },
   {
-    tag: 'Teacher Recruitment',
-    title: 'TGT & PGT Physical Education (KVS, NVS, DSSSB, UP)',
-    desc: 'Exam-oriented 125-question mock tests with +1 / -0.25 negative marking across Anatomy, Rules, Training & History.',
+    badge: 'Teacher Recruitment',
+    title: 'KVS, NVS & DSSSB TGT / PGT PE',
+    subtitle: 'Central & Delhi Recruitment Pattern',
+    accentBorder: 'border-t-[#2563EB]',
+    bullets: [
+      '125-question full-length timed mock format',
+      '+1 correct / -0.25 negative marking',
+      'Anatomy, Rules, Training & Officiating',
+      'Pause, resume & detailed explanations',
+    ],
+    ctaLabel: 'Attempt Recruitment Mocks',
+    href: '/mock-tests',
   },
   {
-    tag: 'University Entrances',
-    title: 'B.P.Ed., M.P.Ed. & CUET PG Physical Education',
-    desc: 'Structured syllabus drills and timed tests tailored for LNIPE, BHU, DU, and central university entrance patterns.',
+    badge: 'University Entrances',
+    title: 'B.P.Ed., M.P.Ed. & CUET PG PE',
+    subtitle: 'LNIPE, BHU, DU & Central Universities',
+    accentBorder: 'border-t-[#0F766E]',
+    bullets: [
+      'Core foundations & history of PE',
+      'Topic-wise MCQ practice bank',
+      'Instant answer check & explanations',
+      'Mobile-friendly exam preparation flow',
+    ],
+    ctaLabel: 'Practice Entrance MCQs',
+    href: '/practice-questions',
+  },
+];
+
+const WHY_PLATFORM_CARDS = [
+  {
+    icon: BookOpen,
+    bg: 'bg-[#EFF6FF]',
+    color: 'text-[#2563EB]',
+    title: 'Exam-Oriented PE Question Bank',
+    desc: 'Every question is structured around real UGC NET, KVS, NVS, DSSSB, UP TGT/PGT, and B.P.Ed./M.P.Ed. blueprints.',
+  },
+  {
+    icon: Languages,
+    bg: 'bg-[#FDF2FA]',
+    color: 'text-[#8A1C7C]',
+    title: 'True Bilingual (English & हिन्दी)',
+    desc: 'Switch effortlessly between English, Hindi, or dual side-by-side mode inside the live CBT interface without losing progress.',
+  },
+  {
+    icon: ShieldCheck,
+    bg: 'bg-[#FFFBEB]',
+    color: 'text-[#D97706]',
+    title: 'Server-Verified NTA CBT Scoring',
+    desc: 'Authentic NTA palette shapes, zero-latency question navigation, protected answer keys, and transparent negative marking.',
+  },
+  {
+    icon: GraduationCap,
+    bg: 'bg-[#ECFDF5]',
+    color: 'text-[#0F766E]',
+    title: 'Led by Academic Leadership',
+    desc: 'Founded by Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar, UGC NET Qualified) with first-hand competitive exam expertise.',
   },
 ];
 
@@ -63,6 +143,8 @@ export function PublicHomePage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
 
   const loadHome = useCallback(async () => {
     setLoading(true);
@@ -92,462 +174,601 @@ export function PublicHomePage({
     ? `/mock-tests/${flagshipTest.slug || flagshipTest.exam_id}`
     : '/mock-tests';
 
+  const heroSlides = [
+    {
+      gradient: 'from-[#141736] via-[#4C1566] to-[#8A1C7C]',
+      eyebrow: "INDIA'S FIRST PHYSICAL EDUCATION CBT PLATFORM",
+      highlightTop: "INDIA'S FIRST PHYSICAL EDUCATION",
+      highlightAccent: 'TEST SERIES WITH REAL CBT FORMAT',
+      subtitle:
+        'Built exclusively for Physical Education aspirants across India—practice UGC NET, KVS, NVS, DSSSB, UP TGT/PGT & B.P.Ed./M.P.Ed. mocks inside an authentic NTA-style Computer-Based Test interface.',
+      cardTitle: 'Real CBT Exam Experience',
+      cardRows: [
+        { label: 'Platform', value: "India's 1st PE CBT" },
+        { label: 'Exam Interface', value: 'Real NTA CBT UI' },
+        { label: 'Languages', value: 'English & हिन्दी' },
+        { label: 'Scoring Engine', value: 'Server-Verified' },
+      ],
+      ctaLabel: 'Start Real CBT Mock Test',
+      ctaHref: freeMockPath,
+      secondaryLabel: 'Explore All Test Series',
+      secondaryHref: '/mock-tests',
+    },
+    {
+      gradient: 'from-[#1A1D3D] via-[#53175E] to-[#8A1C7C]',
+      eyebrow: 'ALL-INDIA BILINGUAL CBT MOCK TEST',
+      highlightTop: 'PHYSICAL EDUCATION',
+      highlightAccent: 'FREE FULL-LENGTH MOCK TEST',
+      subtitle:
+        'Authentic NTA-style Computer-Based Test for UGC NET, KVS, NVS, DSSSB, UP TGT & PGT aspirants with instant English & हिन्दी language switching.',
+      cardTitle: 'Live CBT Exam Blueprint',
+      cardRows: [
+        { label: 'Total Questions', value: `${flagshipTest?.question_count ?? 125} MCQs` },
+        { label: 'Exam Duration', value: `${flagshipTest?.duration_minutes ?? 120} Minutes` },
+        { label: 'Marking Scheme', value: '+1 / -0.25' },
+        { label: 'Medium', value: 'English & हिन्दी' },
+      ],
+      ctaLabel: 'Attempt Mock Test Now',
+      ctaHref: freeMockPath,
+      secondaryLabel: 'Browse All Tests',
+      secondaryHref: '/mock-tests',
+    },
+    {
+      gradient: 'from-[#101935] via-[#1E3A8A] to-[#2563EB]',
+      eyebrow: 'UGC NET & STATE SET PAPER 2',
+      highlightTop: 'UGC NET PHYSICAL EDUCATION',
+      highlightAccent: 'ALL 10 UNITS STRUCTURED PREP',
+      subtitle:
+        'Master Anatomy, Exercise Physiology, Kinesiology, Biomechanics, Sports Psychology, Training Methods, and Test & Measurement with section analytics.',
+      cardTitle: 'Paper 2 Syllabus Highlights',
+      cardRows: [
+        { label: 'Core Units', value: '10 Complete Units' },
+        { label: 'Exam Interface', value: 'Authentic NTA CBT' },
+        { label: 'Response Safety', value: 'Auto-Save & Resume' },
+        { label: 'Score Reports', value: 'Instant Explanations' },
+      ],
+      ctaLabel: 'Read Exam & Syllabus Guide',
+      ctaHref: '/physical-education-exams',
+      secondaryLabel: 'Start Practice MCQs',
+      secondaryHref: '/practice-questions',
+    },
+    {
+      gradient: 'from-[#2B0C38] via-[#7A186F] to-[#BE185D]',
+      eyebrow: 'TGT · PGT · B.P.Ed. · M.P.Ed.',
+      highlightTop: 'RECRUITMENT & ENTRANCE EXAMS',
+      highlightAccent: 'KVS · NVS · DSSSB · UP TGT/PGT',
+      subtitle:
+        'Sharpen accuracy and speed for central & state Physical Education teacher recruitment and university entrance tests across India.',
+      cardTitle: 'Topic-Wise Question Bank',
+      cardRows: [
+        { label: 'Approved Questions', value: `${data?.stats.approved_questions ?? 125}+ Verified` },
+        { label: 'Subject Coverage', value: `${data?.subjects.length ?? 6}+ Core Domains` },
+        { label: 'Practice Mode', value: 'Instant Answer Check' },
+        { label: 'Access', value: '100% Free to Start' },
+      ],
+      ctaLabel: 'Open Practice Questions',
+      ctaHref: '/practice-questions',
+      secondaryLabel: 'Meet Our Founder',
+      secondaryHref: '/about-us',
+    },
+  ];
+
+  useEffect(() => {
+    if (carouselPaused) return;
+    const id = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 7000);
+    return () => window.clearInterval(id);
+  }, [carouselPaused, heroSlides.length]);
+
+  const currentSlide = heroSlides[activeSlide];
+
   const extraLatestTests =
     data?.latest_tests.filter(
       (t) => !data.featured_tests.some((f) => f.exam_id === t.exam_id)
     ) ?? [];
 
-  const quickTiles = [
+  const quickCategoryGroups = [
     {
-      title: 'Bilingual CBT Mock Test',
-      desc: '125-question English & हिन्दी full-length Physical Education exam',
-      icon: FileText,
-      accent: 'from-[#6d28d9] to-[#7c3aed]',
-      path: freeMockPath,
-      requiresAuth: false,
+      heading: 'Popular',
+      sub: 'What PE aspirants open most',
+      items: [
+        { label: 'Full Mock', tag: 'FREE', icon: FileText, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: freeMockPath },
+        { label: 'Test Series', icon: Layers, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: '/mock-tests' },
+        { label: 'UGC NET', tag: 'HOT', icon: GraduationCap, tint: 'bg-[#FFFBEB] text-[#D97706]', href: '/physical-education-exams' },
+        { label: 'TGT / PGT', icon: Award, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: '/physical-education-exams' },
+        { label: 'B.P.Ed.', icon: BookOpen, tint: 'bg-[#EEF2FF] text-[#4338CA]', href: '/physical-education-exams' },
+        { label: 'M.P.Ed.', icon: Trophy, tint: 'bg-[#FEF2F2] text-[#DC2626]', href: '/physical-education-exams' },
+      ],
     },
     {
-      title: 'Practice Questions',
-      desc: 'Topic-wise Physical Education MCQs across all core units',
-      icon: BookOpen,
-      accent: 'from-[#db2777] to-[#ec4899]',
-      path: '/practice-questions',
-      requiresAuth: false,
+      heading: 'Core Subjects',
+      sub: 'Topic-wise syllabus drills',
+      items: [
+        { label: 'Anatomy', icon: HeartPulse, tint: 'bg-[#FEF2F2] text-[#DC2626]', href: '/practice-questions?search=Anatomy' },
+        { label: 'Biomechanics', icon: Activity, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: '/practice-questions?search=Biomechanics' },
+        { label: 'Training', icon: Dumbbell, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: '/practice-questions?search=Training' },
+        { label: 'Test & Meas.', icon: Target, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: '/practice-questions?search=Measurement' },
+        { label: 'Kinesiology', icon: Compass, tint: 'bg-[#FFFBEB] text-[#D97706]', href: '/practice-questions?search=Kinesiology' },
+        { label: 'PE History', icon: BookOpen, tint: 'bg-[#EEF2FF] text-[#4338CA]', href: '/practice-questions?search=History' },
+      ],
     },
     {
-      title: 'Exam & Syllabus Guide',
-      desc: 'UGC NET, KVS, NVS, DSSSB, UP TGT/PGT & B.P.Ed/M.P.Ed roadmap',
-      icon: Layers,
-      accent: 'from-[#5b21b6] to-[#9333ea]',
-      path: '/physical-education-exams',
-      requiresAuth: false,
+      heading: 'Free Practice',
+      sub: 'Exam-pattern preparation tools',
+      items: [
+        { label: 'Practice MCQs', tag: 'FREE', icon: HelpCircle, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: '/practice-questions' },
+        { label: 'Live CBT', icon: Timer, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: freeMockPath },
+        { label: 'Bilingual', icon: Languages, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: freeMockPath },
+        { label: 'Exam Guide', icon: Layers, tint: 'bg-[#FFFBEB] text-[#D97706]', href: '/physical-education-exams' },
+        { label: 'Scorecards', icon: BarChart3, tint: 'bg-[#EEF2FF] text-[#4338CA]', href: user ? '/results' : '/login?next=%2Fresults' },
+        { label: 'Dashboard', icon: LayoutDashboard, tint: 'bg-[#FEF2F2] text-[#DC2626]', href: user ? '/dashboard' : '/login?next=%2Fdashboard' },
+      ],
     },
     {
-      title: 'Results & Analytics',
-      desc: user ? 'Review completed scorecards & answer explanations' : 'Sign in to track scores & section accuracy',
-      icon: BarChart3,
-      accent: 'from-[#be185d] to-[#6d28d9]',
-      path: user ? '/results' : '/login?next=%2Fresults',
-      requiresAuth: !user,
+      heading: 'Platform',
+      sub: 'Account & guidance',
+      items: [
+        { label: 'About Us', icon: GraduationCap, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: '/about-us' },
+        { label: 'Founder', icon: UserCheck, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: '/about-us' },
+        { label: 'Contact Us', icon: Compass, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: '/contact-us' },
+        { label: 'Sign In', icon: Lock, tint: 'bg-[#FFFBEB] text-[#D97706]', href: user ? '/profile' : '/login' },
+        { label: 'Register', tag: 'NEW', icon: Sparkles, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: user ? '/dashboard' : '/register' },
+        { label: 'Results', icon: ShieldCheck, tint: 'bg-[#EEF2FF] text-[#4338CA]', href: user ? '/results' : '/login?next=%2Fresults' },
+      ],
     },
   ];
 
   return (
-    <div className="bg-[#f8f7fc] text-[#181326]">
-      {/* 1. Hero Banner */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#2e1065] via-[#5b21b6] to-[#9d174d] text-white">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 18% 25%, #f472b6 0%, transparent 45%), radial-gradient(circle at 82% 70%, #a78bfa 0%, transparent 45%)',
-          }}
-        />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pt-14 pb-20 sm:px-6 sm:pt-16 sm:pb-24 lg:grid-cols-12 lg:px-8 lg:pt-20 lg:pb-28">
-          <div className="lg:col-span-7">
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#f3e8ff]">
-              <Activity className="h-3.5 w-3.5 text-[#f9a8d4]" />
-              The Physical Education · India’s Exam Preparation Platform
-            </p>
-
-            <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
-              Physical Education Mock Tests for UGC NET, TGT &amp; PGT Exams
-            </h1>
-
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#ede9fe] sm:text-lg">
-              Prepare smart with bilingual (English &amp; हिन्दी) computer-based mock tests, unit-wise practice MCQs, and server-verified score analysis built for Physical Education aspirants across India.
-            </p>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+    <div className="bg-[#F7F8FC] text-[#111827]">
+      {/* 1. Guidely-Style Trending Exams Ticker Strip */}
+      <div className="border-b border-[#E5E7EB] bg-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8 no-scrollbar">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FDF2FA] border border-[#F3D1EC] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#8A1C7C]">
+            <Flame className="h-3 w-3 text-[#8A1C7C]" />
+            Trending
+          </span>
+          <div className="flex items-center gap-4 text-[12px] font-medium text-[#374151] whitespace-nowrap">
+            {TRENDING_LINKS.map((item) => (
               <CrawlLink
-                href={freeMockPath}
+                key={item.label}
+                href={item.href}
                 onNavigate={onNavigate}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#5b21b6] shadow-lg transition hover:bg-[#f3e8ff] whitespace-nowrap shrink-0"
+                className="transition hover:text-[#8A1C7C]"
               >
-                Start 125-Q Mock Test
-                <ArrowRight className="h-4 w-4" />
+                {item.label}
               </CrawlLink>
-              <CrawlLink
-                href="/physical-education-exams"
-                onNavigate={onNavigate}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20 whitespace-nowrap shrink-0"
-              >
-                Explore Exam Guide
-              </CrawlLink>
-            </div>
-
-            {data && (
-              <div className="mt-9 grid max-w-lg grid-cols-3 gap-4 border-t border-white/15 pt-6">
-                <div>
-                  <div className="text-2xl font-extrabold tabular-nums text-white">
-                    {flagshipTest?.question_count ?? data.stats.approved_questions}
-                  </div>
-                  <div className="text-xs text-[#ddd6fe]">Bilingual Questions</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-extrabold tabular-nums text-white">
-                    {flagshipTest?.section_count ?? 5}
-                  </div>
-                  <div className="text-xs text-[#ddd6fe]">Exam Sections</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-extrabold tabular-nums text-white">
-                    {flagshipTest?.duration_minutes ?? 120}m
-                  </div>
-                  <div className="text-xs text-[#ddd6fe]">Timed CBT Duration</div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Flagship Exam Preview Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-[22px] border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-md">
-              <div className="rounded-2xl bg-white p-5 text-[#181326] shadow-sm">
-                <div className="flex items-center justify-between gap-2 border-b border-[#e8e3ef] pb-3.5">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3e8ff] text-[#6d28d9]">
-                      <Target className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <div className="text-xs font-bold text-[#181326]">Live Bilingual CBT Engine</div>
-                      <div className="text-[11px] text-[#6b6479]">English &amp; हिन्दी · NTA-Style Interface</div>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#be185d] whitespace-nowrap shrink-0 tabular-nums">
-                    <Timer className="h-3.5 w-3.5" />
-                    {flagshipTest ? `${flagshipTest.duration_minutes} Min` : '120 Min'}
-                  </span>
-                </div>
-
-                <div className="mt-4 space-y-2.5">
-                  <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#6d28d9]">
-                      Physical Education Exam Blueprint
-                    </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-xs font-semibold text-[#181326]">
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Anatomy &amp; Physiology
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Track &amp; Field Rules
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Biomechanics &amp; Training
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Olympic &amp; Sports History
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Languages</div>
-                      <div className="mt-0.5 text-xs font-extrabold text-[#6d28d9]">EN / हिन्दी</div>
-                    </div>
-                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Main Mock</div>
-                      <div className="mt-0.5 text-xs font-extrabold tabular-nums text-[#2b60b4]">
-                        {flagshipTest ? `${flagshipTest.question_count} Qs · ${flagshipTest.duration_minutes}m` : '125 Qs · 120m'}
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Marking</div>
-                      <div className="mt-0.5 text-xs font-extrabold tabular-nums text-[#15803d]">+1 / -0.25</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Quick-Access Navigation Tiles */}
-      <section className="relative z-10 mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {quickTiles.map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <CrawlLink
-                key={tile.title}
-                href={tile.path}
-                onNavigate={onNavigate}
-                className="group flex items-start gap-3.5 rounded-[18px] border border-[#e8e3ef] bg-white p-5 text-left shadow-[0_10px_30px_rgba(36,20,65,0.08)] transition hover:-translate-y-0.5 hover:border-[#cdb8f6]"
-              >
-                <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tile.accent} text-white shadow-sm`}
-                >
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-sm font-bold text-[#181326] group-hover:text-[#6d28d9]">
-                    {tile.title}
-                    {tile.requiresAuth && <Lock className="h-3.5 w-3.5 text-[#8d859c]" />}
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#6b6479]">{tile.desc}</p>
-                </div>
-              </CrawlLink>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 3. Flagship / Featured Mock Test */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
-              Official Physical Education Question Bank
-            </p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-              {data && data.featured_tests.length === 1
-                ? 'Flagship Physical Education Mock Test'
-                : 'Featured Physical Education Test Series'}
-            </h2>
-            <p className="mt-1.5 text-sm text-[#6b6479]">
-              Full-length computer-based Physical Education examination with live English &amp; हिन्दी switching and post-exam review.
-            </p>
-          </div>
-          <CrawlLink
-            href="/mock-tests"
-            onNavigate={onNavigate}
-            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
-          >
-            Open Test Catalog
-            <ArrowRight className="h-4 w-4" />
-          </CrawlLink>
-        </div>
-
-        {loading ? (
-          <LoadingSkeleton cards={1} />
-        ) : error ? (
-          <ErrorState message={error} onRetry={() => void loadHome()} />
-        ) : !data || data.featured_tests.length === 0 ? (
-          <EmptyState
-            title="No published tests available yet"
-            description="Published Physical Education mock tests will appear here automatically once released."
-          />
-        ) : data.featured_tests.length === 1 ? (
-          (() => {
-            const test = data.featured_tests[0];
-            const testPath = `/mock-tests/${test.slug || test.exam_id}`;
-            return (
-              <article className="overflow-hidden rounded-[22px] border border-[#e8e3ef] bg-white shadow-[0_12px_36px_rgba(36,20,65,0.07)]">
-                <div className="grid lg:grid-cols-12">
-                  <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-7">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#6b6479]">
-                        <span className="font-bold text-[#6d28d9]">{test.category_name}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-bold text-[#15803d]">Available Now</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Languages className="h-3.5 w-3.5 text-[#6d28d9]" />
-                          {test.language}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-[#181326] sm:text-[26px]">
-                        <CrawlLink href={testPath} onNavigate={onNavigate} className="hover:text-[#6d28d9]">
-                          {test.exam_name}
-                        </CrawlLink>
-                      </h3>
-
-                      <p className="mt-2.5 text-sm leading-relaxed text-[#6b6479]">
-                        Complete 125-question Physical Education examination structured into 5 timed sections of 25 questions each. Switch seamlessly between English, हिन्दी, or Bilingual side-by-side mode inside the exam interface.
-                      </p>
-
-                      {test.section_names.length > 0 && (
-                        <div className="mt-5 border-t border-[#f0ecf7] pt-4">
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#8d859c]">
-                            Included Exam Sections ({test.section_count})
-                          </div>
-                          <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-[#4c455c]">
-                            {test.section_names.map((sec, idx) => (
-                              <span key={sec} className="inline-flex items-center gap-1.5">
-                                <span className="text-[#6d28d9] tabular-nums">0{idx + 1}.</span>
-                                {sec}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-[#6b6479]">
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <CheckCircle2 className="h-4 w-4 text-[#15803d]" />
-                        Pause &amp; Resume enabled
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <ShieldCheck className="h-4 w-4 text-[#6d28d9]" />
-                        Server-verified scoring &amp; instant explanations
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col justify-between border-t border-[#e8e3ef] bg-[#f8f7fc] p-6 sm:p-8 lg:col-span-5 lg:border-t-0 lg:border-l">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#6d28d9]">
-                        Exam Format &amp; Scoring
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-3 gap-3">
-                        <div className="rounded-xl border border-[#e8e3ef] bg-white p-3.5 text-center">
-                          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
-                            <HelpCircle className="h-3.5 w-3.5 text-[#6d28d9]" />
-                            Questions
-                          </div>
-                          <div className="mt-1 text-xl font-extrabold text-[#181326] tabular-nums">
-                            {test.question_count}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-[#e8e3ef] bg-white p-3.5 text-center">
-                          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
-                            <Clock className="h-3.5 w-3.5 text-[#db2777]" />
-                            Minutes
-                          </div>
-                          <div className="mt-1 text-xl font-extrabold text-[#181326] tabular-nums">
-                            {test.duration_minutes}
-                          </div>
-                        </div>
-                        <div className="rounded-xl border border-[#e8e3ef] bg-white p-3.5 text-center">
-                          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
-                            <Award className="h-3.5 w-3.5 text-[#6d28d9]" />
-                            Max Marks
-                          </div>
-                          <div className="mt-1 text-xl font-extrabold text-[#181326] tabular-nums">
-                            {test.total_marks}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 space-y-2 rounded-xl border border-[#e8e3ef] bg-white p-4 text-xs text-[#4c455c]">
-                        <div className="flex justify-between">
-                          <span>Correct Answer</span>
-                          <strong className="text-[#15803d] tabular-nums">+{test.default_marks} mark</strong>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Incorrect Answer</span>
-                          <strong className="text-[#b91c1c] tabular-nums">-{test.negative_marks} mark</strong>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Attempt Policy</span>
-                          <strong className="text-[#181326]">
-                            {test.attempt_limit !== null ? `${test.attempt_limit} attempt(s)` : 'Multiple attempts'}
-                          </strong>
-                        </div>
-                      </div>
-                    </div>
-
-                    <CrawlLink
-                      href={testPath}
-                      onNavigate={onNavigate}
-                      className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#5b21b6]"
-                    >
-                      Attempt Mock Test
-                      <ArrowRight className="h-4 w-4" />
-                    </CrawlLink>
-                  </div>
-                </div>
-              </article>
-            );
-          })()
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {data.featured_tests.map((test) => (
-              <TestCard
-                key={test.exam_id}
-                test={test}
-                onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
-              />
             ))}
           </div>
-        )}
+        </div>
+      </div>
+
+      {/* 2. Guidely-Style Full-Width Interactive Hero Banner Carousel */}
+      <section
+        className="relative bg-white pt-4 pb-6"
+        onMouseEnter={() => setCarouselPaused(true)}
+        onMouseLeave={() => setCarouselPaused(false)}
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div
+            className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${currentSlide.gradient} text-white shadow-[0_14px_34px_rgba(26,29,61,0.18)]`}
+          >
+            {/* Subtle decorative radial highlights */}
+            <div
+              className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#2563EB]/20 blur-3xl"
+              aria-hidden="true"
+            />
+
+            <div className="relative grid items-center gap-7 px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-12 lg:px-14 lg:py-11">
+              <div className="lg:col-span-7">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#FDE68A] backdrop-blur-xs">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {currentSlide.eyebrow}
+                </span>
+
+                <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl lg:text-[42px]">
+                  <span className="block text-[#FACC15]">{currentSlide.highlightTop}</span>
+                  <span className="mt-1 block">{currentSlide.highlightAccent}</span>
+                </h1>
+
+                <p className="mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/88 sm:text-[15.5px]">
+                  {currentSlide.subtitle}
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <CrawlLink
+                    href={currentSlide.ctaHref}
+                    onNavigate={onNavigate}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-6 py-3 text-[13.5px] font-bold text-[#1A1D3D] shadow-sm transition hover:bg-[#FDE047] whitespace-nowrap"
+                  >
+                    {currentSlide.ctaLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </CrawlLink>
+                  <CrawlLink
+                    href={currentSlide.secondaryHref}
+                    onNavigate={onNavigate}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[13.5px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 whitespace-nowrap"
+                  >
+                    {currentSlide.secondaryLabel}
+                  </CrawlLink>
+                </div>
+              </div>
+
+              {/* Right floating white exam card — signature Guidely hero banner structure */}
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl bg-white p-5 text-[#111827] shadow-xl sm:p-6">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#EAECEF] pb-3">
+                    <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
+                      {currentSlide.cardTitle}
+                    </span>
+                    <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-bold text-[#15803D]">
+                      Live Now
+                    </span>
+                  </div>
+
+                  <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+                    {currentSlide.cardRows.map((row) => (
+                      <div
+                        key={row.label}
+                        className="rounded-xl border border-[#EAECEF] bg-[#F7F8FC] px-3 py-2.5"
+                      >
+                        <div className="text-[11px] font-medium text-[#6B7280]">{row.label}</div>
+                        <div className="mt-0.5 text-[13.5px] font-bold text-[#1A1D3D] tabular-nums">
+                          {row.value}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <CrawlLink
+                    href={currentSlide.ctaHref}
+                    onNavigate={onNavigate}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#8A1C7C] px-4 py-2.5 text-[13.5px] font-bold text-white shadow-xs transition hover:bg-[#6E1463]"
+                  >
+                    {currentSlide.ctaLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </CrawlLink>
+                </div>
+              </div>
+            </div>
+
+            {/* Carousel prev/next controls */}
+            <button
+              type="button"
+              onClick={() => setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+              aria-label="Previous slide"
+              className="absolute left-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white sm:inline-flex"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSlide((prev) => (prev + 1) % heroSlides.length)}
+              aria-label="Next slide"
+              className="absolute right-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white sm:inline-flex"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+
+            {/* Carousel dot indicators */}
+            <div className="relative flex items-center justify-center gap-2 pb-4">
+              {heroSlides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveSlide(idx)}
+                  aria-label={`Go to slide ${idx + 1}`}
+                  className={`h-2 rounded-full transition-all ${
+                    activeSlide === idx ? 'w-7 bg-[#FACC15]' : 'w-2 bg-white/40 hover:bg-white/70'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* 4. Competitive Exams Covered Across India (SEO Pillar Strip) */}
-      <section className="border-t border-[#e8e3ef] bg-white py-14">
+      {/* 3. Guidely-Style 4-Column Quick-Access Category Box */}
+      <section className="pb-12 pt-2">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_4px_18px_rgba(26,29,61,0.04)] sm:p-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-[#EAECEF]">
+              {quickCategoryGroups.map((group, gIdx) => (
+                <div key={group.heading} className={gIdx > 0 ? 'lg:pl-6' : ''}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="text-[14.5px] font-bold text-[#1A1D3D]">{group.heading}</h2>
+                    <span className="text-[11px] text-[#6B7280]">{group.sub}</span>
+                  </div>
+                  <div className="mt-3.5 grid grid-cols-3 gap-2.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <CrawlLink
+                          key={item.label}
+                          href={item.href}
+                          onNavigate={onNavigate}
+                          className="group relative flex flex-col items-center rounded-xl border border-transparent p-2 text-center transition hover:border-[#F3D1EC] hover:bg-[#FDF2FA]/60"
+                        >
+                          {item.tag && (
+                            <span className="absolute -top-1 right-1 rounded bg-[#8A1C7C] px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wide text-white">
+                              {item.tag}
+                            </span>
+                          )}
+                          <span
+                            className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.tint} transition-transform group-hover:scale-105`}
+                          >
+                            <Icon className="h-[18px] w-[18px]" />
+                          </span>
+                          <span className="mt-1.5 text-[11.5px] font-semibold leading-tight text-[#374151] group-hover:text-[#8A1C7C]">
+                            {item.label}
+                          </span>
+                        </CrawlLink>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Popular Mock Tests & Exam Tracks (Guidely 4-Column Package Cards) */}
+      <section className="border-t border-[#E5E7EB] bg-white py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
-                India Physical Education Exam Coverage
+              <p className="text-xs font-bold uppercase tracking-[0.09em] text-[#8A1C7C]">
+                India’s First Physical Education CBT Test Series
               </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-                Designed for Every Major Physical Education Exam
+              <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[28px]">
+                Popular Mock Tests &amp; Exam Packages
               </h2>
-              <p className="mt-1.5 max-w-2xl text-sm text-[#6b6479]">
-                Aligned with official exam blueprints for university eligibility, central &amp; state school teacher recruitment, and degree entrances.
+              <p className="mt-1 text-sm text-[#4B5563]">
+                Real NTA-format bilingual CBT mock tests and structured test series built exclusively for Physical Education aspirants across India.
               </p>
             </div>
             <CrawlLink
-              href="/physical-education-exams"
+              href="/mock-tests"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2 text-xs font-semibold text-[#8A1C7C] transition hover:bg-[#8A1C7C] hover:text-white sm:self-auto whitespace-nowrap shrink-0"
             >
-              Read Complete Exam Guide
-              <ArrowRight className="h-4 w-4" />
+              View All Mock Tests
+              <ArrowRight className="h-3.5 w-3.5" />
             </CrawlLink>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {EXAM_COVERAGE_PILLARS.map((item) => (
-              <article
-                key={item.title}
-                className="flex flex-col justify-between rounded-[18px] border border-[#e8e3ef] bg-[#f8f7fc] p-6"
-              >
-                <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#be185d]">
-                    {item.tag}
-                  </p>
-                  <h3 className="mt-2 text-lg font-extrabold leading-snug text-[#181326]">
-                    {item.title}
+          {loading ? (
+            <LoadingSkeleton cards={4} />
+          ) : error ? (
+            <ErrorState message={error} onRetry={() => void loadHome()} />
+          ) : !data || data.featured_tests.length === 0 ? (
+            <EmptyState
+              title="No published tests available yet"
+              description="Published Physical Education mock tests will appear here automatically once released."
+            />
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {data.featured_tests.map((test) => (
+                <TestCard
+                  key={test.exam_id}
+                  test={test}
+                  onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
+                />
+              ))}
+
+              {/* Fill remaining slots up to 4 columns with structured Exam Track Packages */}
+              {EXAM_TRACK_PACKAGES.slice(0, Math.max(0, 4 - data.featured_tests.length)).map((pkg) => (
+                <article
+                  key={pkg.title}
+                  className={`group flex flex-col rounded-2xl border border-[#E5E7EB] border-t-4 ${pkg.accentBorder} bg-white p-5 shadow-[0_2px_10px_rgba(26,29,61,0.04)] transition hover:shadow-[0_10px_28px_rgba(26,29,61,0.08)]`}
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#8A1C7C]">
+                    {pkg.badge}
+                  </span>
+                  <h3 className="mt-1.5 text-[16.5px] font-bold leading-snug tracking-[-0.015em] text-[#1A1D3D]">
+                    {pkg.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4c455c]">{item.desc}</p>
+                  <p className="mt-1 text-xs text-[#6B7280]">{pkg.subtitle}</p>
+
+                  <ul className="mt-4 space-y-2 border-t border-[#F3F4F6] pt-3.5 text-[12.5px] text-[#374151]">
+                    {pkg.bullets.map((b) => (
+                      <li key={b} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#15803D]" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-auto pt-5">
+                    <CrawlLink
+                      href={pkg.href}
+                      onNavigate={onNavigate}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2.5 text-[13px] font-semibold text-[#8A1C7C] transition group-hover:border-[#8A1C7C] group-hover:bg-[#8A1C7C] group-hover:text-white"
+                    >
+                      {pkg.ctaLabel}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </CrawlLink>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {/* Extra recently added mock tests if > 1 published */}
+          {extraLatestTests.length > 0 && (
+            <div className="mt-10 border-t border-[#EAECEF] pt-10">
+              <div className="mb-5 flex items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-[#1A1D3D]">Latest Published Mock Tests</h3>
+                <CrawlLink
+                  href="/mock-tests?sort=latest"
+                  onNavigate={onNavigate}
+                  className="text-xs font-semibold text-[#8A1C7C] hover:underline"
+                >
+                  See all latest →
+                </CrawlLink>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {extraLatestTests.map((test) => (
+                  <TestCard
+                    key={test.exam_id}
+                    test={test}
+                    onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Guidely-Style "All-in-One Package" Dark Showcase Split Section */}
+      <section className="border-t border-[#E5E7EB] bg-[#F7F8FC] py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            {/* Left Sleek Dark Midnight-Navy to Plum Showcase Card */}
+            <div className="lg:col-span-5">
+              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1A1D3D] via-[#3A1554] to-[#7A186F] p-7 text-white shadow-[0_18px_40px_rgba(26,29,61,0.22)] sm:p-8">
+                <div
+                  className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#2563EB]/25 blur-2xl"
+                  aria-hidden="true"
+                />
+                <div className="relative">
+                  <div className="flex items-center gap-3">
+                    <BrandMark className="h-9 w-9" inverted />
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#FACC15]">
+                        India’s 1st PE Real-CBT Suite
+                      </div>
+                      <div className="text-lg font-bold text-white">The Physical Education</div>
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-sm leading-relaxed text-white/85">
+                    India’s first dedicated Physical Education test series platform with a real NTA Computer-Based Test (CBT) interface—bilingual mocks, topic drills, and deep score analytics in one place.
+                  </p>
+
+                  <div className="mt-6 space-y-3">
+                    {[
+                      { icon: FileText, text: `${flagshipTest?.question_count ?? 125}-Question Full-Length Bilingual CBT` },
+                      { icon: Languages, text: 'Seamless English & हिन्दी Question Toggle' },
+                      { icon: ShieldCheck, text: 'Server-Verified Scoring & Instant Solutions' },
+                      { icon: Clock, text: '24×7 Web & Mobile Practice with Auto-Save' },
+                    ].map((row) => {
+                      const Icon = row.icon;
+                      return (
+                        <div
+                          key={row.text}
+                          className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-[13px] font-medium text-white backdrop-blur-xs"
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-[#FACC15]" />
+                          <span>{row.text}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Right Clean Feature Breakdown matching Guidely's Platinum Feature Grid */}
+            <div className="lg:col-span-7">
+              <p className="text-xs font-bold uppercase tracking-[0.09em] text-[#8A1C7C]">
+                Exam-Ready Preparation Ecosystem
+              </p>
+              <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[32px]">
+                Get Complete Preparation for Every Physical Education Exam
+              </h2>
+              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#4B5563]">
+                Quality content, smarter CBT practice, and authentic NTA exam timing—engineered for speed, zero lag on every question click, and persistent student accounts.
+              </p>
+
+              <div className="mt-7 grid gap-5 sm:grid-cols-2">
+                {[
+                  {
+                    icon: FileText,
+                    title: 'Full-Length & Sectional Mocks',
+                    desc: 'Practice real 120-minute CBT papers divided into balanced 25-question sections with negative marking.',
+                  },
+                  {
+                    icon: BookOpen,
+                    title: 'Topic-Wise MCQ Practice',
+                    desc: 'Drill Anatomy, Physiology, Biomechanics, Sports Training, and Test & Measurement at your own pace.',
+                  },
+                  {
+                    icon: BarChart3,
+                    title: 'Section-Wise Score Analytics',
+                    desc: 'Review every attempted question with correct answer keys, accuracy breakdowns, and detailed explanations.',
+                  },
+                  {
+                    icon: Compass,
+                    title: 'Zero-Lag Exam Experience',
+                    desc: 'Instant 0 ms question switching, reliable mobile exam controls, and automatic response saving.',
+                  },
+                ].map((feat) => {
+                  const Icon = feat.icon;
+                  return (
+                    <div key={feat.title} className="flex items-start gap-3.5">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2FA] border border-[#F3D1EC] text-[#8A1C7C]">
+                        <Icon className="h-[18px] w-[18px]" />
+                      </span>
+                      <div>
+                        <h3 className="text-[14.5px] font-bold text-[#1A1D3D]">{feat.title}</h3>
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-[#4B5563]">{feat.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <CrawlLink
+                  href={freeMockPath}
+                  onNavigate={onNavigate}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6E1463]"
+                >
+                  Start Free Mock Test
+                  <ArrowRight className="h-4 w-4" />
+                </CrawlLink>
                 <CrawlLink
                   href="/physical-education-exams"
                   onNavigate={onNavigate}
-                  className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-5 py-3 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C]"
                 >
-                  View Syllabus &amp; Pattern
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  View Syllabus Guide
                 </CrawlLink>
-              </article>
-            ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 5. Subject-Wise Preparation */}
-      <section className="border-t border-[#e8e3ef] bg-[#f8f7fc] py-14">
+      {/* 6. Subject-Wise Preparation Grid */}
+      <section className="border-t border-[#E5E7EB] bg-white py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#be185d]">
+              <p className="text-xs font-bold uppercase tracking-[0.09em] text-[#2563EB]">
                 Structured Physical Education Syllabus
               </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+              <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[28px]">
                 Subject-Wise Preparation
               </h2>
-              <p className="mt-1.5 text-sm text-[#6b6479]">
-                Strengthen your fundamentals across every core Physical Education and Sports Science domain.
+              <p className="mt-1 text-sm text-[#4B5563]">
+                Strengthen your command across every core Physical Education and Sports Science domain.
               </p>
             </div>
             <CrawlLink
               href="/practice-questions"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#1D4ED8] transition hover:bg-[#2563EB] hover:text-white sm:self-auto whitespace-nowrap shrink-0"
             >
               Explore All Subjects
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </CrawlLink>
           </div>
 
@@ -576,183 +797,356 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 6. Platform Benefits + Founder E-E-A-T Spotlight */}
-      <section className="border-t border-[#e8e3ef] bg-white py-14">
+      {/* 7. Why The Physical Education? (Guidely 4-Card Strip) + Founder Khilesh Sethiya Spotlight */}
+      <section className="border-t border-[#E5E7EB] bg-[#F7F8FC] py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
-                Built for Real CBT Confidence
-              </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-                Everything You Need to Score Higher in Physical Education
-              </h2>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {[
-                  {
-                    icon: Clock,
-                    title: 'Authentic NTA-Style CBT Engine',
-                    text: 'Section tabs, live countdown timer, instant 0 ms question palette, and mark-for-review workflow mirroring national Physical Education CBT exams.',
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: 'Protected Server-Side Scoring',
-                    text: 'Answer keys remain locked on the server during active sessions and unlock only after official submission.',
-                  },
-                  {
-                    icon: BarChart3,
-                    title: 'Section-Wise Accuracy Analytics',
-                    text: 'Pinpoint exact scoring patterns across Anatomy, Biomechanics, Sports Training, and Test & Measurement.',
-                  },
-                  {
-                    icon: Compass,
-                    title: 'Persistent Sessions & Resume',
-                    text: 'Stay logged in across refreshes and autosave every response continuously so interrupted tests resume cleanly.',
-                  },
-                ].map((benefit) => {
-                  const Icon = benefit.icon;
-                  return (
-                    <div
-                      key={benefit.title}
-                      className="rounded-[18px] border border-[#e8e3ef] bg-[#f8f7fc] p-5"
-                    >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#6d28d9] shadow-sm">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <h3 className="mt-3.5 text-base font-bold text-[#181326]">{benefit.title}</h3>
-                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#4c455c]">{benefit.text}</p>
-                    </div>
-                  );
-                })}
+          <div className="text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
+              Why The Physical Education?
+            </p>
+            <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[32px]">
+              India’s First Physical Education-Based Test Series Platform with Real CBT Format
+            </h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm text-[#4B5563]">
+              Purpose-built for Physical Education aspirants—combining authentic NTA CBT exam simulation, academic depth, and live bilingual English &amp; हिन्दी support.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {WHY_PLATFORM_CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.title}
+                  className="flex flex-col items-center rounded-2xl border border-[#E5E7EB] bg-white p-6 text-center shadow-[0_3px_12px_rgba(26,29,61,0.04)]"
+                >
+                  <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${card.bg} ${card.color}`}>
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-4 text-[15.5px] font-bold text-[#1A1D3D]">{card.title}</h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-[#4B5563]">{card.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Founder Khilesh Sethiya Academic Trust Card */}
+          <div className="mt-10 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_18px_rgba(26,29,61,0.05)]">
+            <div className="grid items-center lg:grid-cols-12">
+              <div className="p-6 sm:p-8 lg:col-span-8">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF2FA] border border-[#F3D1EC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  Meet Our Founder &amp; Academic Mentor
+                </span>
+                <h3 className="mt-3 text-2xl font-bold tracking-[-0.02em] text-[#1A1D3D]">
+                  Khilesh Sethiya — Founder, The Physical Education
+                </h3>
+                <p className="mt-1 text-xs font-semibold text-[#2563EB]">
+                  B.P.Ed., M.P.Ed., Pursuing Ph.D. in Physical Education · UGC NET Qualified
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#4B5563]">
+                  With a strong academic foundation and hands-on experience in UGC NET, TGT, and PGT Physical Education recruitment examinations, Khilesh Sethiya founded The Physical Education to provide quality, affordable, and exam-oriented preparation resources to aspirants across India.
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#1A1D3D]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+                    Bilingual Study Materials
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+                    Exam-Focused Mock Series
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+                    Prepare Smart. Practice More. Achieve Success.
+                  </span>
+                </div>
+              </div>
+              <div className="flex h-full flex-col justify-center border-t border-[#EAECEF] bg-gradient-to-br from-[#FDF2FA] to-[#EFF6FF] p-6 sm:p-8 lg:col-span-4 lg:border-t-0 lg:border-l">
+                <div className="text-xs font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
+                  Our Mission &amp; Vision
+                </div>
+                <p className="mt-2 text-[13px] leading-relaxed text-[#374151]">
+                  Empowering Physical Education aspirants across India through authentic CBT mock tests, topic-wise practice MCQs, and clear academic guidance.
+                </p>
+                <CrawlLink
+                  href="/about-us"
+                  onNavigate={onNavigate}
+                  className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#1A1D3D] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#8A1C7C]"
+                >
+                  Read Founder Profile &amp; Mission
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </CrawlLink>
+              </div>
+            </div>
+          </div>
+
+          {/* Guidely-Style 4-Metric Trust Strip (Honest, Real Platform Numbers) */}
+          <div className="mt-8 grid grid-cols-2 gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xs sm:grid-cols-4">
+            <div className="flex flex-col items-center text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FDF2FA] text-[#8A1C7C]">
+                <HelpCircle className="h-5 w-5" />
+              </span>
+              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+                {data?.stats.approved_questions ?? flagshipTest?.question_count ?? 125}+
+              </div>
+              <div className="text-xs font-medium text-[#6B7280]">Verified Bilingual MCQs</div>
+            </div>
+            <div className="flex flex-col items-center text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                <Layers className="h-5 w-5" />
+              </span>
+              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+                {flagshipTest?.section_count ?? 5} Sections
+              </div>
+              <div className="text-xs font-medium text-[#6B7280]">Structured Exam Blueprint</div>
+            </div>
+            <div className="flex flex-col items-center text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#D97706]">
+                <Clock className="h-5 w-5" />
+              </span>
+              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+                {flagshipTest?.duration_minutes ?? 120} Min
+              </div>
+              <div className="text-xs font-medium text-[#6B7280]">Timed NTA CBT Engine</div>
+            </div>
+            <div className="flex flex-col items-center text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#0F766E]">
+                <Award className="h-5 w-5" />
+              </span>
+              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+                8+ Exams
+              </div>
+              <div className="text-xs font-medium text-[#6B7280]">NET, TGT, PGT, B.P.Ed, M.P.Ed</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Guidely Signature Full-Width Plum-Navy CTA Banner */}
+      <section className="bg-gradient-to-r from-[#8A1C7C] via-[#5E1A75] to-[#1A1D3D] py-12 text-white">
+        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+          <h2 className="text-2xl font-bold tracking-[-0.025em] sm:text-3xl">
+            Practice on India’s First Real-CBT Physical Education Platform
+          </h2>
+          <p className="mt-2.5 text-sm text-white/85 sm:text-base">
+            Experience real exam-hall CBT testing for UGC NET, TGT, PGT, and B.P.Ed./M.P.Ed. entrances. Prepare Smart. Practice More. Achieve Success.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <CrawlLink
+              href={user ? '/dashboard' : '/register'}
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-bold text-[#8A1C7C] shadow-md transition hover:bg-[#FDF2FA]"
+            >
+              {user ? 'Open Student Dashboard' : 'Sign Up Free Now'}
+              <ArrowRight className="h-4 w-4" />
+            </CrawlLink>
+            <CrawlLink
+              href={freeMockPath}
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              Try Free 125-Q Mock Test
+            </CrawlLink>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Guidely-Style Categorized Exam Directory & Quick Access Cards */}
+      <section className="border-b border-[#E5E7EB] bg-white py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="grid gap-6 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-[14px] font-bold text-[#1A1D3D]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDF2FA] text-[#8A1C7C]">
+                    <GraduationCap className="h-4 w-4" />
+                  </span>
+                  UGC NET &amp; SET
+                </h3>
+                <ul className="mt-3 space-y-2 text-[12.5px] text-[#4B5563]">
+                  <li>
+                    <CrawlLink href="/physical-education-exams" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • UGC NET Paper 2 Physical Education
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • UGC NET Bilingual CBT Mock Tests
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/physical-education-exams" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • State SET Physical Education
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/practice-questions" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • Research &amp; Statistics PE MCQs
+                    </CrawlLink>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="flex items-center gap-2 text-[14px] font-bold text-[#1A1D3D]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                    <Award className="h-4 w-4" />
+                  </span>
+                  TGT &amp; PGT Recruitment
+                </h3>
+                <ul className="mt-3 space-y-2 text-[12.5px] text-[#4B5563]">
+                  <li>
+                    <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • KVS TGT Physical &amp; Health Education
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • NVS PGT Physical Education
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • DSSSB Physical Education Teacher (PET)
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/physical-education-exams" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • UP TGT / PGT &amp; HTET / Rajasthan PTI
+                    </CrawlLink>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="flex items-center gap-2 text-[14px] font-bold text-[#1A1D3D]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#0F766E]">
+                    <BookOpen className="h-4 w-4" />
+                  </span>
+                  Entrances &amp; Core Units
+                </h3>
+                <ul className="mt-3 space-y-2 text-[12.5px] text-[#4B5563]">
+                  <li>
+                    <CrawlLink href="/physical-education-exams" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • B.P.Ed. &amp; M.P.Ed. Entrance Prep
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/physical-education-exams" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • CUET PG Physical Education
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/practice-questions?search=Anatomy" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • Anatomy &amp; Exercise Physiology
+                    </CrawlLink>
+                  </li>
+                  <li>
+                    <CrawlLink href="/practice-questions?search=Biomechanics" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • Kinesiology, Biomechanics &amp; Training
+                    </CrawlLink>
+                  </li>
+                </ul>
               </div>
             </div>
 
-            {/* Founder Trust & Academic Leadership Card */}
-            <div className="lg:col-span-5">
-              <div className="flex h-full flex-col justify-between rounded-[22px] bg-gradient-to-br from-[#2e1065] via-[#5b21b6] to-[#9d174d] p-7 text-white shadow-xl">
-                <div>
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[#f9a8d4]">
-                    <GraduationCap className="h-4 w-4" />
-                    Founded by an Educator &amp; Researcher
-                  </p>
-                  <h3 className="mt-3 text-2xl font-extrabold leading-tight">
-                    Guided by Khilesh Sethiya
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-[#f3e8ff]">
-                    B.P.Ed., M.P.Ed., Ph.D. Scholar · UGC NET Qualified · Founder – The Physical Education
-                  </p>
-                  <p className="mt-4 text-sm leading-relaxed text-[#ede9fe]">
-                    Built with first-hand experience across UGC NET, TGT, and PGT Physical Education recruitment examinations to deliver quality, affordable, and exam-oriented preparation to aspirants across India.
-                  </p>
-                  <ul className="mt-5 space-y-2.5 text-sm text-white/95">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
-                      <span>Curated bilingual mock test series &amp; topic-wise MCQs</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
-                      <span>Prepare Smart. Practice More. Achieve Success.</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
-                      <span>Empowering Physical Education Aspirants Across India</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <CrawlLink
-                    href="/about-us"
-                    onNavigate={onNavigate}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#5b21b6] transition hover:bg-[#f3e8ff] whitespace-nowrap"
-                  >
-                    Meet Our Founder
-                    <ArrowRight className="h-4 w-4" />
-                  </CrawlLink>
-                </div>
+            {/* Right Quick Access Cards matching Guidely's bottom right column */}
+            <div className="space-y-3 lg:col-span-4">
+              <div className="text-xs font-bold uppercase tracking-[0.08em] text-[#6B7280]">
+                Quick Access
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                {[
+                  {
+                    icon: FileText,
+                    bg: 'bg-[#FDF2FA] text-[#8A1C7C]',
+                    title: 'Free 125-Q Bilingual Mock',
+                    sub: 'Attempt full NTA CBT exam now',
+                    href: freeMockPath,
+                  },
+                  {
+                    icon: HelpCircle,
+                    bg: 'bg-[#EFF6FF] text-[#2563EB]',
+                    title: 'Topic-Wise Practice Quiz',
+                    sub: 'Instant answer keys & explanations',
+                    href: '/practice-questions',
+                  },
+                  {
+                    icon: BarChart3,
+                    bg: 'bg-[#ECFDF5] text-[#0F766E]',
+                    title: 'Score Reports & Analytics',
+                    sub: 'Track section accuracy over time',
+                    href: user ? '/results' : '/login?next=%2Fresults',
+                  },
+                ].map((qa) => {
+                  const Icon = qa.icon;
+                  return (
+                    <CrawlLink
+                      key={qa.title}
+                      href={qa.href}
+                      onNavigate={onNavigate}
+                      className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FC] p-3 transition hover:border-[#F3D1EC] hover:bg-white"
+                    >
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${qa.bg}`}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-bold text-[#1A1D3D]">{qa.title}</div>
+                        <div className="text-[11.5px] text-[#6B7280]">{qa.sub}</div>
+                      </div>
+                      <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-[#9CA3AF]" />
+                    </CrawlLink>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 7. Additional Newly Published Tests */}
-      {extraLatestTests.length > 0 && (
-        <section className="border-t border-[#e8e3ef] bg-[#f8f7fc] py-14">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
-                  Recently Added
-                </p>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326]">
-                  More Published Physical Education Mock Tests
-                </h2>
-              </div>
-              <CrawlLink
-                href="/mock-tests?sort=latest"
-                onNavigate={onNavigate}
-                className="text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
-              >
-                Browse full catalog →
-              </CrawlLink>
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {extraLatestTests.map((test) => (
-                <TestCard
-                  key={test.exam_id}
-                  test={test}
-                  onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
-                />
-              ))}
-            </div>
+      {/* 10. Frequently Asked Questions (Synced 1:1 with FAQPage JSON-LD) */}
+      <section className="bg-[#F7F8FC] py-14">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
+              Help &amp; Guidance
+            </p>
+            <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[28px]">
+              Frequently Asked Questions
+            </h2>
+            <p className="mt-1 text-sm text-[#4B5563]">
+              Answers about Physical Education mock tests, bilingual English/Hindi switching, scoring, and persistent sessions.
+            </p>
           </div>
-        </section>
-      )}
 
-      {/* 8. Frequently Asked Questions (Synced 1:1 with FAQPage JSON-LD) */}
-      <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
-            Help &amp; Guidance
-          </p>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-            Physical Education Preparation — Frequently Asked Questions
-          </h2>
-          <p className="mt-1.5 text-sm text-[#6b6479]">
-            Quick answers about UGC NET, TGT/PGT mock tests, bilingual switching, scoring, and account sessions.
-          </p>
-        </div>
-
-        <div className="mt-8 space-y-3">
-          {HOME_FAQS.map((item, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div
-                key={item.q}
-                className="overflow-hidden rounded-[16px] border border-[#e8e3ef] bg-white"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-[#181326] hover:bg-[#f8f7fc]"
-                >
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#6d28d9] transition-transform ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="border-t border-[#f0ecf7] px-5 py-4 text-sm leading-relaxed text-[#4c455c]">
-                    {item.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          <div className="mt-7 divide-y divide-[#EAECEF] rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
+            {HOME_FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left text-[14px] font-semibold text-[#1A1D3D] transition hover:bg-[#FDF2FA]/50"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[#6B7280] transition-transform ${
+                        isOpen ? 'rotate-180 text-[#8A1C7C]' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-6 pb-5 text-[13.5px] leading-relaxed text-[#4B5563]">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>

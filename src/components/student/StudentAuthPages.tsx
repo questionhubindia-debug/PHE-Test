@@ -100,14 +100,14 @@ function AuthPageFrame({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-[calc(100vh-72px)] items-center justify-center bg-[#f8f7fc] px-4 py-10 sm:px-6">
+    <div className="flex min-h-[calc(100vh-68px)] items-center justify-center bg-[#F8F9FA] px-4 py-10 sm:px-6">
       <div className="w-full max-w-[460px]">
         <div className="mb-6 flex justify-center">
           <BrandLogo onClick={() => onNavigate('/')} />
         </div>
-        <div className="rounded-[22px] border border-[#e8e3ef] bg-white p-7 shadow-[0_14px_38px_rgba(36,20,65,0.07)] sm:p-8">
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#181326]">{title}</h1>
-          <p className="mt-1.5 text-sm text-[#6b6479]">{subtitle}</p>
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-7 sm:p-8">
+          <h1 className="text-2xl font-medium tracking-[-0.03em] text-[#111318]">{title}</h1>
+          <p className="mt-1.5 text-sm text-[#5F6368]">{subtitle}</p>
           <div className="mt-6">{children}</div>
         </div>
       </div>
@@ -186,15 +186,15 @@ export function LoginPage({
             type="button"
             disabled={googleLoading || submitting}
             onClick={() => void triggerGoogle()}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-sm font-semibold text-[#181326] transition hover:bg-[#f8f7fc]"
+            className="flex w-full items-center justify-center gap-2.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-medium text-[#111318] transition hover:bg-[#F4F5F7]"
           >
-            <ShieldCheck className="h-4 w-4 text-[#6d28d9]" />
+            <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
             {googleLoading ? 'Connecting to Google…' : 'Continue with Google'}
           </button>
-          <div className="my-5 flex items-center gap-3 text-xs text-[#8d859c]">
-            <div className="h-px flex-1 bg-[#e8e3ef]" />
+          <div className="my-5 flex items-center gap-3 text-xs text-[#6B7280]">
+            <div className="h-px flex-1 bg-[#EAECEF]" />
             <span>or sign in with email</span>
-            <div className="h-px flex-1 bg-[#e8e3ef]" />
+            <div className="h-px flex-1 bg-[#EAECEF]" />
           </div>
         </>
       )}
@@ -208,7 +208,7 @@ export function LoginPage({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="student@example.com"
-            className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none transition focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+            className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
           />
         </AuthFormField>
 
@@ -225,7 +225,7 @@ export function LoginPage({
           <button
             type="button"
             onClick={() => onNavigate('/forgot-password')}
-            className="text-xs font-semibold text-[#6d28d9] hover:text-[#5b21b6]"
+            className="text-xs font-medium text-[#2563EB] hover:text-[#1D4ED8]"
           >
             Forgot password?
           </button>
@@ -234,21 +234,21 @@ export function LoginPage({
         <button
           type="submit"
           disabled={submitting || googleLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#5b21b6]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
         >
           {submitting ? 'Signing in…' : 'Sign In'}
           <ArrowRight className="h-4 w-4" />
         </button>
       </form>
 
-      <div className="mt-6 border-t border-[#e8e3ef] pt-5 text-center text-xs text-[#6b6479]">
+      <div className="mt-6 border-t border-[#EAECEF] pt-5 text-center text-xs text-[#5F6368]">
         New to The Physical Education?{' '}
         <button
           type="button"
           onClick={() =>
             onNavigate(nextPath ? `/register?next=${encodeURIComponent(targetRedirect)}` : '/register')
           }
-          className="font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+          className="font-semibold text-[#8A1C7C] hover:text-[#6E1463]"
         >
           Create a free account
         </button>
@@ -348,15 +348,15 @@ export function RegisterPage({
             type="button"
             disabled={googleLoading || submitting}
             onClick={() => void triggerGoogle()}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-sm font-semibold text-[#181326] transition hover:bg-[#f8f7fc]"
+            className="flex w-full items-center justify-center gap-2.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-medium text-[#111318] transition hover:bg-[#F4F5F7]"
           >
-            <ShieldCheck className="h-4 w-4 text-[#6d28d9]" />
+            <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
             {googleLoading ? 'Connecting to Google…' : 'Sign up with Google'}
           </button>
-          <div className="my-5 flex items-center gap-3 text-xs text-[#8d859c]">
-            <div className="h-px flex-1 bg-[#e8e3ef]" />
+          <div className="my-5 flex items-center gap-3 text-xs text-[#6B7280]">
+            <div className="h-px flex-1 bg-[#EAECEF]" />
             <span>or register with email</span>
-            <div className="h-px flex-1 bg-[#e8e3ef]" />
+            <div className="h-px flex-1 bg-[#EAECEF]" />
           </div>
         </>
       )}
@@ -370,7 +370,7 @@ export function RegisterPage({
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="e.g. Aarav Sharma"
-            className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none transition focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+            className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
           />
         </AuthFormField>
 
@@ -382,7 +382,7 @@ export function RegisterPage({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="student@example.com"
-            className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none transition focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+            className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
           />
         </AuthFormField>
 
@@ -391,7 +391,7 @@ export function RegisterPage({
             id="reg-target"
             value={targetExam}
             onChange={(e) => setTargetExam(e.target.value)}
-            className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none transition focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+            className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
           >
             {TARGET_EXAM_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
@@ -429,19 +429,19 @@ export function RegisterPage({
         </AuthFormField>
 
         <div>
-          <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[#4c455c]">
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[#4B5563]">
             <input
               type="checkbox"
               checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded accent-[#6d28d9]"
+              className="mt-0.5 h-4 w-4 rounded accent-[#111318]"
             />
             <span>
               I agree to the{' '}
               <button
                 type="button"
                 onClick={() => onNavigate('/terms-and-conditions')}
-                className="font-bold text-[#6d28d9] hover:underline"
+                className="font-semibold text-[#2563EB] hover:underline"
               >
                 Terms &amp; Conditions
               </button>
@@ -449,7 +449,7 @@ export function RegisterPage({
               <button
                 type="button"
                 onClick={() => onNavigate('/privacy-policy')}
-                className="font-bold text-[#6d28d9] hover:underline"
+                className="font-semibold text-[#2563EB] hover:underline"
               >
                 Privacy Policy
               </button>
@@ -457,26 +457,26 @@ export function RegisterPage({
             </span>
           </label>
           {fieldErrors.terms && (
-            <p className="mt-1 text-xs font-medium text-[#b91c1c]">{fieldErrors.terms}</p>
+            <p className="mt-1 text-xs font-medium text-[#B91C1C]">{fieldErrors.terms}</p>
           )}
         </div>
 
         <button
           type="submit"
           disabled={submitting || googleLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#5b21b6]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
         >
           <UserPlus className="h-4 w-4" />
           {submitting ? 'Creating account…' : 'Create Free Account'}
         </button>
       </form>
 
-      <div className="mt-6 border-t border-[#e8e3ef] pt-5 text-center text-xs text-[#6b6479]">
+      <div className="mt-6 border-t border-[#EAECEF] pt-5 text-center text-xs text-[#5F6368]">
         Already have an account?{' '}
         <button
           type="button"
           onClick={() => onNavigate('/login')}
-          className="font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+          className="font-semibold text-[#8A1C7C] hover:text-[#6E1463]"
         >
           Sign in
         </button>
@@ -529,7 +529,7 @@ export function ForgotPasswordPage({ onNavigate }: { onNavigate: (path: string) 
           <button
             type="button"
             onClick={() => onNavigate('/login')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111318] px-4 py-3 text-sm font-medium text-white hover:bg-[#272A33]"
           >
             <ArrowLeft className="h-4 w-4" />
             Return to Sign In
@@ -538,7 +538,7 @@ export function ForgotPasswordPage({ onNavigate }: { onNavigate: (path: string) 
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3 text-xs font-medium text-[#b91c1c]">
+            <div className="flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs font-medium text-[#B91C1C]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -551,14 +551,14 @@ export function ForgotPasswordPage({ onNavigate }: { onNavigate: (path: string) 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@example.com"
-              className="w-full rounded-xl border border-[#e8e3ef] bg-white px-3.5 py-2.5 text-sm text-[#181326] outline-none focus:border-[#6d28d9] focus:ring-2 focus:ring-[#6d28d9]/15"
+              className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111318] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
             />
           </AuthFormField>
 
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white hover:bg-[#6E1463]"
           >
             <Mail className="h-4 w-4" />
             {submitting ? 'Sending link…' : 'Send Recovery Link'}
@@ -568,7 +568,7 @@ export function ForgotPasswordPage({ onNavigate }: { onNavigate: (path: string) 
             <button
               type="button"
               onClick={() => onNavigate('/login')}
-              className="text-xs font-semibold text-[#6b6479] hover:text-[#6d28d9]"
+              className="text-xs font-medium text-[#5F6368] hover:text-[#111318]"
             >
               ← Back to Sign In
             </button>
@@ -648,7 +648,7 @@ export function ResetPasswordPage({ onNavigate }: { onNavigate: (path: string) =
           <button
             type="button"
             onClick={() => onNavigate('/login')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111318] px-4 py-3 text-sm font-medium text-white hover:bg-[#272A33]"
           >
             Continue to Sign In
             <ArrowRight className="h-4 w-4" />
@@ -656,13 +656,13 @@ export function ResetPasswordPage({ onNavigate }: { onNavigate: (path: string) =
         </div>
       ) : !recoveryToken ? (
         <div className="space-y-4">
-          <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] p-4 text-xs leading-relaxed text-[#92400e]">
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs leading-relaxed text-[#92400E]">
             Your password recovery link must be opened directly from the reset email sent to your inbox. If your link expired, request a new one below.
           </div>
           <button
             type="button"
             onClick={() => onNavigate('/forgot-password')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111318] px-4 py-3 text-sm font-medium text-white hover:bg-[#272A33]"
           >
             Request New Recovery Link
           </button>
@@ -670,7 +670,7 @@ export function ResetPasswordPage({ onNavigate }: { onNavigate: (path: string) =
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3 text-xs font-medium text-[#b91c1c]">
+            <div className="flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs font-medium text-[#B91C1C]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -697,7 +697,7 @@ export function ResetPasswordPage({ onNavigate }: { onNavigate: (path: string) =
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white hover:bg-[#6E1463]"
           >
             <KeyRound className="h-4 w-4" />
             {submitting ? 'Updating password…' : 'Update Password'}

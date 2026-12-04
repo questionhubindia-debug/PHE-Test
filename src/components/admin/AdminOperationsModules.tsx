@@ -11,6 +11,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
   const [students, setStudents] = useState<AdminStudentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'student' | 'admin' | 'all'>('student');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
   const [selectedDetail, setSelectedDetail] = useState<{
     profile: Profile;
@@ -78,7 +79,12 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
     }
   }
 
+  const studentOnlyCount = students.filter((s) => s.role === 'student').length;
+  const attemptedStudentCount = students.filter((s) => s.role === 'student' && s.attempt_count > 0).length;
+  const adminOnlyCount = students.filter((s) => s.role === 'admin').length;
+
   const visible = students.filter((s) => {
+    if (roleFilter !== 'all' && s.role !== roleFilter) return false;
     if (statusFilter !== 'all' && s.account_status !== statusFilter) return false;
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -92,14 +98,31 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
       <div className="panel recent-panel" style={{ marginBottom: 0 }}>
         <div className="panel-head">
           <div>
-            <h2>Students &amp; Results ({students.length})</h2>
+            <h2>Unique Students &amp; Results ({studentOnlyCount})</h2>
             <p className="muted" style={{ margin: '4px 0 0', fontSize: 12 }}>
-              Inspect student profiles, test attempts, average scores, and account status.
+              {studentOnlyCount} unique registered student{studentOnlyCount === 1 ? '' : 's'} ({attemptedStudentCount}{' '}
+              with attempts) · Repeat attempts by the same email are grouped under one student.
             </p>
           </div>
         </div>
 
         <div className="filter-row" style={{ marginBottom: 14 }}>
+          {(
+            [
+              { id: 'student', label: `Students (${studentOnlyCount})` },
+              { id: 'admin', label: `Admins (${adminOnlyCount})` },
+              { id: 'all', label: `All (${students.length})` },
+            ] as const
+          ).map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className={`filter${roleFilter === r.id ? ' active' : ''}`}
+              onClick={() => setRoleFilter(r.id)}
+            >
+              {r.label}
+            </button>
+          ))}
           {(['all', 'active', 'suspended'] as const).map((st) => (
             <button
               key={st}
@@ -107,7 +130,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
               className={`filter${statusFilter === st ? ' active' : ''}`}
               onClick={() => setStatusFilter(st)}
             >
-              {st === 'all' ? 'All accounts' : st[0].toUpperCase() + st.slice(1)}
+              {st === 'all' ? 'All statuses' : st[0].toUpperCase() + st.slice(1)}
             </button>
           ))}
           <div className="search">

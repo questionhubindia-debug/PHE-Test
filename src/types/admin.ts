@@ -189,6 +189,7 @@ export interface AdminDashboardSummary {
     published_tests: number;
     draft_tests: number;
     registered_students: number;
+    students_attempted: number;
     total_attempts: number;
   };
   content_health: {
