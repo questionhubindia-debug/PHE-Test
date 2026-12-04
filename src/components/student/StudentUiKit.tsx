@@ -44,8 +44,8 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
         <GraduationCap className="h-5 w-5" />
       </div>
       <div className="leading-tight">
-        <div className="text-[16px] font-extrabold tracking-tight text-[#181326]">
-          Kinesis <span className="text-[#6d28d9]">PE CBT</span>
+        <div className="text-[15px] sm:text-[16px] font-extrabold tracking-tight text-[#181326]">
+          thephysicaleducation<span className="text-[#6d28d9]">.in</span>
         </div>
         <div className="text-[11px] font-medium text-[#6b6479]">Physical Education Exam Prep</div>
       </div>
@@ -98,7 +98,13 @@ export function StudentHeader({
     { label: 'Home', path: '/' },
     { label: 'Test Series', path: '/student/tests' },
     { label: 'Practice Questions', path: '/student/practice' },
-    ...(user ? [{ label: 'Dashboard', path: '/student' }] : []),
+    ...(user
+      ? [
+          { label: 'Dashboard', path: '/student' },
+          { label: 'My Results', path: '/student/results' },
+          { label: 'My Profile', path: '/student/profile' },
+        ]
+      : []),
     { label: 'Admin Panel', path: '/admin' },
   ];
 
@@ -401,37 +407,39 @@ export function StudentWorkspaceShell({
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2 text-xs text-[#6b6479]">
+            <div className="flex items-center gap-2 text-xs text-[#6b6479] min-w-0">
               <button
                 type="button"
                 onClick={() => go('/')}
-                className="font-medium hover:text-[#6d28d9]"
+                className="font-medium hover:text-[#6d28d9] truncate max-w-[130px] sm:max-w-none"
               >
-                Kinesis PE
+                thephysicaleducation.in
               </button>
               <span>/</span>
-              <span className="font-bold text-[#181326]">{activeLabel}</span>
+              <span className="font-bold text-[#181326] truncate">{activeLabel}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             {user?.role === 'admin' && (
               <button
                 type="button"
                 onClick={() => go('/admin')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d8c8f5] bg-[#f3e8ff] px-3 py-2 text-xs font-bold text-[#6d28d9] hover:bg-[#ead8fd] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d8c8f5] bg-[#f3e8ff] px-2.5 sm:px-3 py-2 text-xs font-bold text-[#6d28d9] hover:bg-[#ead8fd] whitespace-nowrap shrink-0"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Admin Panel
+                <span className="hidden xs:inline sm:inline">Admin</span>
+                <span className="hidden md:inline">Panel</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => go('/student/tests')}
-              className="hidden items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] px-3 py-2 text-xs font-semibold text-[#4c455c] hover:border-[#d8c8f5] hover:text-[#6d28d9] sm:inline-flex whitespace-nowrap shrink-0"
+              aria-label="Browse Mock Tests"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#4c455c] hover:border-[#d8c8f5] hover:text-[#6d28d9] whitespace-nowrap shrink-0"
             >
               <Search className="h-3.5 w-3.5" />
-              Browse Mock Tests
+              <span className="hidden sm:inline">Browse Mock Tests</span>
             </button>
             {user ? (
               <button
@@ -462,7 +470,7 @@ export function StudentWorkspaceShell({
 
         <footer className="border-t border-[#e8e3ef] bg-white px-4 py-4 text-xs text-[#6b6479] sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 sm:flex-row">
-            <span>© 2026 Kinesis PE CBT — Physical Education Computer-Based Testing</span>
+            <span>© 2026 thephysicaleducation.in — Physical Education Computer-Based Testing</span>
             <div className="flex items-center gap-4">
               <button type="button" onClick={() => go('/student/tests')} className="hover:text-[#6d28d9]">
                 Test Series
@@ -494,7 +502,7 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
                 <GraduationCap className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-base font-extrabold text-white">Kinesis PE CBT</div>
+                <div className="text-base font-extrabold text-white">thephysicaleducation.in</div>
                 <div className="text-xs text-[#a99fc0]">Physical Education &amp; Sports Science Platform</div>
               </div>
             </div>
@@ -557,7 +565,7 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#9e94b5] sm:flex-row">
-          <span>© 2026 Kinesis PE CBT Exam Practice Platform. All rights reserved.</span>
+          <span>© 2026 thephysicaleducation.in — Physical Education Exam Practice Platform. All rights reserved.</span>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[#a78bfa]" />
             <span>Server-verified CBT scoring &amp; protected answer keys</span>

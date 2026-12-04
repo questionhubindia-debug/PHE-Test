@@ -22,6 +22,7 @@ async function studentRequest<T>(path: string, options: RequestInit = {}): Promi
   }
 
   const response = await fetch(path, {
+    credentials: 'same-origin',
     ...options,
     headers,
   });

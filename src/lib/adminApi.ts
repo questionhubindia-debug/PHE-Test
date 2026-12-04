@@ -23,7 +23,7 @@ async function adminRequest<T>(path: string, options: RequestInit = {}): Promise
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const response = await fetch(path, { ...options, headers });
+  const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(typeof payload?.error === 'string' ? payload.error : `Request failed (${response.status})`);

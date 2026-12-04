@@ -108,7 +108,7 @@ function buildDefaultState(): Phase3PersistedState {
   ];
 
   const settings: PlatformSettings = {
-    platform_name: 'Kinesis PE CBT',
+    platform_name: 'thephysicaleducation.in',
     default_language: 'English & Hindi',
     default_marks: 1,
     default_negative_marks: 0.25,

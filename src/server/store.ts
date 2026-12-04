@@ -59,9 +59,24 @@ if (!STORE_PATH.startsWith(DATA_DIR + path.sep)) {
   throw new Error('Invalid store file path resolution');
 }
 
-// Runtime session signing secret (env override or cryptographically strong ephemeral secret)
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const TOKEN_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+// Runtime session signing secret: prefer SESSION_SECRET, else derive deterministically
+// from configured server env vars so split Vercel functions share the exact same key.
+function resolveSessionSecret(): string {
+  const configured = (process.env.SESSION_SECRET || '').trim();
+  if (configured) return configured;
+  const fallbackSeed =
+    (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim() ||
+    (process.env.SUPABASE_JWT_SECRET || '').trim() ||
+    (process.env.SUPABASE_ANON_KEY || '').trim() ||
+    (process.env.ADMIN_PASSCODE || '').trim();
+  if (fallbackSeed) {
+    return crypto.createHash('sha256').update(`tpe-session-v1:${fallbackSeed}`).digest('hex');
+  }
+  return crypto.randomBytes(32).toString('hex');
+}
+
+const SESSION_SECRET = resolveSessionSecret();
+const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days persistent session
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');

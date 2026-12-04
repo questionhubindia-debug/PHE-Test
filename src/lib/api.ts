@@ -14,11 +14,34 @@ import type {
   TableRowCounts,
 } from '../types/database.ts';
 
-// Session token held strictly in JS/React memory (never written to localStorage/sessionStorage)
-let inMemoryToken: string | null = null;
+const AUTH_TOKEN_STORAGE_KEY = 'tpe_auth_token';
+
+function readStoredToken(): string | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const val = window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Hydrated from localStorage on reload as a fallback alongside the HttpOnly server session cookie
+let inMemoryToken: string | null = readStoredToken();
 
 export function setAuthToken(token: string | null): void {
   inMemoryToken = token;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      if (token) {
+        window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+      } else {
+        window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // Ignore storage quota or privacy-mode errors; HttpOnly cookie still persists the session
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -36,6 +59,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   const response = await fetch(path, {
+    credentials: 'same-origin',
     ...options,
     headers,
   });
@@ -83,7 +107,13 @@ export interface SupabaseVerificationReport {
 
 export const api = {
   // Auth
-  getMe: () => request<{ user: Profile | null }>('/api/auth/me'),
+  getMe: () => request<{ user: Profile | null; token?: string | null }>('/api/auth/me'),
+  createSession: (access_token: string) =>
+    request<AuthResponse>('/api/auth/session', {
+      method: 'POST',
+      body: JSON.stringify({ access_token }),
+    }),
+  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
   getAuthProviders: () => request<AuthProvidersStatus>('/api/auth/providers'),
   getGoogleOAuthUrl: () => request<{ url: string; redirectTo: string }>('/api/auth/google/url'),
   getAdminStatus: () => request<AdminAuthStatus>('/api/auth/admin-status'),

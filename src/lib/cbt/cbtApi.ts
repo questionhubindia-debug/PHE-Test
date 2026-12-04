@@ -29,9 +29,11 @@ async function cbtRequest<T>(
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  headers.set('Authorization', `Bearer ${token}`);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
 
-  const response = await fetch(path, { ...options, headers });
+  const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
   const text = await response.text();
   let data: Record<string, unknown> = {};
   if (text) {

@@ -111,30 +111,30 @@ export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-white px-4 sm:px-8 pt-3 pb-1 overflow-hidden">
       {/* Question Header Strip: Question N: | Marks / Qn Timer + Scroll Down Circle */}
-      <div className="flex items-center justify-between gap-3 pb-2 border-b border-[#64748b]/70 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className="text-[15px] sm:text-[16px] font-bold text-[#1e293b] tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#64748b]/70 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="text-[14.5px] sm:text-[16px] font-bold text-[#1e293b] tabular-nums whitespace-nowrap">
             Question {question.question_number}:
           </h2>
           {isMarkedForReview && (
-            <span className="inline-block rounded-[2px] bg-[#f3e8ff] text-[#5b2e91] px-2 py-0.5 text-[11px] font-semibold">
-              Marked for Review
+            <span className="inline-block rounded-[2px] bg-[#f3e8ff] text-[#5b2e91] px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-[11px] font-semibold whitespace-nowrap">
+              Marked
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          {/* Subtle Marks + Question Timer */}
-          <div className="hidden sm:flex items-center gap-3 text-[11.5px] text-[#475569] tabular-nums">
-            <span>
-              Marks:{' '}
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 ml-auto">
+          {/* Marks + Question Timer (visible on both mobile phones and desktop) */}
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-[11.5px] text-[#475569] tabular-nums">
+            <span className="whitespace-nowrap">
+              <span className="hidden sm:inline">Marks: </span>
               <strong className="text-[#15803d]">+{question.marks}</strong>
-              <span className="text-[#cbd5e1] mx-1">|</span>
+              <span className="text-[#cbd5e1] mx-0.5 sm:mx-1">|</span>
               <strong className="text-[#dc2626]">-{question.negative_marks}</strong>
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span>Time:</span>
-              <strong className="text-[#1e293b] min-w-[36px]">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="hidden sm:inline">Time:</span>
+              <strong className="text-[#1e293b] min-w-[34px]">
                 {showQuestionTimer ? formatQuestionTime(questionElapsedSeconds) : '--:--'}
               </strong>
               <button
@@ -142,7 +142,7 @@ export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
                 onClick={onToggleQuestionTimer}
                 title={showQuestionTimer ? 'Hide question timer' : 'Show question timer'}
                 aria-label={showQuestionTimer ? 'Hide question timer' : 'Show question timer'}
-                className="text-[#64748b] hover:text-[#0f172a]"
+                className="text-[#64748b] hover:text-[#0f172a] p-0.5"
               >
                 {showQuestionTimer ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               </button>
@@ -154,9 +154,9 @@ export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
             onClick={() => scrollPaneTo('bottom')}
             title="Scroll to bottom of question"
             aria-label="Scroll to bottom of question"
-            className="w-7 h-7 rounded-full bg-[#1d6fe8] hover:bg-[#1558c0] text-white flex items-center justify-center shadow-2xs shrink-0"
+            className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#1d6fe8] hover:bg-[#1558c0] text-white flex items-center justify-center shadow-2xs shrink-0"
           >
-            <ArrowDown className="w-4 h-4 stroke-[2.5]" />
+            <ArrowDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
           </button>
         </div>
       </div>
@@ -259,14 +259,16 @@ export const CbtQuestionWorkspace: React.FC<CbtQuestionWorkspaceProps> = ({
             <legend className="sr-only">
               Select an answer choice for Question {question.question_number}
             </legend>
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-4 gap-2 sm:gap-3">
               {question.options.map((opt, idx) => {
                 const isSelected = selectedOptionId === opt.option_id;
                 return (
                   <label
                     key={opt.option_id}
-                    className={`inline-flex items-center gap-2 px-2 py-1.5 rounded-[3px] cursor-pointer select-none transition-colors ${
-                      isSelected ? 'text-[#0b3564] font-bold' : 'text-[#334155] font-medium hover:bg-[#f8fafc]'
+                    className={`inline-flex items-center justify-center sm:justify-start gap-2 px-2 py-2 sm:py-1.5 rounded-[3px] border sm:border-transparent cursor-pointer select-none transition-colors ${
+                      isSelected
+                        ? 'border-[#0b3564] bg-[#eff6ff] sm:bg-transparent text-[#0b3564] font-bold'
+                        : 'border-[#e2e8f0] text-[#334155] font-medium hover:bg-[#f8fafc]'
                     } ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
                   >
                     <input
@@ -348,6 +350,7 @@ interface CbtStatusSidebarProps {
   onToggleDesktopSidebar: () => void;
   onCloseMobileDrawer: () => void;
   onSelectQuestion: (questionId: string) => void;
+  onOpenSubmitDialog?: () => void;
 }
 
 export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = React.memo(({
@@ -363,6 +366,7 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = React.memo(({
   onToggleDesktopSidebar,
   onCloseMobileDrawer,
   onSelectQuestion,
+  onOpenSubmitDialog,
 }) => {
   const [showAllSections, setShowAllSections] = useState(true);
 
@@ -483,6 +487,21 @@ export const CbtStatusSidebar: React.FC<CbtStatusSidebarProps> = React.memo(({
           })}
         </div>
       </div>
+      {/* Mobile Drawer Sticky Submit Button */}
+      {onOpenSubmitDialog && (
+        <div className="lg:hidden pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] border-t border-[#e2e8f0] shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobileDrawer();
+              onOpenSubmitDialog();
+            }}
+            className="w-full h-10 rounded-[3px] bg-[#5cb85c] hover:bg-[#4cae4c] text-white text-xs font-bold uppercase tracking-wide shadow-xs"
+          >
+            Submit Exam
+          </button>
+        </div>
+      )}
     </div>
   );
 

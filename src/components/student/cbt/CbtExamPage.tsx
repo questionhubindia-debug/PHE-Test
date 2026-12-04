@@ -778,7 +778,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
 
   if (loading) {
     return (
-      <div className="h-screen w-screen bg-[#f5f8fc] flex flex-col items-center justify-center gap-3 p-6">
+      <div className="h-[100dvh] w-full bg-[#f5f8fc] flex flex-col items-center justify-center gap-3 p-6">
         <Loader2 className="w-7 h-7 text-[#0b3564] animate-spin" />
         <p className="text-sm font-semibold text-[#1e293b]">
           Loading secure CBT examination workspace...
@@ -792,7 +792,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
 
   if (loadError || !session || !currentQuestion) {
     return (
-      <div className="h-screen w-screen bg-[#f5f8fc] flex items-center justify-center p-6">
+      <div className="h-[100dvh] w-full bg-[#f5f8fc] flex items-center justify-center p-6">
         <div className="bg-white border border-[#dbe2ea] rounded-xl max-w-md w-full p-6 text-center space-y-4 shadow-sm">
           <div className="w-11 h-11 rounded-full bg-[#fef2f2] text-[#b91c1c] mx-auto flex items-center justify-center">
             <AlertCircle className="w-5 h-5" />
@@ -819,13 +819,15 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
   const currentAnswer = answers[currentQuestion.question_id];
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-white text-[#1e293b]">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-white text-[#1e293b]">
       {/* 1. Top Navy Utility Bar + Brand & Candidate Info Header Band */}
       <CbtHeader
         candidateName={user.full_name}
         examName={session.exam.exam_name}
         subjectName={currentQuestion.section_name || currentQuestion.topic}
         remainingSeconds={remainingSeconds}
+        answeredCount={counts.answered + counts.answered_marked}
+        totalQuestions={counts.total}
         language={language}
         syncState={syncState}
         pendingCount={pendingCount}
@@ -892,12 +894,13 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
           onToggleDesktopSidebar={handleToggleDesktopSidebar}
           onCloseMobileDrawer={handleCloseMobileDrawer}
           onSelectQuestion={handleSelectQuestionById}
+          onOpenSubmitDialog={handleOpenSubmitDialog}
         />
       </div>
 
-      {/* 3. Institutional Deep Navy Footer Strip */}
-      <footer className="h-7 bg-[#0b3564] text-white/90 text-[11px] flex items-center justify-center shrink-0 px-4 select-none">
-        <span>&copy; Kinesis PE CBT &middot; Computer-Based Examination Interface</span>
+      {/* 3. Institutional Deep Navy Footer Strip (hidden on compact mobile screens to maximize question space) */}
+      <footer className="hidden sm:flex h-7 bg-[#0b3564] text-white/90 text-[11px] items-center justify-center shrink-0 px-4 select-none">
+        <span>&copy; thephysicaleducation.in &middot; Computer-Based Examination Interface</span>
       </footer>
 
       {/* 4. In-App Modals & Pause Overlay */}

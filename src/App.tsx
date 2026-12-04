@@ -149,7 +149,7 @@ export default function App() {
   const route = useMemo(() => parseLocation(locationUrl), [locationUrl]);
 
   const [user, setUser] = useState<Profile | null>(null);
-  const [authChecking, setAuthChecking] = useState<boolean>(() => Boolean(getAuthToken()));
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [attempts, setAttempts] = useState<AttemptHistoryItem[]>([]);
 
@@ -189,19 +189,17 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Hydrate existing session only when a token already exists in localStorage
+  // Always hydrate session on load via HttpOnly cookie and/or persisted session token
   useEffect(() => {
-    const token = getAuthToken();
-    if (!token) {
-      setAuthChecking(false);
-      return;
-    }
     let cancelled = false;
     api
       .getMe()
       .then((me) => {
         if (cancelled) return;
         if (me.user) {
+          if (me.token) {
+            setAuthToken(me.token);
+          }
           setUser(me.user);
         } else {
           setAuthToken(null);
@@ -245,15 +243,12 @@ export default function App() {
     window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
     setAuthToken(accessToken);
     api
-      .getMe()
-      .then((me) => {
-        if (me.user) {
-          setUser(me.user);
-          notify(`Welcome, ${me.user.full_name}`);
-          navigate('/student', true);
-        } else {
-          setAuthToken(null);
-        }
+      .createSession(accessToken)
+      .then((sessionRes) => {
+        setAuthToken(sessionRes.token);
+        setUser(sessionRes.user);
+        notify(`Welcome, ${sessionRes.user.full_name}`);
+        navigate('/student', true);
       })
       .catch(() => {
         setAuthToken(null);
@@ -373,6 +368,7 @@ export default function App() {
     setUser(null);
     setAttempts([]);
     setActiveReview(null);
+    void api.logout().catch(() => {});
     notify('Signed out safely');
     navigate('/', true);
   }, [navigate, notify]);
@@ -422,7 +418,7 @@ export default function App() {
               </div>
               <div>
                 <div className="text-sm font-extrabold leading-tight tracking-tight">
-                  Kinesis PE CBT — Admin Panel
+                  thephysicaleducation.in — Admin Panel
                 </div>
                 <div className="text-[11px] text-[#b7aecb]">
                   {user?.role === 'admin'
@@ -488,11 +484,11 @@ export default function App() {
    * 2. FULL-FOCUS CBT EXAMINATION ROUTE (/student/exam/:attemptId)
    * ========================================================================== */
   if (route.kind === 'student_exam') {
-    const authToken = getAuthToken();
+    const authToken = getAuthToken() ?? '';
     if (authChecking) {
       return <RouteFallback />;
     }
-    if (!user || !authToken || !route.paramId) {
+    if (!user || !route.paramId) {
       return null;
     }
     return (

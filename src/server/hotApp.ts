@@ -3,14 +3,16 @@ import type { Express, Request, Response } from 'express';
 import type { Profile } from '../types/database.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import {
+  clearSessionCookie,
   createBaseExpressApp,
   getAppOrigin,
   isSchemaMissingError,
   requireAuth,
+  setSessionCookie,
   type AuthenticatedRequest,
 } from './authMiddleware.ts';
 import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
-import { cbtStore, signSessionToken } from './store.ts';
+import { cbtStore } from './store.ts';
 import { registerStudentPlatformRoutes } from './studentRoutes.ts';
 import {
   buildGoogleOAuthUrl,
@@ -20,7 +22,7 @@ import {
 } from './supabaseStore.ts';
 
 export function registerHotApiRoutes(app: Express): void {
-  // ---- Authentication Routes (Supabase Auth + Google OAuth + Local Fallback) ----
+  // ---- Authentication Routes (Supabase Auth + Google OAuth + Persistent Session Cookie) ----
 
   app.get('/api/auth/providers', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
@@ -45,7 +47,7 @@ export function registerHotApiRoutes(app: Express): void {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Completing Sign In — Kinesis CBT</title>
+    <title>Completing Sign In — thephysicaleducation.in</title>
     <style>
       body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #F8FAFC; color: #0F172A; }
       .box { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 24px 28px; max-width: 380px; text-align: center; }
@@ -89,7 +91,38 @@ export function registerHotApiRoutes(app: Express): void {
 
   app.get('/api/auth/me', (req: AuthenticatedRequest, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store');
-    res.json({ user: req.user ?? null });
+    if (req.user) {
+      const token = setSessionCookie(req, res, req.user);
+      res.json({ user: req.user, token });
+      return;
+    }
+    res.json({ user: null, token: null });
+  });
+
+  // Exchange an OAuth Supabase access token for a 30-day persistent HttpOnly session cookie
+  app.post('/api/auth/session', async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const bodyToken = typeof req.body?.access_token === 'string' ? req.body.access_token.trim() : '';
+      let profile = req.user ?? null;
+      if (!profile && bodyToken && isSupabaseConfigured()) {
+        profile = await supabaseStore.resolveUserFromAccessToken(bodyToken);
+      }
+      if (!profile) {
+        res.status(401).json({ error: 'Unable to verify authentication session.' });
+        return;
+      }
+      const sessionToken = setSessionCookie(req, res, profile);
+      res.json({ user: profile, token: sessionToken });
+    } catch (err) {
+      res.status(401).json({ error: err instanceof Error ? err.message : 'Unable to establish session.' });
+    }
+  });
+
+  app.post('/api/auth/logout', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
   });
 
   app.get('/api/auth/admin-status', async (_req: Request, res: Response) => {
@@ -124,7 +157,8 @@ export function registerHotApiRoutes(app: Express): void {
         if (typeof target_exam === 'string' && target_exam.trim()) {
           adminPhase3Store.setStudentTargetExam(result.user.user_id, target_exam);
         }
-        res.status(201).json(result);
+        const sessionToken = setSessionCookie(req, res, result.user);
+        res.status(201).json({ user: result.user, token: sessionToken });
         return;
       }
 
@@ -132,7 +166,7 @@ export function registerHotApiRoutes(app: Express): void {
       if (typeof target_exam === 'string' && target_exam.trim()) {
         adminPhase3Store.setStudentTargetExam(profile.user_id, target_exam);
       }
-      const token = signSessionToken(profile);
+      const token = setSessionCookie(req, res, profile);
       res.status(201).json({ user: profile, token });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Registration failed.' });
@@ -153,7 +187,8 @@ export function registerHotApiRoutes(app: Express): void {
           res.status(401).json({ error: 'Invalid email or password.' });
           return;
         }
-        res.json(result);
+        const sessionToken = setSessionCookie(req, res, result.user);
+        res.json({ user: result.user, token: sessionToken });
         return;
       }
 
@@ -162,14 +197,14 @@ export function registerHotApiRoutes(app: Express): void {
         res.status(401).json({ error: 'Invalid email or password.' });
         return;
       }
-      const token = signSessionToken(profile);
+      const token = setSessionCookie(req, res, profile);
       res.json({ user: profile, token });
     } catch (err) {
       res.status(401).json({ error: err instanceof Error ? err.message : 'Sign-in failed.' });
     }
   });
 
-  app.post('/api/auth/demo-student', (_req: Request, res: Response) => {
+  app.post('/api/auth/demo-student', (req: Request, res: Response) => {
     if (isSupabaseConfigured()) {
       res.status(400).json({
         error: 'Supabase Auth is active — please sign in with Google or register a student account.',
@@ -178,7 +213,7 @@ export function registerHotApiRoutes(app: Express): void {
     }
     try {
       const profile = cbtStore.getDemoStudentProfile();
-      const token = signSessionToken(profile);
+      const token = setSessionCookie(req, res, profile);
       res.json({ user: profile, token });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Demo login unavailable.' });
@@ -203,12 +238,13 @@ export function registerHotApiRoutes(app: Express): void {
 
       if (isSupabaseConfigured()) {
         const result = await supabaseStore.claimFirstRunAdmin(full_name, email, password);
-        res.status(201).json(result);
+        const sessionToken = setSessionCookie(req, res, result.user);
+        res.status(201).json({ user: result.user, token: sessionToken });
         return;
       }
 
       const profile = cbtStore.claimFirstRunAdmin(full_name, email, password);
-      const token = signSessionToken(profile);
+      const token = setSessionCookie(req, res, profile);
       res.status(201).json({ user: profile, token });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Admin setup failed.';
@@ -227,7 +263,7 @@ export function registerHotApiRoutes(app: Express): void {
       res.status(401).json({ error: 'Invalid admin passcode.' });
       return;
     }
-    const token = signSessionToken(profile);
+    const token = setSessionCookie(req, res, profile);
     res.json({ user: profile, token });
   });
 

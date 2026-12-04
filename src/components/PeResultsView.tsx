@@ -49,7 +49,7 @@ export function PeResultsView({
     const pct = Math.max(0, Math.min(100, Math.round((score / maxMarks) * 100)));
 
     const lines: string[] = [
-      'PE CBT — PERFORMANCE REPORT',
+      'THEPHYSICALEDUCATION.IN — PERFORMANCE REPORT',
       '========================================',
       `Exam: ${review.exam.exam_name}`,
       `Category: ${review.exam.category_name}`,

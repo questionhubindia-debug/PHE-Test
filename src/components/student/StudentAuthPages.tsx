@@ -45,9 +45,9 @@ function useGoogleOAuthPopup(
         setGoogleLoading(true);
         try {
           setAuthToken(data.access_token);
-          const me = await api.getMe();
-          if (!me.user) throw new Error('Unable to load your student profile after Google sign-in.');
-          onSuccess(me.user, data.access_token);
+          const sessionRes = await api.createSession(data.access_token);
+          setAuthToken(sessionRes.token);
+          onSuccess(sessionRes.user, sessionRes.token);
         } catch (err) {
           setAuthToken(null);
           onError(err instanceof Error ? err.message : 'Google sign-in failed.');
@@ -73,7 +73,7 @@ function useGoogleOAuthPopup(
       const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
       const popup = window.open(
         url,
-        'kinesis_google_oauth',
+        'tpe_google_oauth',
         `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
       );
       if (!popup) {
@@ -242,7 +242,7 @@ export function LoginPage({
       </form>
 
       <div className="mt-6 border-t border-[#e8e3ef] pt-5 text-center text-xs text-[#6b6479]">
-        New to Kinesis PE CBT?{' '}
+        New to thephysicaleducation.in?{' '}
         <button
           type="button"
           onClick={() =>

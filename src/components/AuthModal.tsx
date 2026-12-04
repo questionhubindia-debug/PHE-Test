@@ -60,12 +60,9 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
         setError(null);
         try {
           setAuthToken(data.access_token);
-          const me = await api.getMe();
-          if (!me.user) {
-            setAuthToken(null);
-            throw new Error('Could not verify your Supabase profile after Google sign-in.');
-          }
-          onAuthenticated(me.user, data.access_token);
+          const sessionRes = await api.createSession(data.access_token);
+          setAuthToken(sessionRes.token);
+          onAuthenticated(sessionRes.user, sessionRes.token);
           onClose();
         } catch (err) {
           setAuthToken(null);

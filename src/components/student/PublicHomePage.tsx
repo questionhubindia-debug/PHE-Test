@@ -35,7 +35,7 @@ const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 
 const FAQS = [
   {
-    q: 'Which Physical Education exams does Kinesis PE CBT support?',
+    q: 'Which Physical Education exams does thephysicaleducation.in support?',
     a: 'The platform is structured for UGC NET Physical Education, TGT/PGT PE, KVS/NVS/DSSSB Physical Education, State PET/SET, and B.P.Ed / M.P.Ed entrance examinations.',
   },
   {

@@ -1,7 +1,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { Profile } from '../types/database.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
-import { cbtStore, verifySessionToken } from './store.ts';
+import { cbtStore, signSessionToken, verifySessionToken } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 export interface AuthenticatedRequest extends Request {
@@ -9,11 +9,94 @@ export interface AuthenticatedRequest extends Request {
 }
 
 const PORT = 3000;
+const SESSION_COOKIE_NAME = 'tpe_session';
+const SESSION_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 days
 
 export function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) return null;
   return header.slice(7).trim() || null;
+}
+
+export function extractCookieToken(req: Request): string | null {
+  const cookieHeader = req.headers.cookie;
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx).trim();
+    if (key === SESSION_COOKIE_NAME) {
+      const rawVal = part.slice(eqIdx + 1).trim();
+      try {
+        return decodeURIComponent(rawVal) || null;
+      } catch {
+        return rawVal || null;
+      }
+    }
+  }
+  return null;
+}
+
+function isHttpsRequest(req: Request): boolean {
+  const forwardedProto = ((req.headers['x-forwarded-proto'] as string) || '').split(',')[0].trim().toLowerCase();
+  return req.secure || forwardedProto === 'https' || Boolean(process.env.VERCEL);
+}
+
+export function setSessionCookie(req: Request, res: Response, profile: Profile): string {
+  const sessionToken = signSessionToken(profile);
+  const secure = isHttpsRequest(req);
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  const isCrossSiteFrame = secFetchSite === 'cross-site';
+  const sameSite = secure && isCrossSiteFrame ? 'None' : 'Lax';
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(sessionToken)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${SESSION_COOKIE_MAX_AGE_SEC}`,
+    `SameSite=${sameSite}`,
+  ];
+  if (secure) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+  return sessionToken;
+}
+
+export function clearSessionCookie(req: Request, res: Response): void {
+  const secure = isHttpsRequest(req);
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  const sameSite = secure && secFetchSite === 'cross-site' ? 'None' : 'Lax';
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'Max-Age=0',
+    `SameSite=${sameSite}`,
+  ];
+  if (secure) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+async function resolveProfileFromToken(token: string): Promise<Profile | null> {
+  if (isSupabaseConfigured()) {
+    const sbProfile = await supabaseStore.resolveUserFromAccessToken(token);
+    if (sbProfile) {
+      return sbProfile;
+    }
+  }
+  const payload = verifySessionToken(token);
+  if (payload) {
+    const profile = isSupabaseConfigured()
+      ? (await supabaseStore.getProfileById(payload.sub)) ?? cbtStore.getProfileById(payload.sub)
+      : cbtStore.getProfileById(payload.sub);
+    if (profile) {
+      return profile;
+    }
+  }
+  return null;
 }
 
 export async function attachOptionalUser(
@@ -22,24 +105,22 @@ export async function attachOptionalUser(
   next: NextFunction
 ): Promise<void> {
   try {
-    const token = extractBearerToken(req);
-    if (token) {
-      if (isSupabaseConfigured()) {
-        const sbProfile = await supabaseStore.resolveUserFromAccessToken(token);
-        if (sbProfile) {
-          req.user = sbProfile;
-          next();
-          return;
-        }
+    const bearerToken = extractBearerToken(req);
+    const cookieToken = extractCookieToken(req);
+
+    if (bearerToken) {
+      const profile = await resolveProfileFromToken(bearerToken);
+      if (profile) {
+        req.user = profile;
+        next();
+        return;
       }
-      const payload = verifySessionToken(token);
-      if (payload) {
-        const profile = isSupabaseConfigured()
-          ? (await supabaseStore.getProfileById(payload.sub)) ?? cbtStore.getProfileById(payload.sub)
-          : cbtStore.getProfileById(payload.sub);
-        if (profile) {
-          req.user = profile;
-        }
+    }
+
+    if (cookieToken && cookieToken !== bearerToken) {
+      const profile = await resolveProfileFromToken(cookieToken);
+      if (profile) {
+        req.user = profile;
       }
     }
   } catch {
