@@ -1,13 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createApiApp, ensureSupabaseCatalogSynced } from '../src/server/app.ts';
+import { createHotApiApp } from '../src/server/hotApp.ts';
 
-const app = createApiApp();
-let catalogSyncPromise: Promise<void> | null = null;
+const app = createHotApiApp();
 
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  if (!catalogSyncPromise) {
-    catalogSyncPromise = ensureSupabaseCatalogSynced().catch(() => {});
-  }
-  await catalogSyncPromise;
+export default function handler(req: IncomingMessage, res: ServerResponse): void {
   app(req as never, res as never);
 }

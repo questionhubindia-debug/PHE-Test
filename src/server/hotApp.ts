@@ -1,13 +1,16 @@
 import 'dotenv/config';
-import express, { type Express, type NextFunction, type Request, type Response } from 'express';
-import fs from 'node:fs';
-import path from 'node:path';
+import type { Express, Request, Response } from 'express';
+import type { Profile } from '../types/database.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
-import { registerAdminPhase3Routes } from './adminRoutes.ts';
-import { BILINGUAL_MOCK_IDS } from './bilingualBank125.ts';
+import {
+  createBaseExpressApp,
+  getAppOrigin,
+  isSchemaMissingError,
+  requireAuth,
+  type AuthenticatedRequest,
+} from './authMiddleware.ts';
 import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
-import { IDS } from './seedData.ts';
-import { cbtStore, signSessionToken, verifySessionToken } from './store.ts';
+import { cbtStore, signSessionToken } from './store.ts';
 import { registerStudentPlatformRoutes } from './studentRoutes.ts';
 import {
   buildGoogleOAuthUrl,
@@ -15,171 +18,12 @@ import {
   isSupabaseConfigured,
   supabaseStore,
 } from './supabaseStore.ts';
-import type { Profile, QuestionDifficulty, QuestionType } from '../types/database.ts';
 
-export interface AuthenticatedRequest extends Request {
-  user?: Profile;
-}
-
-const MIGRATION_PATH = path.resolve(process.cwd(), 'supabase', 'migrations', '001_initial_schema.sql');
-
-function extractBearerToken(req: Request): string | null {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return null;
-  return header.slice(7).trim() || null;
-}
-
-async function attachOptionalUser(req: AuthenticatedRequest, _res: Response, next: NextFunction): Promise<void> {
-  try {
-    const token = extractBearerToken(req);
-    if (token) {
-      if (isSupabaseConfigured()) {
-        const sbProfile = await supabaseStore.resolveUserFromAccessToken(token);
-        if (sbProfile) {
-          req.user = sbProfile;
-          next();
-          return;
-        }
-      }
-      const payload = verifySessionToken(token);
-      if (payload) {
-        const profile = isSupabaseConfigured()
-          ? (await supabaseStore.getProfileById(payload.sub)) ?? cbtStore.getProfileById(payload.sub)
-          : cbtStore.getProfileById(payload.sub);
-        if (profile) {
-          req.user = profile;
-        }
-      }
-    }
-  } catch {
-    // Unauthenticated if token resolution fails
-  }
-  next();
-}
-
-function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  if (!req.user) {
-    res.status(401).json({ error: 'Authentication required. Please sign in.' });
-    return;
-  }
-  if (req.user.role !== 'admin' && adminPhase3Store.isUserSuspended(req.user.user_id)) {
-    res.status(403).json({ error: 'This student account has been suspended by an administrator.' });
-    return;
-  }
-  next();
-}
-
-function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  if (!req.user) {
-    res.status(401).json({ error: 'Admin authentication required.' });
-    return;
-  }
-  if (req.user.role !== 'admin') {
-    res.status(403).json({ error: 'Admin privileges are required to access this resource.' });
-    return;
-  }
-  next();
-}
-
-function getAppOrigin(req: Request): string {
-  const forwardedHost = ((req.headers['x-forwarded-host'] as string) || '').split(',')[0].trim();
-  const rawHost = forwardedHost || (req.headers.host || '').trim();
-  if (rawHost && !/^localhost(:\d+)?$/i.test(rawHost) && !/^127\.0\.0\.1(:\d+)?$/.test(rawHost)) {
-    const proto = ((req.headers['x-forwarded-proto'] as string) || 'https').split(',')[0].trim();
-    return `${proto}://${rawHost}`.replace(/\/$/, '');
-  }
-  const configured = (process.env.APP_URL || '').trim();
-  if (configured && /^https?:\/\//i.test(configured)) {
-    return configured.replace(/\/$/, '');
-  }
-  const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
-  return `${proto}://${rawHost || 'localhost:3000'}`;
-}
-
-let catalogSyncPromise: Promise<void> | null = null;
-
-export function syncSupabaseSeedCatalogOnce(): Promise<void> {
-  if (!isSupabaseConfigured()) return Promise.resolve();
-  if (!catalogSyncPromise) {
-    catalogSyncPromise = (async () => {
-      try {
-        const existingExams = await supabaseStore.listExams(true);
-        const hasFreeMock = existingExams.some((e) => e.exam_id === IDS.exams.freeMock);
-        const hasBilingual125 = existingExams.some((e) => e.exam_id === BILINGUAL_MOCK_IDS.examId);
-        if (existingExams.length === 0 || !hasFreeMock || !hasBilingual125) {
-          await supabaseStore.seedCatalogToSupabase();
-          console.log('Synchronized PE exam catalog & 125-Q Bilingual Mock Test into Supabase.');
-        }
-      } catch {
-        // Non-blocking: schema may not be initialized yet
-      }
-    })();
-  }
-  return catalogSyncPromise;
-}
-
-export function createApiApp(): Express {
-  const app = express();
-  app.use(express.json({ limit: '16mb' }));
-  app.use((req, res, next) => {
-    void attachOptionalUser(req as AuthenticatedRequest, res, next);
-  });
-
-  // ---- Supabase Live Verification & One-Click PE Seed ----
-
-  app.get('/api/supabase/verify', async (_req: Request, res: Response) => {
-    try {
-      const report = await supabaseStore.verifyAllTables();
-      res.json(report);
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Supabase verification failed.' });
-    }
-  });
-
-  app.post('/api/supabase/seed', async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      if (!isSupabaseConfigured()) {
-        res.status(400).json({ error: 'Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first.' });
-        return;
-      }
-      const countsBefore = await supabaseStore.getTableRowCounts();
-      const isCatalogEmpty = countsBefore.exam_categories === 0 && countsBefore.exams === 0;
-      if (!isCatalogEmpty && req.user?.role !== 'admin') {
-        res.status(403).json({ error: 'Catalog already contains data. Admin access is required to re-seed.' });
-        return;
-      }
-      const result = await supabaseStore.seedCatalogToSupabase();
-      res.json(result);
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Supabase seed failed.' });
-    }
-  });
-
-  // ---- Blueprint Metadata ----
-
-  app.get('/api/blueprint/summary', async (_req: Request, res: Response) => {
-    try {
-      const counts = isSupabaseConfigured()
-        ? await supabaseStore.getTableRowCounts()
-        : cbtStore.getTableRowCounts();
-      res.json({ counts, mode: isSupabaseConfigured() ? 'supabase' : 'local_fallback' });
-    } catch {
-      res.json({ counts: cbtStore.getTableRowCounts(), mode: 'local_fallback' });
-    }
-  });
-
-  app.get('/api/blueprint/sql', (_req: Request, res: Response) => {
-    try {
-      const sql = fs.readFileSync(MIGRATION_PATH, 'utf8');
-      res.json({ filename: '001_initial_schema.sql', sql });
-    } catch {
-      res.status(500).json({ error: 'Unable to read SQL migration file.' });
-    }
-  });
-
+export function registerHotApiRoutes(app: Express): void {
   // ---- Authentication Routes (Supabase Auth + Google OAuth + Local Fallback) ----
 
   app.get('/api/auth/providers', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
     res.json(getSupabaseAuthCapability());
   });
 
@@ -232,7 +76,7 @@ export function createApiApp(): Express {
           window.opener.postMessage({ type: 'SUPABASE_OAUTH_ERROR', error: errDesc }, window.location.origin);
           window.close();
         } else if (accessToken) {
-          window.location.replace('/student');
+          window.location.replace('/student' + window.location.hash);
         } else {
           document.getElementById('status').textContent = 'Sign-in could not be completed';
           document.getElementById('detail').textContent = errDesc || 'Please close this window and try again.';
@@ -244,6 +88,7 @@ export function createApiApp(): Express {
   });
 
   app.get('/api/auth/me', (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json({ user: req.user ?? null });
   });
 
@@ -324,7 +169,6 @@ export function createApiApp(): Express {
     }
   });
 
-  // Student-only preview login (used only when running in local fallback mode)
   app.post('/api/auth/demo-student', (_req: Request, res: Response) => {
     if (isSupabaseConfigured()) {
       res.status(400).json({
@@ -389,16 +233,12 @@ export function createApiApp(): Express {
 
   // ---- Public Exam Catalog (Tables 2, 3, 4) ----
 
-  const isSchemaMissingError = (err: unknown): boolean => {
-    const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-    return msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('pgrst205');
-  };
-
   app.get('/api/categories', async (_req: Request, res: Response) => {
     try {
       const categories = isSupabaseConfigured()
         ? await supabaseStore.listCategories()
         : cbtStore.listCategories();
+      res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
       res.json({ categories, supabaseSchemaPending: false });
     } catch (err) {
       if (isSupabaseConfigured() && isSchemaMissingError(err)) {
@@ -415,6 +255,9 @@ export function createApiApp(): Express {
       const exams = isSupabaseConfigured()
         ? await supabaseStore.listExams(includeUnpublished)
         : cbtStore.listExams(includeUnpublished);
+      if (!includeUnpublished) {
+        res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      }
       res.json({ exams, supabaseSchemaPending: false });
     } catch (err) {
       if (isSupabaseConfigured() && isSchemaMissingError(err)) {
@@ -431,6 +274,7 @@ export function createApiApp(): Express {
       const topics = isSupabaseConfigured()
         ? await supabaseStore.listPracticeTopics()
         : cbtStore.listPracticeTopics();
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
       res.json({ topics });
     } catch (err) {
       if (isSupabaseConfigured() && isSchemaMissingError(err)) {
@@ -650,188 +494,12 @@ export function createApiApp(): Express {
     }
   });
 
-  // ---- Admin Studio Routes (Strict role = 'admin' enforcement) ----
-
-  app.get('/api/admin/overview', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
-    try {
-      const overview = isSupabaseConfigured()
-        ? await supabaseStore.getAdminOverview()
-        : cbtStore.getAdminOverview();
-      res.json(overview);
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load overview.' });
-    }
-  });
-
-  app.get('/api/admin/questions', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
-    try {
-      const questions = isSupabaseConfigured()
-        ? await supabaseStore.listAdminQuestions()
-        : cbtStore.listAdminQuestions();
-      res.json({ questions });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load questions.' });
-    }
-  });
-
-  app.post('/api/admin/questions', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const {
-        question_text,
-        question_type,
-        image_url,
-        topic,
-        difficulty,
-        options,
-        correct_index,
-        explanation,
-        assign_exam_id,
-        assign_section_id,
-        marks,
-        negative_marks,
-      } = req.body ?? {};
-
-      const validTypes: QuestionType[] = ['MCQ', 'image-based'];
-      const validDiffs: QuestionDifficulty[] = ['Easy', 'Medium', 'Hard'];
-
-      if (typeof question_text !== 'string' || question_text.trim().length < 5) {
-        res.status(400).json({ error: 'Question text must be at least 5 characters.' });
-        return;
-      }
-      if (!validTypes.includes(question_type)) {
-        res.status(400).json({ error: 'Invalid question_type.' });
-        return;
-      }
-      if (!validDiffs.includes(difficulty)) {
-        res.status(400).json({ error: 'Invalid difficulty.' });
-        return;
-      }
-      if (typeof topic !== 'string' || !topic.trim()) {
-        res.status(400).json({ error: 'Topic is required.' });
-        return;
-      }
-      if (!Array.isArray(options) || options.length !== 4 || options.some((o) => typeof o !== 'string' || !o.trim())) {
-        res.status(400).json({ error: 'Exactly 4 non-empty options are required.' });
-        return;
-      }
-      if (typeof correct_index !== 'number' || !Number.isInteger(correct_index) || correct_index < 0 || correct_index > 3) {
-        res.status(400).json({ error: 'correct_index must be 0, 1, 2, or 3.' });
-        return;
-      }
-      if (typeof explanation !== 'string' || !explanation.trim()) {
-        res.status(400).json({ error: 'Answer explanation is required for question_answer_key.' });
-        return;
-      }
-
-      const payload = {
-        question_text,
-        question_type,
-        image_url: typeof image_url === 'string' ? image_url : null,
-        topic,
-        difficulty,
-        options: options as [string, string, string, string],
-        correct_index,
-        explanation,
-        assign_exam_id: typeof assign_exam_id === 'string' ? assign_exam_id : undefined,
-        assign_section_id: typeof assign_section_id === 'string' ? assign_section_id : undefined,
-        marks: typeof marks === 'number' && marks > 0 ? marks : 1,
-        negative_marks: typeof negative_marks === 'number' && negative_marks >= 0 ? negative_marks : 0.25,
-      };
-
-      const created = isSupabaseConfigured()
-        ? await supabaseStore.createAdminQuestion(payload)
-        : cbtStore.createAdminQuestion(payload);
-
-      res.status(201).json({ question: created });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create question.' });
-    }
-  });
-
-  app.post('/api/admin/exams', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { category_id, exam_name, duration_minutes, instructions, sections, is_published } = req.body ?? {};
-      if (typeof category_id !== 'string' || !category_id.trim()) {
-        res.status(400).json({ error: 'category_id is required.' });
-        return;
-      }
-      if (typeof exam_name !== 'string' || exam_name.trim().length < 3) {
-        res.status(400).json({ error: 'Exam title must be at least 3 characters.' });
-        return;
-      }
-      if (typeof duration_minutes !== 'number' || duration_minutes < 5 || duration_minutes > 300) {
-        res.status(400).json({ error: 'Duration must be between 5 and 300 minutes.' });
-        return;
-      }
-      const payload = {
-        category_id,
-        exam_name,
-        duration_minutes,
-        instructions: typeof instructions === 'string' ? instructions : '',
-        sections: Array.isArray(sections) ? sections.filter((s): s is string => typeof s === 'string') : [],
-        is_published: Boolean(is_published),
-      };
-      const exam = isSupabaseConfigured()
-        ? await supabaseStore.createAdminExam(payload)
-        : cbtStore.createAdminExam(payload);
-      res.status(201).json({ exam });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create exam.' });
-    }
-  });
-
-  app.patch('/api/admin/exams/:examId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { is_published } = req.body ?? {};
-      if (typeof is_published !== 'boolean') {
-        res.status(400).json({ error: 'is_published boolean is required.' });
-        return;
-      }
-      const exam = isSupabaseConfigured()
-        ? await supabaseStore.toggleExamPublished(String(req.params.examId), is_published)
-        : cbtStore.toggleExamPublished(String(req.params.examId), is_published);
-      res.json({ exam });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update exam.' });
-    }
-  });
-
-  app.post('/api/admin/exams/:examId/questions', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { question_id, section_id, marks, negative_marks } = req.body ?? {};
-      if (typeof question_id !== 'string' || typeof section_id !== 'string') {
-        res.status(400).json({ error: 'question_id and section_id are required.' });
-        return;
-      }
-      const payload = {
-        exam_id: String(req.params.examId),
-        question_id,
-        section_id,
-        marks: typeof marks === 'number' && marks > 0 ? marks : 1,
-        negative_marks: typeof negative_marks === 'number' && negative_marks >= 0 ? negative_marks : 0.25,
-      };
-      const mapping = isSupabaseConfigured()
-        ? await supabaseStore.mapQuestionToExam(payload)
-        : cbtStore.mapQuestionToExam(payload);
-      res.status(201).json({ mapping });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to assign question.' });
-    }
-  });
-
-  // ---- Phase 3 Admin Panel & Safe Gemini Explanation Routes ----
-  registerAdminPhase3Routes(app, requireAuth, requireAdmin);
-
-  // ---- Phase 4 Student Platform Routes ----
   registerStudentPlatformRoutes(app, requireAuth, getAppOrigin);
-
-  // ---- Phase 5 CBT Exam Engine Routes ----
   registerCbtRoutes(app, requireAuth);
+}
 
-  // ---- Clean JSON 404 fallback for unmatched /api/* paths ----
-  app.use('/api', (_req: Request, res: Response) => {
-    res.status(404).json({ error: 'API endpoint not found.' });
-  });
-
+export function createHotApiApp(): Express {
+  const app = createBaseExpressApp();
+  registerHotApiRoutes(app);
   return app;
 }

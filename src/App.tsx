@@ -1,26 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, LogOut, ShieldCheck } from 'lucide-react';
-import { AuthModal } from './components/AuthModal.tsx';
-import { PeAdminView } from './components/PeAdminView.tsx';
-import { CbtExamPage } from './components/student/cbt/CbtExamPage.tsx';
 import { PublicHomePage } from './components/student/PublicHomePage.tsx';
-import {
-  ForgotPasswordPage,
-  LoginPage,
-  RegisterPage,
-  ResetPasswordPage,
-} from './components/student/StudentAuthPages.tsx';
-import { StudentDashboardPage } from './components/student/StudentDashboardPage.tsx';
-import {
-  StudentPracticePage,
-  StudentProfilePage,
-  StudentResultsPage,
-} from './components/student/StudentSecondaryPages.tsx';
-import {
-  StudentExamInstructionsPage,
-  StudentTestDetailPage,
-  StudentTestSeriesPage,
-} from './components/student/StudentTestsPages.tsx';
 import {
   StudentFooter,
   StudentHeader,
@@ -34,6 +14,59 @@ import type {
   ExamCategory,
   Profile,
 } from './types/database.ts';
+
+const AuthModal = lazy(() =>
+  import('./components/AuthModal.tsx').then((m) => ({ default: m.AuthModal }))
+);
+const PeAdminView = lazy(() =>
+  import('./components/PeAdminView.tsx').then((m) => ({ default: m.PeAdminView }))
+);
+const CbtExamPage = lazy(() =>
+  import('./components/student/cbt/CbtExamPage.tsx').then((m) => ({ default: m.CbtExamPage }))
+);
+const LoginPage = lazy(() =>
+  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.RegisterPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.ResetPasswordPage }))
+);
+const StudentDashboardPage = lazy(() =>
+  import('./components/student/StudentDashboardPage.tsx').then((m) => ({ default: m.StudentDashboardPage }))
+);
+const StudentTestSeriesPage = lazy(() =>
+  import('./components/student/StudentTestsPages.tsx').then((m) => ({ default: m.StudentTestSeriesPage }))
+);
+const StudentTestDetailPage = lazy(() =>
+  import('./components/student/StudentTestsPages.tsx').then((m) => ({ default: m.StudentTestDetailPage }))
+);
+const StudentExamInstructionsPage = lazy(() =>
+  import('./components/student/StudentTestsPages.tsx').then((m) => ({
+    default: m.StudentExamInstructionsPage,
+  }))
+);
+const StudentPracticePage = lazy(() =>
+  import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentPracticePage }))
+);
+const StudentResultsPage = lazy(() =>
+  import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentResultsPage }))
+);
+const StudentProfilePage = lazy(() =>
+  import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentProfilePage }))
+);
+
+function RouteFallback() {
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-12 text-center text-xs font-medium text-[#6b6479]">
+      Loading workspace…
+    </div>
+  );
+}
 
 interface ParsedRoute {
   pathname: string;
@@ -115,6 +148,7 @@ export default function App() {
   const route = useMemo(() => parseLocation(locationUrl), [locationUrl]);
 
   const [user, setUser] = useState<Profile | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(() => Boolean(getAuthToken()));
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [attempts, setAttempts] = useState<AttemptHistoryItem[]>([]);
 
@@ -153,6 +187,35 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Hydrate existing session only when a token already exists in localStorage
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) {
+      setAuthChecking(false);
+      return;
+    }
+    let cancelled = false;
+    api
+      .getMe()
+      .then((me) => {
+        if (cancelled) return;
+        if (me.user) {
+          setUser(me.user);
+        } else {
+          setAuthToken(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAuthToken(null);
+      })
+      .finally(() => {
+        if (!cancelled) setAuthChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Fallback OAuth hash handler in case Supabase redirects to Site URL (/) instead of /auth/callback
   useEffect(() => {
     if (!window.location.hash || !window.location.hash.includes('access_token=')) return;
@@ -177,7 +240,6 @@ export default function App() {
       return;
     }
 
-    // Direct (non-popup) OAuth completion
     window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
     setAuthToken(accessToken);
     api
@@ -201,7 +263,7 @@ export default function App() {
       const res = await api.getCategories();
       setCategories(res.categories);
     } catch {
-      // Categories used primarily by Admin Panel
+      // Categories loaded only for Admin Panel
     }
   }, []);
 
@@ -216,11 +278,14 @@ export default function App() {
     }
   }, []);
 
+  // Only load categories when visiting the Admin Panel (keeps / fast with zero extra requests)
   useEffect(() => {
-    void loadCategories();
-  }, [loadCategories]);
+    if (route.kind === 'admin' && categories.length === 0) {
+      void loadCategories();
+    }
+  }, [route.kind, categories.length, loadCategories]);
 
-  // Enforce protected student routes cleanly
+  // Enforce protected student routes cleanly once session check settles
   const isProtectedStudentRoute =
     route.kind === 'student_dashboard' ||
     route.kind === 'student_test_instructions' ||
@@ -229,11 +294,13 @@ export default function App() {
     route.kind === 'student_profile';
 
   useEffect(() => {
-    if (isProtectedStudentRoute && !user) {
-      const next = encodeURIComponent(`${route.pathname}${route.search.toString() ? `?${route.search.toString()}` : ''}`);
+    if (!authChecking && isProtectedStudentRoute && !user) {
+      const next = encodeURIComponent(
+        `${route.pathname}${route.search.toString() ? `?${route.search.toString()}` : ''}`
+      );
       navigate(`/login?next=${next}`, true);
     }
-  }, [isProtectedStudentRoute, user, route.pathname, route.search, navigate]);
+  }, [authChecking, isProtectedStudentRoute, user, route.pathname, route.search, navigate]);
 
   // Redirect already authenticated users away from /login or /register
   useEffect(() => {
@@ -251,10 +318,7 @@ export default function App() {
         navigate(`/student/results?attempt=${encodeURIComponent(attemptId)}`);
       }
       try {
-        const [review] = await Promise.all([
-          api.getAttemptReview(attemptId),
-          loadAttempts(),
-        ]);
+        const [review] = await Promise.all([api.getAttemptReview(attemptId), loadAttempts()]);
         setActiveReview(review);
       } catch (err) {
         notify(err instanceof Error ? err.message : 'Unable to load attempt review.');
@@ -335,23 +399,29 @@ export default function App() {
    * ========================================================================== */
   if (route.kind === 'admin') {
     return (
-      <div className="min-h-screen bg-[#f6f8fb] text-[#172033]">
-        <header className="sticky top-0 z-30 border-b border-[#e5eaf1] bg-[#0f172a] text-white">
-          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="min-h-screen bg-[#f8f7fc] text-[#181326]">
+        <header className="sticky top-0 z-30 border-b border-[#2e1065]/40 bg-[#181326] text-white">
+          <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2563eb] text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6d28d9] to-[#db2777] text-white shadow-sm">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-bold leading-tight">Kinesis PE CBT — Admin Portal</div>
-                <div className="text-[11px] text-slate-400">Separate role-protected operations workspace</div>
+                <div className="text-sm font-extrabold leading-tight tracking-tight">
+                  Kinesis PE CBT — Admin Panel
+                </div>
+                <div className="text-[11px] text-[#b7aecb]">
+                  {user?.role === 'admin'
+                    ? `Signed in as ${user.full_name} (${user.email})`
+                    : 'Role-protected examination operations workspace'}
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Student Site
@@ -360,7 +430,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-[#d6d0e3] hover:bg-white/10 hover:text-white whitespace-nowrap shrink-0"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out
@@ -371,21 +441,27 @@ export default function App() {
         </header>
 
         <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
-          <PeAdminView
-            user={user}
-            categories={categories}
-            onRequireAdminAuth={() => setAdminAuthModalOpen(true)}
-            onCatalogChanged={() => void loadCategories()}
-            onNotify={notify}
-          />
+          <Suspense fallback={<RouteFallback />}>
+            <PeAdminView
+              user={user}
+              categories={categories}
+              onRequireAdminAuth={() => setAdminAuthModalOpen(true)}
+              onCatalogChanged={() => void loadCategories()}
+              onNotify={notify}
+            />
+          </Suspense>
         </main>
 
-        <AuthModal
-          isOpen={adminAuthModalOpen}
-          initialTab="admin"
-          onClose={() => setAdminAuthModalOpen(false)}
-          onAuthenticated={handleAdminAuthenticated}
-        />
+        {adminAuthModalOpen && (
+          <Suspense fallback={null}>
+            <AuthModal
+              isOpen={adminAuthModalOpen}
+              initialTab="admin"
+              onClose={() => setAdminAuthModalOpen(false)}
+              onAuthenticated={handleAdminAuthenticated}
+            />
+          </Suspense>
+        )}
 
         <div className={`toast${toastVisible ? ' show' : ''}`} role="status" aria-live="polite">
           {toastMsg}
@@ -399,19 +475,24 @@ export default function App() {
    * ========================================================================== */
   if (route.kind === 'student_exam') {
     const authToken = getAuthToken();
+    if (authChecking) {
+      return <RouteFallback />;
+    }
     if (!user || !authToken || !route.paramId) {
       return null;
     }
     return (
       <>
-        <CbtExamPage
-          attemptId={route.paramId}
-          token={authToken}
-          user={user}
-          onExitToTests={() => navigate('/student/tests')}
-          onSubmitted={(id) => void handleCbtSubmitted(id)}
-          onToast={notify}
-        />
+        <Suspense fallback={<RouteFallback />}>
+          <CbtExamPage
+            attemptId={route.paramId}
+            token={authToken}
+            user={user}
+            onExitToTests={() => navigate('/student/tests')}
+            onSubmitted={(id) => void handleCbtSubmitted(id)}
+            onToast={notify}
+          />
+        </Suspense>
         <div className={`toast${toastVisible ? ' show' : ''}`} role="status" aria-live="polite">
           {toastMsg}
         </div>
@@ -451,59 +532,63 @@ export default function App() {
         <div className="flex-1">
           {route.kind === 'home' && <PublicHomePage user={user} onNavigate={(p) => navigate(p)} />}
 
-          {route.kind === 'login' && (
-            <LoginPage
-              nextPath={route.search.get('next')}
-              onAuthenticated={(u, tok, dest) => void handleStudentAuthenticated(u, tok, dest)}
-              onNavigate={(p) => navigate(p)}
-            />
-          )}
+          {route.kind !== 'home' && (
+            <Suspense fallback={<RouteFallback />}>
+              {route.kind === 'login' && (
+                <LoginPage
+                  nextPath={route.search.get('next')}
+                  onAuthenticated={(u, tok, dest) => void handleStudentAuthenticated(u, tok, dest)}
+                  onNavigate={(p) => navigate(p)}
+                />
+              )}
 
-          {route.kind === 'register' && (
-            <RegisterPage
-              nextPath={route.search.get('next')}
-              onAuthenticated={(u, tok, dest) => void handleStudentAuthenticated(u, tok, dest)}
-              onNavigate={(p) => navigate(p)}
-            />
-          )}
+              {route.kind === 'register' && (
+                <RegisterPage
+                  nextPath={route.search.get('next')}
+                  onAuthenticated={(u, tok, dest) => void handleStudentAuthenticated(u, tok, dest)}
+                  onNavigate={(p) => navigate(p)}
+                />
+              )}
 
-          {route.kind === 'forgot_password' && (
-            <ForgotPasswordPage onNavigate={(p) => navigate(p)} />
-          )}
+              {route.kind === 'forgot_password' && (
+                <ForgotPasswordPage onNavigate={(p) => navigate(p)} />
+              )}
 
-          {route.kind === 'reset_password' && (
-            <ResetPasswordPage onNavigate={(p) => navigate(p)} />
-          )}
+              {route.kind === 'reset_password' && (
+                <ResetPasswordPage onNavigate={(p) => navigate(p)} />
+              )}
 
-          {route.kind === 'student_tests' && (
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-              <StudentTestSeriesPage
-                initialSearch={route.search.get('search') || ''}
-                initialSort={safeSort}
-                onNavigate={(p) => navigate(p)}
-              />
-            </div>
-          )}
+              {route.kind === 'student_tests' && (
+                <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+                  <StudentTestSeriesPage
+                    initialSearch={route.search.get('search') || ''}
+                    initialSort={safeSort}
+                    onNavigate={(p) => navigate(p)}
+                  />
+                </div>
+              )}
 
-          {route.kind === 'student_test_detail' && route.paramId && (
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-              <StudentTestDetailPage
-                testId={route.paramId}
-                user={null}
-                onNavigate={(p) => navigate(p)}
-                onResumeAttempt={handleResumeAttempt}
-                onOpenResultReview={(id) => void openResultReview(id)}
-              />
-            </div>
-          )}
+              {route.kind === 'student_test_detail' && route.paramId && (
+                <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+                  <StudentTestDetailPage
+                    testId={route.paramId}
+                    user={null}
+                    onNavigate={(p) => navigate(p)}
+                    onResumeAttempt={handleResumeAttempt}
+                    onOpenResultReview={(id) => void openResultReview(id)}
+                  />
+                </div>
+              )}
 
-          {route.kind === 'student_practice' && (
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-              <StudentPracticePage
-                initialSearch={route.search.get('search') || ''}
-                onNavigate={(p) => navigate(p)}
-              />
-            </div>
+              {route.kind === 'student_practice' && (
+                <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+                  <StudentPracticePage
+                    initialSearch={route.search.get('search') || ''}
+                    onNavigate={(p) => navigate(p)}
+                  />
+                </div>
+              )}
+            </Suspense>
           )}
         </div>
 
@@ -519,6 +604,10 @@ export default function App() {
   /* ==========================================================================
    * 4. AUTHENTICATED STUDENT WORKSPACE SHELL (/student/*)
    * ========================================================================== */
+  if (authChecking) {
+    return <RouteFallback />;
+  }
+
   const sortParam = route.search.get('sort');
   const safeSort: 'latest' | 'popular' | 'duration' =
     sortParam === 'popular' || sortParam === 'duration' ? sortParam : 'latest';
@@ -531,71 +620,73 @@ export default function App() {
         onNavigate={(p) => navigate(p)}
         onSignOut={handleSignOut}
       >
-        {route.kind === 'student_dashboard' && (
-          <StudentDashboardPage
-            onNavigate={(p) => navigate(p)}
-            onResumeAttempt={handleResumeAttempt}
-            onOpenResultReview={(id) => void openResultReview(id)}
-          />
-        )}
+        <Suspense fallback={<RouteFallback />}>
+          {route.kind === 'student_dashboard' && (
+            <StudentDashboardPage
+              onNavigate={(p) => navigate(p)}
+              onResumeAttempt={handleResumeAttempt}
+              onOpenResultReview={(id) => void openResultReview(id)}
+            />
+          )}
 
-        {route.kind === 'student_tests' && (
-          <StudentTestSeriesPage
-            initialSearch={route.search.get('search') || ''}
-            initialSort={safeSort}
-            onNavigate={(p) => navigate(p)}
-          />
-        )}
+          {route.kind === 'student_tests' && (
+            <StudentTestSeriesPage
+              initialSearch={route.search.get('search') || ''}
+              initialSort={safeSort}
+              onNavigate={(p) => navigate(p)}
+            />
+          )}
 
-        {route.kind === 'student_test_detail' && route.paramId && (
-          <StudentTestDetailPage
-            testId={route.paramId}
-            user={user}
-            onNavigate={(p) => navigate(p)}
-            onResumeAttempt={handleResumeAttempt}
-            onOpenResultReview={(id) => void openResultReview(id)}
-          />
-        )}
+          {route.kind === 'student_test_detail' && route.paramId && (
+            <StudentTestDetailPage
+              testId={route.paramId}
+              user={user}
+              onNavigate={(p) => navigate(p)}
+              onResumeAttempt={handleResumeAttempt}
+              onOpenResultReview={(id) => void openResultReview(id)}
+            />
+          )}
 
-        {route.kind === 'student_test_instructions' && route.paramId && (
-          <StudentExamInstructionsPage
-            testId={route.paramId}
-            onNavigate={(p) => navigate(p)}
-            onAttemptStarted={handleAttemptStarted}
-          />
-        )}
+          {route.kind === 'student_test_instructions' && route.paramId && (
+            <StudentExamInstructionsPage
+              testId={route.paramId}
+              onNavigate={(p) => navigate(p)}
+              onAttemptStarted={handleAttemptStarted}
+            />
+          )}
 
-        {route.kind === 'student_practice' && (
-          <StudentPracticePage
-            initialSearch={route.search.get('search') || ''}
-            onNavigate={(p) => navigate(p)}
-          />
-        )}
+          {route.kind === 'student_practice' && (
+            <StudentPracticePage
+              initialSearch={route.search.get('search') || ''}
+              onNavigate={(p) => navigate(p)}
+            />
+          )}
 
-        {route.kind === 'student_results' && user && (
-          <StudentResultsPage
-            user={user}
-            activeReview={activeReview}
-            loadingReview={loadingReview}
-            attemptsForReview={attempts}
-            onSelectAttemptReview={(id) => void openResultReview(id)}
-            onClearReview={() => {
-              setActiveReview(null);
-              navigate('/student/results');
-            }}
-            onResumeAttempt={handleResumeAttempt}
-            onNavigate={(p) => navigate(p)}
-            onNotify={notify}
-          />
-        )}
+          {route.kind === 'student_results' && user && (
+            <StudentResultsPage
+              user={user}
+              activeReview={activeReview}
+              loadingReview={loadingReview}
+              attemptsForReview={attempts}
+              onSelectAttemptReview={(id) => void openResultReview(id)}
+              onClearReview={() => {
+                setActiveReview(null);
+                navigate('/student/results');
+              }}
+              onResumeAttempt={handleResumeAttempt}
+              onNavigate={(p) => navigate(p)}
+              onNotify={notify}
+            />
+          )}
 
-        {route.kind === 'student_profile' && user && (
-          <StudentProfilePage
-            onUserUpdated={(updated) => setUser(updated)}
-            onSignOut={handleSignOut}
-            onNotify={notify}
-          />
-        )}
+          {route.kind === 'student_profile' && user && (
+            <StudentProfilePage
+              onUserUpdated={(updated) => setUser(updated)}
+              onSignOut={handleSignOut}
+              onNotify={notify}
+            />
+          )}
+        </Suspense>
       </StudentWorkspaceShell>
 
       <div className={`toast${toastVisible ? ' show' : ''}`} role="status" aria-live="polite">

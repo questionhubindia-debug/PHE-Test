@@ -4,11 +4,30 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
+      "maxDuration": 15
+    },
+    "api/admin.ts": {
       "maxDuration": 30,
       "includeFiles": "supabase/**"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/admin/(.*)",
+      "destination": "/api/admin"
+    },
+    {
+      "source": "/api/admin",
+      "destination": "/api/admin"
+    },
+    {
+      "source": "/api/supabase/(.*)",
+      "destination": "/api/admin"
+    },
+    {
+      "source": "/api/blueprint/(.*)",
+      "destination": "/api/admin"
+    },
     {
       "source": "/api/(.*)",
       "destination": "/api/index"

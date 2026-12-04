@@ -1519,3 +1519,27 @@
   background: #94a3b8;
 }
 
+/* ---- Admin Panel Violet-Slate Harmonization ---- */
+#admin .panel,
+#admin .stat-card {
+  border-color: var(--student-border);
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(36, 20, 65, 0.04);
+}
+
+#admin .primary {
+  background: var(--brand-primary);
+  box-shadow: 0 2px 6px rgba(109, 40, 217, 0.22);
+}
+
+#admin .primary:hover {
+  background: var(--brand-primary-hover);
+}
+
+#admin .filter.active {
+  background: var(--brand-soft);
+  border-color: #d8c8f5;
+  color: var(--brand-primary);
+}
+
+

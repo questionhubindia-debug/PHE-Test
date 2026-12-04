@@ -26,7 +26,17 @@ import type {
   SectionPerformance,
   TableRowCounts,
 } from '../types/database.ts';
-import { createSeedDatabase, type DatabaseState, IDS, QUESTION_STIMULI } from './seedData.ts';
+import {
+  createSeedDatabase,
+  type DatabaseState,
+  DEPRECATED_SEED_ATTEMPT_IDS,
+  DEPRECATED_SEED_EXAM_IDS,
+  DEPRECATED_SEED_OPTION_IDS,
+  DEPRECATED_SEED_QUESTION_IDS,
+  DEPRECATED_SEED_SECTION_IDS,
+  IDS,
+  QUESTION_STIMULI,
+} from './seedData.ts';
 
 interface StoredCredential {
   user_id: string;
@@ -150,6 +160,57 @@ class CbtStore {
   private syncSeedUpdates(): void {
     const seed = createSeedDatabase();
     let changed = false;
+
+    const deprecatedExams = new Set<string>(DEPRECATED_SEED_EXAM_IDS);
+    const deprecatedSections = new Set<string>(DEPRECATED_SEED_SECTION_IDS);
+    const deprecatedQuestions = new Set<string>(DEPRECATED_SEED_QUESTION_IDS);
+    const deprecatedOptions = new Set<string>(DEPRECATED_SEED_OPTION_IDS);
+    const deprecatedAttempts = new Set<string>(DEPRECATED_SEED_ATTEMPT_IDS);
+
+    for (const att of this.state.db.exam_attempts) {
+      if (deprecatedExams.has(att.exam_id)) {
+        deprecatedAttempts.add(att.attempt_id);
+      }
+    }
+
+    const filterLen = <T>(arr: T[], pred: (item: T) => boolean): T[] => {
+      const next = arr.filter(pred);
+      if (next.length !== arr.length) changed = true;
+      return next;
+    };
+
+    this.state.db.attempt_answers = filterLen(
+      this.state.db.attempt_answers,
+      (a) => !deprecatedAttempts.has(a.attempt_id) && !deprecatedQuestions.has(a.question_id)
+    );
+    this.state.db.exam_attempts = filterLen(
+      this.state.db.exam_attempts,
+      (a) => !deprecatedAttempts.has(a.attempt_id) && !deprecatedExams.has(a.exam_id)
+    );
+    this.state.db.exam_question_map = filterLen(
+      this.state.db.exam_question_map,
+      (m) => !deprecatedExams.has(m.exam_id) && !deprecatedQuestions.has(m.question_id)
+    );
+    this.state.db.exam_sections = filterLen(
+      this.state.db.exam_sections,
+      (s) => !deprecatedExams.has(s.exam_id) && !deprecatedSections.has(s.section_id)
+    );
+    this.state.db.exams = filterLen(
+      this.state.db.exams,
+      (e) => !deprecatedExams.has(e.exam_id)
+    );
+    this.state.db.question_answer_key = filterLen(
+      this.state.db.question_answer_key,
+      (k) => !deprecatedQuestions.has(k.question_id)
+    );
+    this.state.db.question_options = filterLen(
+      this.state.db.question_options,
+      (o) => !deprecatedQuestions.has(o.question_id) && !deprecatedOptions.has(o.option_id)
+    );
+    this.state.db.questions = filterLen(
+      this.state.db.questions,
+      (q) => !deprecatedQuestions.has(q.question_id)
+    );
 
     const existingCategoryIds = new Set(this.state.db.exam_categories.map((c) => c.category_id));
     for (const cat of seed.exam_categories) {
@@ -279,9 +340,17 @@ class CbtStore {
   }
 
   public getDemoStudentProfile(): Profile {
-    const rahul = this.getProfileById(IDS.users.rahul);
+    let rahul = this.getProfileById(IDS.users.rahul);
     if (!rahul) {
-      throw new Error('Demo student profile unavailable');
+      rahul = {
+        user_id: IDS.users.rahul,
+        full_name: 'Rahul Sharma',
+        email: 'rahul.sharma@kinesiscbt.edu',
+        role: 'student',
+        created_at: new Date().toISOString(),
+      };
+      this.state.db.profiles.push(rahul);
+      this.persist();
     }
     return rahul;
   }
@@ -1104,6 +1173,260 @@ class CbtStore {
       .sort((a, b) => a.question_number - b.question_number)
       .map((m) => m.question_id);
   }
+
+  public getAttemptHeader(
+    attemptId: string,
+    userId: string,
+    isAdmin: boolean
+  ): {
+    attempt: ExamAttempt;
+    duration_minutes: number;
+    is_published: boolean;
+    first_question_id: string | null;
+    question_ids: Set<string>;
+    existing_answer: AttemptAnswer | null;
+  } {
+    const attempt = this.state.db.exam_attempts.find((a) => a.attempt_id === attemptId);
+    if (!attempt) throw new Error('Attempt not found.');
+    if (!isAdmin && attempt.user_id !== userId) {
+      throw new Error('Forbidden: You can only access your own exam attempts.');
+    }
+    const exam = this.state.db.exams.find((e) => e.exam_id === attempt.exam_id);
+    if (!exam) throw new Error('Exam record not found.');
+    const mapped = this.state.db.exam_question_map
+      .filter((m) => m.exam_id === exam.exam_id)
+      .sort((a, b) => a.question_number - b.question_number);
+    return {
+      attempt,
+      duration_minutes: exam.duration_minutes,
+      is_published: exam.is_published,
+      first_question_id: mapped[0]?.question_id ?? null,
+      question_ids: new Set(mapped.map((m) => m.question_id)),
+      existing_answer: null,
+    };
+  }
+
+  public getSingleAttemptAnswer(attemptId: string, questionId: string): AttemptAnswer | null {
+    return (
+      this.state.db.attempt_answers.find(
+        (a) => a.attempt_id === attemptId && a.question_id === questionId
+      ) ?? null
+    );
+  }
+
+  public deleteAdminExam(examId: string): void {
+    const attemptIds = new Set(
+      this.state.db.exam_attempts.filter((a) => a.exam_id === examId).map((a) => a.attempt_id)
+    );
+    this.state.db.attempt_answers = this.state.db.attempt_answers.filter(
+      (a) => !attemptIds.has(a.attempt_id)
+    );
+    this.state.db.exam_attempts = this.state.db.exam_attempts.filter((a) => a.exam_id !== examId);
+    this.state.db.exam_question_map = this.state.db.exam_question_map.filter(
+      (m) => m.exam_id !== examId
+    );
+    this.state.db.exam_sections = this.state.db.exam_sections.filter((s) => s.exam_id !== examId);
+    this.state.db.exams = this.state.db.exams.filter((e) => e.exam_id !== examId);
+    this.persist();
+  }
+
+  public deleteAdminQuestion(questionId: string): void {
+    this.state.db.attempt_answers = this.state.db.attempt_answers.filter(
+      (a) => a.question_id !== questionId
+    );
+    this.state.db.exam_question_map = this.state.db.exam_question_map.filter(
+      (m) => m.question_id !== questionId
+    );
+    this.state.db.question_answer_key = this.state.db.question_answer_key.filter(
+      (k) => k.question_id !== questionId
+    );
+    this.state.db.question_options = this.state.db.question_options.filter(
+      (o) => o.question_id !== questionId
+    );
+    this.state.db.questions = this.state.db.questions.filter((q) => q.question_id !== questionId);
+    this.persist();
+  }
+
+  public bulkImportJsonPaper(input: {
+    exam?: {
+      exam_name: string;
+      category_id: string;
+      duration_minutes: number;
+      instructions: string;
+      is_published: boolean;
+    } | null;
+    target_exam_id?: string | null;
+    questions: Array<{
+      question_text: string;
+      question_type: QuestionType;
+      image_url: string | null;
+      topic: string;
+      difficulty: QuestionDifficulty;
+      options: [string, string, string, string];
+      correct_index: number;
+      explanation: string;
+      marks: number;
+      negative_marks: number;
+      section_name?: string;
+      is_active: boolean;
+    }>;
+  }): {
+    exam: ExamCatalogItem | null;
+    created_question_ids: string[];
+    imported_count: number;
+  } {
+    const now = new Date().toISOString();
+    let examId: string | null = input.target_exam_id ?? null;
+    let sectionMap = new Map<string, string>();
+    let existingMaxQNum = 0;
+
+    if (input.exam) {
+      examId = crypto.randomUUID();
+      const newExam: Exam = {
+        exam_id: examId,
+        category_id: input.exam.category_id,
+        exam_name: input.exam.exam_name.trim(),
+        duration_minutes: Math.max(5, Math.min(300, Math.round(input.exam.duration_minutes))),
+        total_marks: 0,
+        instructions: input.exam.instructions.trim(),
+        is_published: Boolean(input.exam.is_published),
+        created_at: now,
+      };
+      this.state.db.exams.push(newExam);
+
+      const sectionNames = Array.from(
+        new Set(
+          input.questions.map((q) => (q.section_name || 'Section I').trim() || 'Section I')
+        )
+      );
+      sectionNames.forEach((secName, idx) => {
+        const secId = crypto.randomUUID();
+        sectionMap.set(secName.toLowerCase(), secId);
+        this.state.db.exam_sections.push({
+          section_id: secId,
+          exam_id: examId!,
+          section_name: secName,
+          section_order: idx + 1,
+        });
+      });
+    } else if (examId) {
+      const existingSections = this.state.db.exam_sections
+        .filter((s) => s.exam_id === examId)
+        .sort((a, b) => a.section_order - b.section_order);
+      for (const s of existingSections) {
+        sectionMap.set(s.section_name.toLowerCase(), s.section_id);
+      }
+      if (existingSections.length === 0) {
+        const secId = crypto.randomUUID();
+        sectionMap.set('section i', secId);
+        this.state.db.exam_sections.push({
+          section_id: secId,
+          exam_id: examId,
+          section_name: 'Section I',
+          section_order: 1,
+        });
+      }
+      existingMaxQNum = this.state.db.exam_question_map
+        .filter((m) => m.exam_id === examId)
+        .reduce((max, m) => Math.max(max, m.question_number), 0);
+    }
+
+    const createdIds: string[] = [];
+    let addedMarks = 0;
+
+    input.questions.forEach((item, idx) => {
+      const qId = crypto.randomUUID();
+      createdIds.push(qId);
+      const safeImg = validateSafeImageUrl(item.image_url);
+
+      this.state.db.questions.push({
+        question_id: qId,
+        question_text: item.question_text.trim(),
+        question_type: item.question_type,
+        image_url: safeImg,
+        topic: item.topic.trim(),
+        difficulty: item.difficulty,
+        is_active: item.is_active,
+        created_at: now,
+      });
+
+      const opts: QuestionOption[] = item.options.map((text, oIdx) => ({
+        option_id: crypto.randomUUID(),
+        question_id: qId,
+        option_text: text.trim(),
+        option_order: oIdx + 1,
+      }));
+      this.state.db.question_options.push(...opts);
+
+      const correctOpt = opts[item.correct_index] ?? opts[0];
+      this.state.db.question_answer_key.push({
+        question_id: qId,
+        correct_option_id: correctOpt.option_id,
+        explanation: item.explanation.trim() || 'Reference answer key verified.',
+      });
+
+      if (examId) {
+        const secKey = (item.section_name || 'Section I').trim().toLowerCase();
+        let secId = sectionMap.get(secKey);
+        if (!secId) {
+          secId = crypto.randomUUID();
+          sectionMap.set(secKey, secId);
+          this.state.db.exam_sections.push({
+            section_id: secId,
+            exam_id: examId,
+            section_name: (item.section_name || 'Section I').trim(),
+            section_order: sectionMap.size,
+          });
+        }
+        this.state.db.exam_question_map.push({
+          exam_id: examId,
+          question_id: qId,
+          section_id: secId,
+          question_number: existingMaxQNum + idx + 1,
+          marks: item.marks,
+          negative_marks: item.negative_marks,
+        });
+        addedMarks += item.marks;
+      }
+    });
+
+    let examCatalog: ExamCatalogItem | null = null;
+    if (examId) {
+      const exam = this.state.db.exams.find((e) => e.exam_id === examId);
+      if (exam) {
+        exam.total_marks = Number(
+          (this.state.db.exam_question_map
+            .filter((m) => m.exam_id === examId)
+            .reduce((sum, m) => sum + Number(m.marks), 0)).toFixed(2)
+        );
+        examCatalog = this.buildExamCatalogItem(exam);
+      }
+    }
+
+    void addedMarks;
+    this.persist();
+    return {
+      exam: examCatalog,
+      created_question_ids: createdIds,
+      imported_count: createdIds.length,
+    };
+  }
 }
 
-export const cbtStore = new CbtStore();
+let lazyCbtStore: CbtStore | null = null;
+
+export function getCbtStore(): CbtStore {
+  if (!lazyCbtStore) {
+    lazyCbtStore = new CbtStore();
+  }
+  return lazyCbtStore;
+}
+
+export const cbtStore: CbtStore = new Proxy({} as CbtStore, {
+  get(_target, prop) {
+    const instance = getCbtStore();
+    const val = Reflect.get(instance, prop, instance);
+    return typeof val === 'function' ? val.bind(instance) : val;
+  },
+});
+

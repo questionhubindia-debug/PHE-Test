@@ -3,9 +3,7 @@ import type { QuestionDifficulty, QuestionType } from './database.ts';
 export type AdminPermissionRole = 'super_admin' | 'admin';
 export type EntityStatus = 'active' | 'inactive' | 'archived';
 export type QuestionWorkflowStatus = 'draft' | 'pending_review' | 'approved' | 'archived';
-export type QuestionSource = 'manual' | 'csv' | 'pdf' | 'ai';
-export type JobStatus = 'queued' | 'processing' | 'needs_review' | 'completed' | 'failed';
-export type AiProviderId = 'nvidia' | 'google';
+export type QuestionSource = 'manual' | 'json' | 'csv' | 'pdf' | 'ai';
 
 export interface AdminSubject {
   subject_id: string;
@@ -94,83 +92,17 @@ export interface EnrichedAdminQuestion {
   version_history: QuestionWorkflowMeta['version_history'];
 }
 
-export interface ImportJobRow {
-  row_id: string;
-  job_id: string;
-  row_number: number;
-  source_page?: string | null;
-  source_excerpt?: string | null;
-  question_text: string;
-  options: [string, string, string, string];
-  correct_index: number | null; // null when PDF has no explicit answer key
-  subject: string;
-  topic: string;
-  difficulty: QuestionDifficulty;
-  marks: number;
-  negative_marks: number;
-  explanation: string;
-  validation_errors: string[];
-  warnings: string[];
-  confidence: number | null;
-  review_status: 'pending' | 'accepted' | 'rejected' | 'duplicate' | 'error';
-  approved_question_id?: string | null;
-}
-
-export interface ImportJob {
-  job_id: string;
-  job_type: 'csv' | 'xlsx' | 'pdf';
+export interface JsonImportHistoryItem {
+  import_id: string;
   file_name: string;
-  status: JobStatus;
-  total_rows: number;
-  imported_rows: number;
-  rejected_rows: number;
-  duplicate_rows: number;
-  error_rows: number;
-  target_status: 'draft' | 'pending_review';
-  summary: string;
-  created_by: string;
+  mode: 'new_test' | 'append_test' | 'bank_only';
+  exam_id: string | null;
+  exam_name: string | null;
+  imported_count: number;
+  skipped_count: number;
+  published: boolean;
+  imported_by: string;
   created_at: string;
-  updated_at: string;
-  rows: ImportJobRow[];
-}
-
-export interface AiGeneratedQuestionItem {
-  item_id: string;
-  job_id: string;
-  question_text: string;
-  options: [string, string, string, string];
-  correct_index: number;
-  difficulty: QuestionDifficulty;
-  subject: string;
-  topic: string;
-  marks: number;
-  negative_marks: number;
-  explanation: string;
-  source_context: string;
-  validation_status: 'valid' | 'warning' | 'invalid';
-  validation_notes: string[];
-  review_status: 'pending' | 'approved' | 'rejected';
-  reviewed_by: string | null;
-  approved_question_id: string | null;
-  created_at: string;
-}
-
-export interface AiGenerationJob {
-  job_id: string;
-  provider: AiProviderId;
-  model: string;
-  subject: string;
-  topic: string;
-  difficulty: QuestionDifficulty;
-  requested_count: number;
-  language: string;
-  source_context: string;
-  instructions: string;
-  status: JobStatus;
-  error_message: string | null;
-  created_by: string;
-  created_at: string;
-  items: AiGeneratedQuestionItem[];
 }
 
 export interface TestSeriesVersionRecord {
@@ -227,18 +159,6 @@ export interface AdminStudentRecord {
   last_activity: string | null;
 }
 
-export interface AiUsageLog {
-  log_id: string;
-  provider: AiProviderId;
-  model: string;
-  feature: 'student_explanation' | 'pdf_import' | 'mcq_generation';
-  status: 'success' | 'error' | 'fallback';
-  actor_email: string;
-  tokens_estimate: number | null;
-  error_message: string | null;
-  created_at: string;
-}
-
 export interface AdminAuditLog {
   audit_id: string;
   actor_id: string;
@@ -258,35 +178,24 @@ export interface PlatformSettings {
   default_negative_marks: number;
   default_instructions: string;
   default_review_policy: 'after_submit' | 'after_window' | 'never';
-  ai_explanation_enabled: boolean;
-  ai_pdf_import_enabled: boolean;
-  ai_mcq_generator_enabled: boolean;
-  ai_mcq_provider: AiProviderId;
-  nvidia_nim_model: string;
-  gemini_model: string;
-  ai_rate_limit_per_hour: number;
   updated_at: string;
   updated_by: string | null;
 }
 
 export interface AdminDashboardSummary {
   totals: {
-    subjects: number;
-    topics: number;
     active_questions: number;
     draft_or_pending_questions: number;
     published_tests: number;
     draft_tests: number;
     registered_students: number;
     total_attempts: number;
-    import_jobs_needing_attention: number;
   };
   content_health: {
     missing_explanations: number;
-    incomplete_metadata: number;
     pending_review: number;
-    pending_ai_drafts: number;
   };
+  recent_imports: JsonImportHistoryItem[];
   recent_activity: AdminAuditLog[];
   recent_attempts: Array<{
     attempt_id: string;
@@ -298,9 +207,5 @@ export interface AdminDashboardSummary {
     status: string;
     started_at: string;
   }>;
-  provider_status: {
-    gemini_configured: boolean;
-    nvidia_nim_configured: boolean;
-    supabase_connected: boolean;
-  };
+  supabase_connected: boolean;
 }

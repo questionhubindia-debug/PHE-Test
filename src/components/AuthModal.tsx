@@ -346,7 +346,7 @@ export function AuthModal({ isOpen, initialTab = 'student_login', onClose, onAut
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 px-4 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#6d28d9] hover:bg-[#5b21b6] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
             >
               {submitting
                 ? 'Please wait...'

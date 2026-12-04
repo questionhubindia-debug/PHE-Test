@@ -41,6 +41,8 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<EnrichedAdminQuestion | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [qText, setQText] = useState('');
   const [qType, setQType] = useState<QuestionType>('MCQ');
@@ -210,6 +212,21 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
     }
   }
 
+  async function handleDeleteQuestion(q: EnrichedAdminQuestion) {
+    setDeletingId(q.question_id);
+    try {
+      await adminApi.deleteBankQuestion(q.question_id);
+      setConfirmDeleteId(null);
+      onNotify('Question deleted');
+      await loadData();
+      onCatalogChanged();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to delete question.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
@@ -295,9 +312,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
           >
             <option value="">All sources</option>
             <option value="manual">Manual</option>
-            <option value="csv">CSV / Excel</option>
-            <option value="pdf">PDF</option>
-            <option value="ai">AI Generated</option>
+            <option value="json">JSON Upload</option>
           </select>
 
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475467', cursor: 'pointer' }}>
@@ -357,7 +372,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                         </span>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           <button type="button" className="small-outline" onClick={() => openEditModal(q)}>
                             Edit
                           </button>
@@ -390,6 +405,35 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                               onClick={() => void handleQuickStatus(q, 'archived')}
                             >
                               Archive
+                            </button>
+                          )}
+                          {confirmDeleteId === q.question_id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="small-outline"
+                                style={{ color: '#b91c1c', borderColor: '#fecaca', background: '#fef2f2' }}
+                                disabled={deletingId === q.question_id}
+                                onClick={() => void handleDeleteQuestion(q)}
+                              >
+                                {deletingId === q.question_id ? 'Deleting…' : 'Confirm'}
+                              </button>
+                              <button
+                                type="button"
+                                className="small-outline"
+                                onClick={() => setConfirmDeleteId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="small-outline"
+                              style={{ color: '#b91c1c', borderColor: '#fecaca' }}
+                              onClick={() => setConfirmDeleteId(q.question_id)}
+                            >
+                              Delete
                             </button>
                           )}
                         </div>

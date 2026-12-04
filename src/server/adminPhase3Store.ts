@@ -7,13 +7,8 @@ import type {
   AdminPermissionRole,
   AdminSubject,
   AdminTopic,
-  AiGeneratedQuestionItem,
-  AiGenerationJob,
-  AiProviderId,
-  AiUsageLog,
   EntityStatus,
-  ImportJob,
-  ImportJobRow,
+  JsonImportHistoryItem,
   PlatformSettings,
   QuestionSource,
   QuestionWorkflowMeta,
@@ -26,16 +21,10 @@ interface Phase3PersistedState {
   subjects: AdminSubject[];
   topics: AdminTopic[];
   question_meta: Record<string, QuestionWorkflowMeta>;
-  import_jobs: ImportJob[];
-  ai_jobs: AiGenerationJob[];
+  json_imports: JsonImportHistoryItem[];
   test_meta: Record<string, TestSeriesMeta>;
   student_meta: Record<string, StudentAccountMeta>;
   admin_tiers: Record<string, AdminPermissionRole>;
-  explanation_cache: Record<
-    string,
-    { explanation: string; provider: AiProviderId; model: string; cached_at: string }
-  >;
-  ai_usage_logs: AiUsageLog[];
   audit_logs: AdminAuditLog[];
   settings: PlatformSettings;
 }
@@ -119,23 +108,13 @@ function buildDefaultState(): Phase3PersistedState {
   ];
 
   const settings: PlatformSettings = {
-    platform_name: 'PE CBT',
-    default_language: 'English',
+    platform_name: 'Kinesis PE CBT',
+    default_language: 'English & Hindi',
     default_marks: 1,
     default_negative_marks: 0.25,
     default_instructions:
       'Each question carries 1 mark.\n0.25 marks will be deducted for each incorrect answer.\nUse Mark for Review to revisit items before submission.\nThe test submits automatically when the timer reaches zero.',
     default_review_policy: 'after_submit',
-    ai_explanation_enabled: true,
-    ai_pdf_import_enabled: true,
-    ai_mcq_generator_enabled: true,
-    ai_mcq_provider:
-      (process.env.AI_QUESTION_GENERATION_PROVIDER || 'nvidia').toLowerCase() === 'google'
-        ? 'google'
-        : 'nvidia',
-    nvidia_nim_model: process.env.NVIDIA_NIM_MODEL?.trim() || 'meta/llama-3.3-70b-instruct',
-    gemini_model: 'gemini-4-hydrogen',
-    ai_rate_limit_per_hour: 40,
     updated_at: now,
     updated_by: null,
   };
@@ -144,13 +123,10 @@ function buildDefaultState(): Phase3PersistedState {
     subjects,
     topics,
     question_meta: {},
-    import_jobs: [],
-    ai_jobs: [],
+    json_imports: [],
     test_meta: {},
     student_meta: {},
     admin_tiers: {},
-    explanation_cache: {},
-    ai_usage_logs: [],
     audit_logs: [],
     settings,
   };
@@ -169,17 +145,25 @@ class AdminPhase3Store {
         const raw = fs.readFileSync(PHASE3_FILE, 'utf8');
         const parsed = JSON.parse(raw) as Partial<Phase3PersistedState>;
         const defaults = buildDefaultState();
+        const rawTestMeta = parsed.test_meta ?? {};
+        const cleanedTestMeta: Record<string, TestSeriesMeta> = {};
+        const deprecatedIds = new Set([
+          '33333333-3333-4333-8333-333333333300',
+          '33333333-3333-4333-8333-333333333301',
+          '33333333-3333-4333-8333-333333333302',
+          '33333333-3333-4333-8333-333333333303',
+        ]);
+        for (const [k, v] of Object.entries(rawTestMeta)) {
+          if (!deprecatedIds.has(k)) cleanedTestMeta[k] = v;
+        }
         return {
           subjects: Array.isArray(parsed.subjects) && parsed.subjects.length > 0 ? parsed.subjects : defaults.subjects,
           topics: Array.isArray(parsed.topics) && parsed.topics.length > 0 ? parsed.topics : defaults.topics,
           question_meta: parsed.question_meta ?? {},
-          import_jobs: Array.isArray(parsed.import_jobs) ? parsed.import_jobs : [],
-          ai_jobs: Array.isArray(parsed.ai_jobs) ? parsed.ai_jobs : [],
-          test_meta: parsed.test_meta ?? {},
+          json_imports: Array.isArray(parsed.json_imports) ? parsed.json_imports : [],
+          test_meta: cleanedTestMeta,
           student_meta: parsed.student_meta ?? {},
           admin_tiers: parsed.admin_tiers ?? {},
-          explanation_cache: parsed.explanation_cache ?? {},
-          ai_usage_logs: Array.isArray(parsed.ai_usage_logs) ? parsed.ai_usage_logs : [],
           audit_logs: Array.isArray(parsed.audit_logs) ? parsed.audit_logs : [],
           settings: { ...defaults.settings, ...(parsed.settings ?? {}) },
         };
@@ -229,8 +213,8 @@ class AdminPhase3Store {
       created_at: new Date().toISOString(),
     };
     this.state.audit_logs.unshift(record);
-    if (this.state.audit_logs.length > 400) {
-      this.state.audit_logs = this.state.audit_logs.slice(0, 400);
+    if (this.state.audit_logs.length > 250) {
+      this.state.audit_logs = this.state.audit_logs.slice(0, 250);
     }
     this.save();
     return record;
@@ -248,11 +232,30 @@ class AdminPhase3Store {
     return list.slice(0, filters?.limit ?? 100);
   }
 
+  // ---- JSON Import History ----
+
+  public recordJsonImport(entry: Omit<JsonImportHistoryItem, 'import_id' | 'created_at'>): JsonImportHistoryItem {
+    const item: JsonImportHistoryItem = {
+      ...entry,
+      import_id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+    };
+    this.state.json_imports.unshift(item);
+    if (this.state.json_imports.length > 50) {
+      this.state.json_imports = this.state.json_imports.slice(0, 50);
+    }
+    this.save();
+    return item;
+  }
+
+  public listJsonImports(): JsonImportHistoryItem[] {
+    return this.state.json_imports;
+  }
+
   // ---- Admin Roles / Super Admin Tier ----
 
   public getAdminTier(userId: string): AdminPermissionRole {
     if (Object.keys(this.state.admin_tiers).length === 0) {
-      // First administrator automatically becomes Super Admin
       this.state.admin_tiers[userId] = 'super_admin';
       this.save();
       return 'super_admin';
@@ -381,7 +384,11 @@ class AdminPhase3Store {
     return topic;
   }
 
-  public resolveSubjectForTopicName(topicName: string): { subject_id: string | null; subject_name: string; topic_id: string | null } {
+  public resolveSubjectForTopicName(topicName: string): {
+    subject_id: string | null;
+    subject_name: string;
+    topic_id: string | null;
+  } {
     const norm = topicName.trim().toLowerCase();
     const matchedTopic = this.state.topics.find((t) => t.name.toLowerCase() === norm);
     if (matchedTopic) {
@@ -468,90 +475,16 @@ class AdminPhase3Store {
     return this.upsertQuestionMeta(questionId, { ...extra, source, status });
   }
 
-  // ---- Import Jobs (CSV/XLSX & PDF) ----
-
-  public createImportJob(job: ImportJob): ImportJob {
-    this.state.import_jobs.unshift(job);
-    if (this.state.import_jobs.length > 60) {
-      this.state.import_jobs = this.state.import_jobs.slice(0, 60);
-    }
+  public deleteQuestionMeta(questionId: string): void {
+    delete this.state.question_meta[questionId];
     this.save();
-    return job;
-  }
-
-  public listImportJobs(): ImportJob[] {
-    return this.state.import_jobs;
-  }
-
-  public getImportJob(jobId: string): ImportJob | null {
-    return this.state.import_jobs.find((j) => j.job_id === jobId) ?? null;
-  }
-
-  public updateImportJobRow(
-    jobId: string,
-    rowId: string,
-    patch: Partial<ImportJobRow>
-  ): ImportJob {
-    const job = this.getImportJob(jobId);
-    if (!job) throw new Error('Import job not found.');
-    const row = job.rows.find((r) => r.row_id === rowId);
-    if (!row) throw new Error('Import row not found.');
-    Object.assign(row, patch);
-
-    // Recompute counters & status
-    job.imported_rows = job.rows.filter((r) => r.review_status === 'accepted').length;
-    job.rejected_rows = job.rows.filter((r) => r.review_status === 'rejected').length;
-    job.duplicate_rows = job.rows.filter((r) => r.review_status === 'duplicate').length;
-    job.error_rows = job.rows.filter((r) => r.review_status === 'error').length;
-    const pendingCount = job.rows.filter((r) => r.review_status === 'pending').length;
-    job.status = pendingCount === 0 ? 'completed' : 'needs_review';
-    job.updated_at = new Date().toISOString();
-    this.save();
-    return job;
-  }
-
-  // ---- AI Generation Jobs ----
-
-  public createAiJob(job: AiGenerationJob): AiGenerationJob {
-    this.state.ai_jobs.unshift(job);
-    if (this.state.ai_jobs.length > 50) {
-      this.state.ai_jobs = this.state.ai_jobs.slice(0, 50);
-    }
-    this.save();
-    return job;
-  }
-
-  public listAiJobs(): AiGenerationJob[] {
-    return this.state.ai_jobs;
-  }
-
-  public getAiJob(jobId: string): AiGenerationJob | null {
-    return this.state.ai_jobs.find((j) => j.job_id === jobId) ?? null;
-  }
-
-  public updateAiJobItem(
-    jobId: string,
-    itemId: string,
-    patch: Partial<AiGeneratedQuestionItem>
-  ): AiGenerationJob {
-    const job = this.getAiJob(jobId);
-    if (!job) throw new Error('AI generation job not found.');
-    const item = job.items.find((i) => i.item_id === itemId);
-    if (!item) throw new Error('AI draft question not found.');
-    Object.assign(item, patch);
-    const pendingCount = job.items.filter((i) => i.review_status === 'pending').length;
-    job.status = pendingCount === 0 ? 'completed' : 'needs_review';
-    this.save();
-    return job;
   }
 
   // ---- Test Series Metadata & Versioning ----
 
   public getTestMeta(examId: string, isPublished: boolean): TestSeriesMeta {
-    const isFreeMock =
-      examId === '33333333-3333-4333-8333-333333333300' ||
-      examId === '33333333-3333-4333-8333-333333333304';
     const isBilingual125 = examId === '33333333-3333-4333-8333-333333333304';
+    const isFreeMock = isBilingual125;
     const existing = this.state.test_meta[examId];
     if (existing) {
       return {
@@ -627,6 +560,11 @@ class AdminPhase3Store {
     return updated;
   }
 
+  public deleteTestMeta(examId: string): void {
+    delete this.state.test_meta[examId];
+    this.save();
+  }
+
   // ---- Student Account Status & Notes ----
 
   public getStudentMeta(userId: string): StudentAccountMeta {
@@ -670,42 +608,7 @@ class AdminPhase3Store {
     return clean;
   }
 
-  // ---- AI Explanation Cache & Usage Logs ----
-
-  public getCachedExplanation(questionId: string) {
-    return this.state.explanation_cache[questionId] ?? null;
-  }
-
-  public setCachedExplanation(
-    questionId: string,
-    data: { explanation: string; provider: AiProviderId; model: string }
-  ): void {
-    this.state.explanation_cache[questionId] = {
-      ...data,
-      cached_at: new Date().toISOString(),
-    };
-    this.save();
-  }
-
-  public logAiUsage(entry: Omit<AiUsageLog, 'log_id' | 'created_at'>): AiUsageLog {
-    const record: AiUsageLog = {
-      ...entry,
-      log_id: crypto.randomUUID(),
-      created_at: new Date().toISOString(),
-    };
-    this.state.ai_usage_logs.unshift(record);
-    if (this.state.ai_usage_logs.length > 300) {
-      this.state.ai_usage_logs = this.state.ai_usage_logs.slice(0, 300);
-    }
-    this.save();
-    return record;
-  }
-
-  public listAiUsageLogs(limit = 100): AiUsageLog[] {
-    return this.state.ai_usage_logs.slice(0, limit);
-  }
-
-  // ---- Platform & AI Settings ----
+  // ---- Platform Settings ----
 
   public getSettings(): PlatformSettings {
     return this.state.settings;

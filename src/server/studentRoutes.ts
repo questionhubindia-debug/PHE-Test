@@ -14,6 +14,7 @@ import type {
   StudentTestType,
 } from '../types/student.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
+import { getOrSetCached } from './cache.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -281,41 +282,44 @@ export function registerStudentPlatformRoutes(
 
   app.get('/api/student/public-home', async (_req: Request, res: Response) => {
     try {
-      const nowMs = Date.now();
-      const [exams, categories, topicCounts] = await Promise.all([
-        fetchPublishedExamsSafe(),
-        fetchCategoriesSafe(),
-        fetchPracticeTopicsSafe(),
-      ]);
+      const payload = await getOrSetCached<PublicHomePayload>('student:public_home', 30_000, async () => {
+        const nowMs = Date.now();
+        const [exams, categories, topicCounts] = await Promise.all([
+          fetchPublishedExamsSafe(),
+          fetchCategoriesSafe(),
+          fetchPracticeTopicsSafe(),
+        ]);
 
-      const globalCounts = await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id));
-      const cards = exams.map((e) => toStudentTestCard(e, globalCounts.get(e.exam_id) ?? 0, nowMs));
-      const subjects = buildActiveSubjectsSummary(topicCounts);
-      const totalApprovedQuestions = topicCounts.reduce((acc, t) => acc + t.count, 0);
+        const globalCounts = await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id));
+        const cards = exams.map((e) => toStudentTestCard(e, globalCounts.get(e.exam_id) ?? 0, nowMs));
+        const subjects = buildActiveSubjectsSummary(topicCounts);
+        const totalApprovedQuestions = topicCounts.reduce((acc, t) => acc + t.count, 0);
 
-      const featured = [...cards]
-        .sort((a, b) => b.question_count - a.question_count || b.attempt_count_global - a.attempt_count_global)
-        .slice(0, 6);
-      const latest = [...cards]
-        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-        .slice(0, 4);
+        const featured = [...cards]
+          .sort((a, b) => b.question_count - a.question_count || b.attempt_count_global - a.attempt_count_global)
+          .slice(0, 6);
+        const latest = [...cards]
+          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+          .slice(0, 4);
 
-      const payload: PublicHomePayload = {
-        featured_tests: featured,
-        latest_tests: latest,
-        subjects,
-        categories: categories.map((c) => ({
-          category_id: c.category_id,
-          category_name: c.category_name,
-          description: c.description,
-        })),
-        stats: {
-          published_tests: cards.length,
-          active_subjects: subjects.length,
-          approved_questions: totalApprovedQuestions,
-        },
-      };
+        return {
+          featured_tests: featured,
+          latest_tests: latest,
+          subjects,
+          categories: categories.map((c) => ({
+            category_id: c.category_id,
+            category_name: c.category_name,
+            description: c.description,
+          })),
+          stats: {
+            published_tests: cards.length,
+            active_subjects: subjects.length,
+            approved_questions: totalApprovedQuestions,
+          },
+        };
+      });
 
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
       res.json(payload);
     } catch {
       res.status(500).json({ error: 'Unable to load platform catalog right now.' });
@@ -626,6 +630,7 @@ export function registerStudentPlatformRoutes(
         })),
       };
 
+      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=180');
       res.json(payload);
     } catch {
       res.status(500).json({ error: 'Unable to load test series.' });
@@ -732,6 +737,11 @@ export function registerStudentPlatformRoutes(
         latest_submitted_attempt_id: latestSubmittedAttemptId,
       };
 
+      if (!req.user) {
+        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+      } else {
+        res.setHeader('Cache-Control', 'private, no-store');
+      }
       res.json(payload);
     } catch {
       res.status(500).json({ error: 'Unable to load test details.' });
@@ -887,6 +897,11 @@ export function registerStudentPlatformRoutes(
         topics,
         recent_topics: recentTopics,
       };
+      if (!req.user) {
+        res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      } else {
+        res.setHeader('Cache-Control', 'private, no-store');
+      }
       res.json(payload);
     } catch {
       res.status(500).json({ error: 'Unable to load practice subjects and topics.' });

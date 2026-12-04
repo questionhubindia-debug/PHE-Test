@@ -67,6 +67,32 @@ async function fetchRawSessionSafe(
   }
 }
 
+async function fetchAttemptHeaderSafe(attemptId: string, userId: string, isAdmin: boolean) {
+  try {
+    return isSupabaseConfigured()
+      ? await supabaseStore.getAttemptHeader(attemptId, userId, isAdmin)
+      : cbtStore.getAttemptHeader(attemptId, userId, isAdmin);
+  } catch (err) {
+    if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+      return cbtStore.getAttemptHeader(attemptId, userId, isAdmin);
+    }
+    throw err;
+  }
+}
+
+async function fetchSingleAnswerSafe(attemptId: string, questionId: string): Promise<AttemptAnswer | null> {
+  try {
+    return isSupabaseConfigured()
+      ? await supabaseStore.getSingleAttemptAnswer(attemptId, questionId)
+      : cbtStore.getSingleAttemptAnswer(attemptId, questionId);
+  } catch (err) {
+    if (isSupabaseConfigured() && isSchemaMissingError(err)) {
+      return cbtStore.getSingleAttemptAnswer(attemptId, questionId);
+    }
+    throw err;
+  }
+}
+
 async function upsertAnswerSafe(
   attemptId: string,
   userId: string,
@@ -244,7 +270,7 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
     }
   );
 
-  // 2. Save or clear a question response (server-validated, deadline-checked, pause-checked)
+  // 2. Save or clear a question response (fast path: header + cached exam paper, zero full-paper reload)
   app.put(
     '/api/student/attempts/:attemptId/answers/:questionId',
     requireAuth,
@@ -264,16 +290,24 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const raw = await fetchRawSessionSafe(attemptId, user.user_id, false);
-        if (raw.attempt.user_id !== user.user_id) {
+        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only update your own attempt.' });
           return;
         }
 
         const nowMs = Date.now();
-        const { session, shouldAutoExpire } = decorateAndSanitizeSession(raw, nowMs);
+        const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
+        const { lifecycle: currentLifecycle, shouldAutoExpire } = attemptLifecycleStore.evaluateState(
+          header.attempt,
+          header.duration_minutes,
+          header.first_question_id,
+          Boolean(meta.pause_allowed),
+          meta.language || 'English',
+          nowMs
+        );
 
-        if (raw.attempt.status === 'submitted' || session.lifecycle?.status === 'submitted') {
+        if (header.attempt.status === 'submitted' || currentLifecycle.status === 'submitted') {
           res.status(409).json({
             error: 'This attempt has already been submitted and locked.',
             code: 'ATTEMPT_SUBMITTED',
@@ -281,7 +315,7 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        if (shouldAutoExpire || session.lifecycle?.status === 'expired') {
+        if (shouldAutoExpire || currentLifecycle.status === 'expired') {
           await finalizeAttemptIdempotent(attemptId, user.user_id, true);
           res.status(409).json({
             error: 'Exam time has expired. Your attempt has been automatically submitted.',
@@ -291,7 +325,7 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        if (session.lifecycle?.status === 'paused') {
+        if (currentLifecycle.status === 'paused') {
           res.status(409).json({
             error: 'This exam is currently paused. Resume the exam before saving answers.',
             code: 'ATTEMPT_PAUSED',
@@ -299,11 +333,13 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const existingAnswer = raw.answers[questionId];
-        const nextMarked =
-          typeof marked_for_review === 'boolean'
-            ? marked_for_review
-            : Boolean(existingAnswer?.marked_for_review);
+        let nextMarked: boolean;
+        if (typeof marked_for_review === 'boolean') {
+          nextMarked = marked_for_review;
+        } else {
+          const existingAnswer = await fetchSingleAnswerSafe(attemptId, questionId);
+          nextMarked = Boolean(existingAnswer?.marked_for_review);
+        }
 
         const saved = await upsertAnswerSafe(
           attemptId,
@@ -313,10 +349,9 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           nextMarked
         );
 
-        const meta = adminPhase3Store.getTestMeta(raw.exam.exam_id, raw.exam.is_published);
         const lifecycle = attemptLifecycleStore.recordVisitAndTime(
-          raw.attempt,
-          raw.exam.duration_minutes,
+          header.attempt,
+          header.duration_minutes,
           Boolean(meta.pause_allowed),
           {
             question_id: questionId,
@@ -354,14 +389,23 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const raw = await fetchRawSessionSafe(attemptId, user.user_id, false);
-        if (raw.attempt.user_id !== user.user_id) {
+        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only update your own attempt.' });
           return;
         }
 
-        const { session, shouldAutoExpire } = decorateAndSanitizeSession(raw, Date.now());
-        if (raw.attempt.status === 'submitted') {
+        const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
+        const { lifecycle: currentLifecycle, shouldAutoExpire } = attemptLifecycleStore.evaluateState(
+          header.attempt,
+          header.duration_minutes,
+          header.first_question_id,
+          Boolean(meta.pause_allowed),
+          meta.language || 'English',
+          Date.now()
+        );
+
+        if (header.attempt.status === 'submitted') {
           res.status(409).json({ error: 'Attempt is already submitted.', code: 'ATTEMPT_SUBMITTED' });
           return;
         }
@@ -373,12 +417,12 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           });
           return;
         }
-        if (session.lifecycle?.status === 'paused') {
+        if (currentLifecycle.status === 'paused') {
           res.status(409).json({ error: 'Resume the exam before changing review flags.', code: 'ATTEMPT_PAUSED' });
           return;
         }
 
-        const existingAnswer = raw.answers[questionId];
+        const existingAnswer = await fetchSingleAnswerSafe(attemptId, questionId);
         const saved = await upsertAnswerSafe(
           attemptId,
           user.user_id,
@@ -387,10 +431,9 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           marked_for_review
         );
 
-        const meta = adminPhase3Store.getTestMeta(raw.exam.exam_id, raw.exam.is_published);
         const lifecycle = attemptLifecycleStore.recordVisitAndTime(
-          raw.attempt,
-          raw.exam.duration_minutes,
+          header.attempt,
+          header.duration_minutes,
           Boolean(meta.pause_allowed),
           { question_id: questionId }
         );
@@ -418,15 +461,24 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const raw = await fetchRawSessionSafe(attemptId, user.user_id, false);
-        if (raw.attempt.user_id !== user.user_id) {
+        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: Attempt belongs to another student.' });
           return;
         }
 
-        const { session, shouldAutoExpire } = decorateAndSanitizeSession(raw, Date.now());
-        if (raw.attempt.status === 'submitted') {
-          res.json({ lifecycle: session.lifecycle, server_time: new Date().toISOString() });
+        const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
+        const { lifecycle: currentLifecycle, shouldAutoExpire } = attemptLifecycleStore.evaluateState(
+          header.attempt,
+          header.duration_minutes,
+          header.first_question_id,
+          Boolean(meta.pause_allowed),
+          meta.language || 'English',
+          Date.now()
+        );
+
+        if (header.attempt.status === 'submitted') {
+          res.json({ lifecycle: currentLifecycle, server_time: new Date().toISOString() });
           return;
         }
         if (shouldAutoExpire) {
@@ -438,16 +490,14 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const validQuestion = raw.questions.some((q) => q.question_id === question_id);
-        if (!validQuestion) {
+        if (!header.question_ids.has(question_id)) {
           res.status(400).json({ error: 'Question does not belong to this exam.' });
           return;
         }
 
-        const meta = adminPhase3Store.getTestMeta(raw.exam.exam_id, raw.exam.is_published);
         const lifecycle = attemptLifecycleStore.recordVisitAndTime(
-          raw.attempt,
-          raw.exam.duration_minutes,
+          header.attempt,
+          header.duration_minutes,
           Boolean(meta.pause_allowed),
           {
             question_id,
@@ -474,23 +524,21 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const raw = await fetchRawSessionSafe(attemptId, user.user_id, false);
+        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
 
-        if (raw.attempt.user_id !== user.user_id) {
+        if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only pause your own attempt.' });
           return;
         }
 
-        const meta = adminPhase3Store.getTestMeta(raw.exam.exam_id, raw.exam.is_published);
-        const firstQId = raw.questions[0]?.question_id ?? null;
-
+        const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
         const { shouldAutoExpire } = attemptLifecycleStore.evaluateState(
-          raw.attempt,
-          raw.exam.duration_minutes,
-          firstQId,
+          header.attempt,
+          header.duration_minutes,
+          header.first_question_id,
           Boolean(meta.pause_allowed)
         );
-        if (shouldAutoExpire && raw.attempt.status === 'in_progress') {
+        if (shouldAutoExpire && header.attempt.status === 'in_progress') {
           await finalizeAttemptIdempotent(attemptId, user.user_id, true);
           res.status(409).json({
             error: 'Exam time has already expired.',
@@ -500,9 +548,9 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
         }
 
         const lifecycle = attemptLifecycleStore.pauseAttempt(
-          raw.attempt,
-          raw.exam.duration_minutes,
-          firstQId,
+          header.attempt,
+          header.duration_minutes,
+          header.first_question_id,
           Boolean(meta.pause_allowed)
         );
 
@@ -522,24 +570,22 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const raw = await fetchRawSessionSafe(attemptId, user.user_id, false);
+        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
 
-        if (raw.attempt.user_id !== user.user_id) {
+        if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only resume your own attempt.' });
           return;
         }
 
-        const meta = adminPhase3Store.getTestMeta(raw.exam.exam_id, raw.exam.is_published);
-        const firstQId = raw.questions[0]?.question_id ?? null;
-
+        const meta = adminPhase3Store.getTestMeta(header.attempt.exam_id, header.is_published);
         const lifecycle = attemptLifecycleStore.resumeAttempt(
-          raw.attempt,
-          raw.exam.duration_minutes,
-          firstQId,
+          header.attempt,
+          header.duration_minutes,
+          header.first_question_id,
           Boolean(meta.pause_allowed)
         );
 
-        if (lifecycle.remaining_seconds <= 0 && raw.attempt.status === 'in_progress') {
+        if (lifecycle.remaining_seconds <= 0 && header.attempt.status === 'in_progress') {
           await finalizeAttemptIdempotent(attemptId, user.user_id, true);
           res.status(409).json({
             error: 'Exam time expired during pause. Your attempt has been automatically submitted.',
@@ -564,9 +610,9 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const raw = await fetchRawSessionSafe(attemptId, user.user_id, false);
+        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
 
-        if (raw.attempt.user_id !== user.user_id) {
+        if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only submit your own attempt.' });
           return;
         }

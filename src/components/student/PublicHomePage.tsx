@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  Award,
   BarChart3,
   BookOpen,
   CheckCircle2,
@@ -9,6 +10,8 @@ import {
   Clock,
   Compass,
   FileText,
+  HelpCircle,
+  Languages,
   Layers,
   Lock,
   ShieldCheck,
@@ -28,22 +31,24 @@ import {
   TestCard,
 } from './StudentUiKit.tsx';
 
+const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
+
 const FAQS = [
   {
     q: 'Which Physical Education exams does Kinesis PE CBT support?',
     a: 'The platform is structured for UGC NET Physical Education, TGT/PGT PE, KVS/NVS/DSSSB Physical Education, State PET/SET, and B.P.Ed / M.P.Ed entrance examinations.',
   },
   {
-    q: 'How does the Computer-Based Test (CBT) interface work?',
-    a: 'Every published mock test runs in a timed CBT interface with section-wise switching, question status palette (answered, unanswered, marked for review), autosaved responses, and server-verified grading upon submission.',
+    q: 'Does the main mock test support both English and Hindi?',
+    a: 'Yes. The 125-question flagship mock test extracted from our question bank supports Bilingual (English + हिन्दी), English-only, and Hindi views directly inside the live CBT interface.',
   },
   {
     q: 'When are answer keys and AI concept explanations unlocked?',
-    a: 'To protect exam integrity, answer keys are never transmitted during an active test. Once you submit your attempt (and when review is enabled by the test policy), full solutions and detailed concept explanations unlock inside My Results.',
+    a: 'To protect exam integrity, answer keys are never transmitted during an active test. Once you submit your attempt, full solutions and detailed concept explanations unlock immediately inside My Results.',
   },
   {
     q: 'Can I track my scores and resume an exam if I get disconnected?',
-    a: 'Yes. Your responses are saved continuously to your authenticated account, and your dashboard tracks attempted tests, accuracy trends, and recent performance.',
+    a: 'Yes. Your responses are saved continuously to your authenticated account, and Pause & Resume lets you return right where you left off without losing progress.',
   },
 ];
 
@@ -76,19 +81,26 @@ export function PublicHomePage({
     void loadHome();
   }, [loadHome]);
 
-  const freeMockTest =
+  const flagshipTest =
+    data?.featured_tests.find((t) => t.exam_id === FLAGSHIP_EXAM_ID) ??
     data?.featured_tests.find((t) => t.is_free_mock) ??
-    data?.latest_tests.find((t) => t.is_free_mock) ??
+    data?.featured_tests[0] ??
+    data?.latest_tests[0] ??
     null;
-  const freeMockPath = `/student/tests/${freeMockTest?.exam_id ?? '33333333-3333-4333-8333-333333333300'}`;
+  const freeMockPath = `/student/tests/${flagshipTest?.exam_id ?? FLAGSHIP_EXAM_ID}`;
+
+  const extraLatestTests =
+    data?.latest_tests.filter(
+      (t) => !data.featured_tests.some((f) => f.exam_id === t.exam_id)
+    ) ?? [];
 
   const quickTiles = [
     {
-      title: 'Test Series',
-      desc: 'Timed full-length & sectional PE mock tests',
+      title: 'Main Bilingual Mock',
+      desc: '125-question full-length English & हिन्दी CBT exam',
       icon: FileText,
       accent: 'from-[#6d28d9] to-[#7c3aed]',
-      path: '/student/tests',
+      path: freeMockPath,
       requiresAuth: false,
     },
     {
@@ -119,7 +131,7 @@ export function PublicHomePage({
 
   return (
     <div className="bg-[#f8f7fc] text-[#181326]">
-      {/* 2. Hero Banner */}
+      {/* 1. Hero Banner */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#2e1065] via-[#5b21b6] to-[#9d174d] text-white">
         <div
           className="pointer-events-none absolute inset-0 opacity-20"
@@ -135,29 +147,29 @@ export function PublicHomePage({
               Physical Education &amp; Sports Science CBT Platform
             </div>
 
-            <h1 className="mt-5 text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl">
-              Prepare Smarter for Physical Education Exams
+            <h1 className="mt-5 text-3xl font-extrabold leading-[1.12] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
+              Master Physical Education Recruitment Exams
             </h1>
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#ede9fe] sm:text-lg">
-              Practice subject-wise questions, attempt mock tests, and track your preparation with a structured PE exam platform.
+              Attempt our flagship 125-question Bilingual (English &amp; हिन्दी) full-length CBT mock test, review explanations after submission, and track accuracy across sections.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
                 onClick={() => onNavigate(freeMockPath)}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#5b21b6] shadow-lg transition hover:bg-[#f3e8ff]"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#5b21b6] shadow-lg transition hover:bg-[#f3e8ff] whitespace-nowrap shrink-0"
               >
-                Take Free Mock Test
+                Start 125-Q Mock Test
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('/student/tests')}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
+                onClick={() => onNavigate('/student/practice')}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20 whitespace-nowrap shrink-0"
               >
-                Explore All Test Series
+                Topic-Wise Practice
               </button>
             </div>
 
@@ -165,27 +177,27 @@ export function PublicHomePage({
               <div className="mt-9 grid max-w-lg grid-cols-3 gap-4 border-t border-white/15 pt-6">
                 <div>
                   <div className="text-2xl font-extrabold tabular-nums text-white">
-                    {data.stats.published_tests}
+                    {flagshipTest?.question_count ?? data.stats.approved_questions}
                   </div>
-                  <div className="text-xs text-[#ddd6fe]">Published Tests</div>
+                  <div className="text-xs text-[#ddd6fe]">Bilingual Questions</div>
                 </div>
                 <div>
                   <div className="text-2xl font-extrabold tabular-nums text-white">
-                    {data.stats.active_subjects}
+                    {flagshipTest?.section_count ?? 5}
                   </div>
-                  <div className="text-xs text-[#ddd6fe]">Core PE Subjects</div>
+                  <div className="text-xs text-[#ddd6fe]">Exam Sections</div>
                 </div>
                 <div>
                   <div className="text-2xl font-extrabold tabular-nums text-white">
-                    {data.stats.approved_questions}
+                    {flagshipTest?.duration_minutes ?? 120}m
                   </div>
-                  <div className="text-xs text-[#ddd6fe]">Approved Questions</div>
+                  <div className="text-xs text-[#ddd6fe]">Timed CBT Duration</div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Branded Educational PE Visual Panel */}
+          {/* Flagship Exam Preview Card */}
           <div className="lg:col-span-5">
             <div className="rounded-[22px] border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-md">
               <div className="rounded-2xl bg-white p-5 text-[#181326] shadow-sm">
@@ -195,57 +207,55 @@ export function PublicHomePage({
                       <Target className="h-4 w-4" />
                     </span>
                     <div>
-                      <div className="text-xs font-bold text-[#181326]">Live CBT Exam Environment</div>
-                      <div className="text-[11px] text-[#6b6479]">Anatomy, Kinesiology &amp; Training</div>
+                      <div className="text-xs font-bold text-[#181326]">Live Bilingual CBT Engine</div>
+                      <div className="text-[11px] text-[#6b6479]">English &amp; हिन्दी · 5 Sections (25 Qs each)</div>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-[#fdf2f8] px-2.5 py-1 text-[11px] font-bold text-[#be185d]">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#fdf2f8] px-2.5 py-1 text-[11px] font-bold text-[#be185d] whitespace-nowrap shrink-0">
                     <Timer className="h-3.5 w-3.5" />
-                    Timed Mode
+                    {flagshipTest ? `${flagshipTest.duration_minutes} Min` : '120 Min'}
                   </span>
                 </div>
 
                 <div className="mt-4 space-y-2.5">
                   <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#6d28d9]">
-                      Structured PE Coverage
+                      Complete 125-Question Blueprint
                     </div>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-xs font-semibold text-[#181326]">
                       <div className="flex items-center gap-1.5">
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Exercise Physiology
+                        Anatomy &amp; Physiology
                       </div>
                       <div className="flex items-center gap-1.5">
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Biomechanics
+                        Track &amp; Field Rules
                       </div>
                       <div className="flex items-center gap-1.5">
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Sports Training
+                        Biomechanics &amp; Training
                       </div>
                       <div className="flex items-center gap-1.5">
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#15803d]" />
-                        Test &amp; Measurement
+                        Olympic &amp; Sports History
                       </div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Palette</div>
-                      <div className="mt-1 flex justify-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#2f9e44]" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#6d4c9f]" />
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#dc4626]" />
+                      <div className="text-[11px] text-[#6b6479]">Languages</div>
+                      <div className="mt-0.5 text-xs font-extrabold text-[#6d28d9]">EN / हिन्दी</div>
+                    </div>
+                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
+                      <div className="text-[11px] text-[#6b6479]">Main Mock</div>
+                      <div className="mt-0.5 text-xs font-extrabold tabular-nums text-[#2b60b4]">
+                        {flagshipTest ? `${flagshipTest.question_count} Qs · ${flagshipTest.duration_minutes}m` : '125 Qs · 120m'}
                       </div>
                     </div>
                     <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Free Mock</div>
-                      <div className="mt-0.5 text-xs font-extrabold text-[#2b60b4]">20 Qs · 25m</div>
-                    </div>
-                    <div className="rounded-xl border border-[#e8e3ef] p-2.5">
-                      <div className="text-[11px] text-[#6b6479]">Scoring</div>
-                      <div className="mt-0.5 text-xs font-extrabold text-[#15803d]">Server-Side</div>
+                      <div className="text-[11px] text-[#6b6479]">Marking</div>
+                      <div className="mt-0.5 text-xs font-extrabold tabular-nums text-[#15803d]">+1 / -0.25</div>
                     </div>
                   </div>
                 </div>
@@ -255,7 +265,7 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 3. Quick-Access Category Tiles */}
+      {/* 2. Quick-Access Tiles */}
       <section className="relative z-10 mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {quickTiles.map((tile) => {
@@ -285,37 +295,162 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 4. Featured Test Series */}
+      {/* 3. Flagship / Featured Mock Test */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <StatusBadge tone="purple">Live Exam Catalog</StatusBadge>
+            <StatusBadge tone="purple">Official Question Bank</StatusBadge>
             <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-              Featured Test Series
+              {data && data.featured_tests.length === 1 ? 'Flagship Mock Examination' : 'Featured Test Series'}
             </h2>
             <p className="mt-1.5 text-sm text-[#6b6479]">
-              Published Physical Education mock exams ready for immediate CBT practice.
+              Full-length computer-based Physical Education examination with live bilingual switching and post-exam review.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('/student/tests')}
-            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto"
+            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
           >
-            View All Tests
+            Open Test Catalog
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
 
         {loading ? (
-          <LoadingSkeleton cards={3} />
+          <LoadingSkeleton cards={1} />
         ) : error ? (
           <ErrorState message={error} onRetry={() => void loadHome()} />
         ) : !data || data.featured_tests.length === 0 ? (
           <EmptyState
             title="No published tests available yet"
-            description="Published mock tests will appear here automatically as soon as they are released."
+            description="Published mock tests will appear here automatically once released from the Admin Panel."
           />
+        ) : data.featured_tests.length === 1 ? (
+          (() => {
+            const test = data.featured_tests[0];
+            return (
+              <article className="overflow-hidden rounded-[22px] border border-[#e8e3ef] bg-white shadow-[0_12px_36px_rgba(36,20,65,0.07)]">
+                <div className="grid lg:grid-cols-12">
+                  <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-7">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#6b6479]">
+                        <span className="font-bold text-[#6d28d9]">{test.category_name}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 text-[#15803d] font-bold">
+                          Available Now
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Languages className="h-3.5 w-3.5 text-[#6d28d9]" />
+                          {test.language}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-[#181326] sm:text-[26px]">
+                        {test.exam_name}
+                      </h3>
+
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#6b6479]">
+                        Complete 125-question Physical Education examination structured into 5 timed sections of 25 questions each. Switch seamlessly between English, हिन्दी, or Bilingual side-by-side mode inside the exam interface.
+                      </p>
+
+                      {test.section_names.length > 0 && (
+                        <div className="mt-5 border-t border-[#f0ecf7] pt-4">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#8d859c]">
+                            Included Exam Sections ({test.section_count})
+                          </div>
+                          <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-[#4c455c]">
+                            {test.section_names.map((sec, idx) => (
+                              <span key={sec} className="inline-flex items-center gap-1.5">
+                                <span className="text-[#6d28d9] tabular-nums">0{idx + 1}.</span>
+                                {sec}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-[#6b6479]">
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <CheckCircle2 className="h-4 w-4 text-[#15803d]" />
+                        Pause &amp; Resume enabled
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <ShieldCheck className="h-4 w-4 text-[#6d28d9]" />
+                        Server-verified scoring &amp; instant explanations
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col justify-between border-t border-[#e8e3ef] bg-[#f8f7fc] p-6 sm:p-8 lg:col-span-5 lg:border-t-0 lg:border-l">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#6d28d9]">
+                        Exam Format &amp; Scoring
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-3 gap-3">
+                        <div className="rounded-xl border border-[#e8e3ef] bg-white p-3.5 text-center">
+                          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
+                            <HelpCircle className="h-3.5 w-3.5 text-[#6d28d9]" />
+                            Questions
+                          </div>
+                          <div className="mt-1 text-xl font-extrabold text-[#181326] tabular-nums">
+                            {test.question_count}
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-[#e8e3ef] bg-white p-3.5 text-center">
+                          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
+                            <Clock className="h-3.5 w-3.5 text-[#db2777]" />
+                            Minutes
+                          </div>
+                          <div className="mt-1 text-xl font-extrabold text-[#181326] tabular-nums">
+                            {test.duration_minutes}
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-[#e8e3ef] bg-white p-3.5 text-center">
+                          <div className="flex items-center justify-center gap-1 text-[11px] text-[#6b6479]">
+                            <Award className="h-3.5 w-3.5 text-[#6d28d9]" />
+                            Max Marks
+                          </div>
+                          <div className="mt-1 text-xl font-extrabold text-[#181326] tabular-nums">
+                            {test.total_marks}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 space-y-2 rounded-xl border border-[#e8e3ef] bg-white p-4 text-xs text-[#4c455c]">
+                        <div className="flex justify-between">
+                          <span>Correct Answer</span>
+                          <strong className="text-[#15803d] tabular-nums">+{test.default_marks} mark</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Incorrect Answer</span>
+                          <strong className="text-[#b91c1c] tabular-nums">-{test.negative_marks} mark</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Attempt Policy</span>
+                          <strong className="text-[#181326]">
+                            {test.attempt_limit !== null ? `${test.attempt_limit} attempt(s)` : 'Multiple attempts'}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/student/tests/${test.exam_id}`)}
+                      className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#5b21b6]"
+                    >
+                      Attempt Mock Test
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })()
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.featured_tests.map((test) => (
@@ -329,7 +464,7 @@ export function PublicHomePage({
         )}
       </section>
 
-      {/* 5. Subject-Wise Preparation */}
+      {/* 4. Subject-Wise Preparation */}
       <section className="border-y border-[#e8e3ef] bg-white py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -345,7 +480,7 @@ export function PublicHomePage({
             <button
               type="button"
               onClick={() => onNavigate('/student/practice')}
-              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto"
+              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
             >
               Explore All Subjects
               <ArrowRight className="h-4 w-4" />
@@ -377,7 +512,7 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 6. Platform Benefits + 7. AI-Assisted Learning Feature */}
+      {/* 5. Platform Benefits + AI-Assisted Review */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -467,15 +602,15 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 8. Latest / Recommended Mock Tests */}
-      {data && data.latest_tests.length > 0 && (
+      {/* 6. Additional Newly Published Tests (only shown when additional tests exist beyond featured) */}
+      {extraLatestTests.length > 0 && (
         <section className="border-t border-[#e8e3ef] bg-white py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <StatusBadge tone="purple">Recently Added</StatusBadge>
                 <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326]">
-                  Recommended &amp; Latest Mock Tests
+                  More Published Mock Tests
                 </h2>
               </div>
               <button
@@ -487,7 +622,7 @@ export function PublicHomePage({
               </button>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {data.latest_tests.map((test) => (
+              {extraLatestTests.map((test) => (
                 <TestCard
                   key={test.exam_id}
                   test={test}
@@ -499,7 +634,7 @@ export function PublicHomePage({
         </section>
       )}
 
-      {/* 9. FAQ & Support */}
+      {/* 7. FAQ & Support */}
       <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="text-center">
           <StatusBadge tone="neutral">Help &amp; Guidance</StatusBadge>

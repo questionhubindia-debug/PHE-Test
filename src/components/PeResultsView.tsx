@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { adminApi } from '../lib/adminApi.ts';
 import type { AttemptHistoryItem, AttemptReviewPayload, Profile } from '../types/database.ts';
 
 interface PeResultsViewProps {
@@ -38,32 +37,7 @@ export function PeResultsView({
   onNotify,
 }: PeResultsViewProps) {
   const [showKey, setShowKey] = useState(true);
-  const [aiExplanations, setAiExplanations] = useState<
-    Record<string, { text: string; source: string; cached: boolean }>
-  >({});
-  const [loadingExplainId, setLoadingExplainId] = useState<string | null>(null);
   const submittedAttempts = attempts.filter((a) => a.status === 'submitted');
-
-  async function handleAskGeminiExplanation(questionId: string) {
-    if (!review) return;
-    setLoadingExplainId(questionId);
-    try {
-      const res = await adminApi.getStudentAiExplanation(review.attempt.attempt_id, questionId);
-      setAiExplanations((prev) => ({
-        ...prev,
-        [questionId]: {
-          text: res.explanation,
-          source: res.source === 'gemini' ? `Google Gemini${res.cached ? ' (cached)' : ''}` : 'Reference key',
-          cached: res.cached,
-        },
-      }));
-      if (res.note) onNotify(res.note);
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to generate explanation.');
-    } finally {
-      setLoadingExplainId(null);
-    }
-  }
 
   function handleDownloadReport() {
     if (!review) {
@@ -302,7 +276,6 @@ export function PeResultsView({
                   : q.is_correct
                     ? { label: `+${q.marks_awarded} Correct`, bg: '#ecfdf3', color: '#15803d' }
                     : { label: `${q.marks_awarded} Incorrect`, bg: '#fef2f2', color: '#dc2626' };
-              const aiExp = aiExplanations[q.question_id];
 
               return (
                 <div
@@ -352,38 +325,6 @@ export function PeResultsView({
                         <strong>Explanation:</strong> {q.explanation}
                       </div>
                     )}
-
-                    <div style={{ marginTop: 10 }}>
-                      {!aiExp ? (
-                        <button
-                          type="button"
-                          className="small-outline"
-                          disabled={loadingExplainId === q.question_id}
-                          onClick={() => void handleAskGeminiExplanation(q.question_id)}
-                        >
-                          {loadingExplainId === q.question_id
-                            ? 'Generating concept explanation…'
-                            : '✦ Detailed AI explanation (Gemini)'}
-                        </button>
-                      ) : (
-                        <div
-                          style={{
-                            marginTop: 4,
-                            padding: '10px 12px',
-                            borderRadius: 8,
-                            background: '#eff6ff',
-                            border: '1px solid #cfe0ff',
-                            color: '#1e3a8a',
-                            lineHeight: 1.55,
-                          }}
-                        >
-                          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
-                            {aiExp.source}
-                          </div>
-                          <div>{aiExp.text}</div>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 </div>
               );

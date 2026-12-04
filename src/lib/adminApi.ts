@@ -6,13 +6,9 @@ import type {
   AdminStudentRecord,
   AdminSubject,
   AdminTopic,
-  AiGenerationJob,
-  AiProviderId,
-  AiUsageLog,
   EnrichedAdminQuestion,
   EntityStatus,
-  ImportJob,
-  PlatformSettings,
+  JsonImportHistoryItem,
   QuestionWorkflowStatus,
   TestSeriesMeta,
 } from '../types/admin.ts';
@@ -41,28 +37,13 @@ export interface AdminTestSeriesItem extends ExamCatalogItem {
   attempt_count: number;
 }
 
-export interface AdminReportsPayload {
-  questions: {
-    total: number;
-    by_topic: Record<string, number>;
-    by_difficulty: Record<string, number>;
-    by_status: Record<string, number>;
-  };
-  tests: { total: number; published: number; draft: number };
-  students: {
-    total: number;
-    total_attempts: number;
-    submitted_attempts: number;
-    completion_rate: number;
-  };
-  imports: { total_jobs: number; completed: number; needs_review: number; failed: number };
-  ai_usage: {
-    total_calls: number;
-    success: number;
-    errors: number;
-    fallbacks: number;
-    recent_logs: AiUsageLog[];
-  };
+export interface JsonImportResponse {
+  exam: ExamCatalogItem | null;
+  imported_count: number;
+  skipped_count: number;
+  validation_errors: Array<{ row_number: number; message: string }>;
+  created_question_ids: string[];
+  history_item: JsonImportHistoryItem;
 }
 
 export const adminApi = {
@@ -155,89 +136,19 @@ export const adminApi = {
     adminRequest<{ question: EnrichedAdminQuestion }>(`/api/admin/questions/${questionId}/duplicate`, {
       method: 'POST',
     }),
-
-  // Bulk Imports (CSV/XLSX & PDF)
-  downloadSampleCsv: async (): Promise<string> => {
-    const token = getAuthToken();
-    const res = await fetch('/api/admin/import/sample-csv', {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!res.ok) throw new Error('Unable to download sample template.');
-    return res.text();
-  },
-  previewCsvImport: (body: { file_name: string; base64_content?: string; csv_text?: string }) =>
-    adminRequest<{
-      headers: string[];
-      total_rows: number;
-      preview_rows: Array<Record<string, string>>;
-      suggested_mapping: Record<string, string>;
-    }>('/api/admin/import/csv/preview', { method: 'POST', body: JSON.stringify(body) }),
-  commitCsvImport: (body: {
-    file_name: string;
-    base64_content?: string;
-    csv_text?: string;
-    mapping: Record<string, string>;
-    target_status: 'draft' | 'pending_review';
-    default_subject: string;
-    default_topic: string;
-    commit_valid?: boolean;
-  }) =>
-    adminRequest<{ job: ImportJob }>('/api/admin/import/csv', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  importPdf: (body: { file_name: string; base64_pdf: string; default_subject: string; default_topic: string }) =>
-    adminRequest<{ job: ImportJob }>('/api/admin/import/pdf', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  listImportJobs: () => adminRequest<{ jobs: ImportJob[] }>('/api/admin/import/jobs'),
-  updateImportRow: (jobId: string, rowId: string, body: Record<string, unknown>) =>
-    adminRequest<{ job: ImportJob }>(`/api/admin/import/${jobId}/rows/${rowId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
+  deleteBankQuestion: (questionId: string) =>
+    adminRequest<{ deleted: boolean; question_id: string }>(`/api/admin/questions/${questionId}`, {
+      method: 'DELETE',
     }),
 
-  // AI Question Generator
-  listAiJobs: () =>
-    adminRequest<{
-      jobs: AiGenerationJob[];
-      provider_status: {
-        gemini_configured: boolean;
-        nvidia_nim_configured: boolean;
-        default_gemini_model: string;
-        default_nvidia_model: string;
-      };
-    }>('/api/admin/ai/jobs'),
-  generateAiQuestions: (body: {
-    provider: AiProviderId;
-    subject: string;
-    topic: string;
-    difficulty: QuestionDifficulty;
-    count: number;
-    language: string;
-    source_context: string;
-    instructions: string;
-  }) =>
-    adminRequest<{ job: AiGenerationJob }>('/api/admin/ai/generate-questions', {
+  // Direct JSON Upload
+  importJsonPaper: (body: Record<string, unknown>) =>
+    adminRequest<JsonImportResponse>('/api/admin/import/json', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  regenerateAiQuestion: (body: { job_id: string; item_id: string; extra_instruction?: string }) =>
-    adminRequest<{ job: AiGenerationJob }>('/api/admin/ai/regenerate-question', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  reviewAiQuestions: (body: {
-    job_id: string;
-    item_ids: string[];
-    action: 'approve' | 'reject' | 'edit';
-    edits?: Record<string, unknown>;
-  }) =>
-    adminRequest<{ job: AiGenerationJob; approved_count: number }>('/api/admin/ai/review-questions', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+  getJsonImportHistory: () =>
+    adminRequest<{ imports: JsonImportHistoryItem[] }>('/api/admin/import/history'),
 
   // Test Series Builder
   listTestSeries: () => adminRequest<{ tests: AdminTestSeriesItem[] }>('/api/admin/test-series'),
@@ -250,6 +161,10 @@ export const adminApi = {
     adminRequest<{ test: AdminTestSeriesItem }>(`/api/admin/test-series/${examId}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
+    }),
+  deleteTestSeries: (examId: string) =>
+    adminRequest<{ deleted: boolean; exam_id: string }>(`/api/admin/test-series/${examId}`, {
+      method: 'DELETE',
     }),
   previewTestSeries: (examId: string) =>
     adminRequest<{
@@ -283,41 +198,11 @@ export const adminApi = {
       { method: 'PATCH', body: JSON.stringify(body) }
     ),
 
-  // Reports, Settings & Audit Log
-  getReports: () => adminRequest<AdminReportsPayload>('/api/admin/reports'),
-  getSettings: () =>
-    adminRequest<{
-      settings: PlatformSettings;
-      provider_status: {
-        gemini_configured: boolean;
-        nvidia_nim_configured: boolean;
-        default_gemini_model: string;
-        default_nvidia_model: string;
-      };
-      admin_tier: AdminPermissionRole;
-    }>('/api/admin/settings'),
-  updateSettings: (body: Partial<PlatformSettings>) =>
-    adminRequest<{ settings: PlatformSettings }>('/api/admin/settings', {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    }),
+  // Audit Log
   getAuditLogs: (params?: { action?: string; resource_type?: string }) => {
     const qs = new URLSearchParams();
     if (params?.action) qs.set('action', params.action);
     if (params?.resource_type) qs.set('resource_type', params.resource_type);
     return adminRequest<{ logs: AdminAuditLog[] }>(`/api/admin/audit-log?${qs.toString()}`);
   },
-
-  // Safe Student Answer Explanation (Section 10 — Google Gemini)
-  getStudentAiExplanation: (attempt_id: string, question_id: string) =>
-    adminRequest<{
-      explanation: string;
-      source: 'gemini' | 'stored' | 'fallback';
-      model?: string;
-      cached: boolean;
-      note?: string;
-    }>('/api/ai/explanation', {
-      method: 'POST',
-      body: JSON.stringify({ attempt_id, question_id }),
-    }),
 };

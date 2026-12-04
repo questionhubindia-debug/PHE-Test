@@ -1,29 +1,14 @@
-import crypto from 'node:crypto';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { adminPhase3Store } from './adminPhase3Store.ts';
-import {
-  assertAiRateLimit,
-  extractQuestionsFromPdfWithGemini,
-  generateMcqsWithProvider,
-  generateStudentExplanationWithGemini,
-  getAiProviderStatus,
-} from './aiProviders.ts';
-import {
-  parseSpreadsheetFile,
-  SAMPLE_CSV_TEMPLATE,
-  validateMappedSpreadsheetRows,
-  type ColumnMapping,
-} from './importParsers.ts';
+import { invalidateCatalogCaches } from './cache.ts';
+import { normalizeJsonImportPayload } from './jsonImport.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 import type {
   AdminDashboardSummary,
   AdminPermissionRole,
   AdminStudentRecord,
-  AiGeneratedQuestionItem,
-  AiProviderId,
   EnrichedAdminQuestion,
-  ImportJob,
   QuestionWorkflowStatus,
 } from '../types/admin.ts';
 import type { AdminQuestionRecord, Profile, QuestionDifficulty, QuestionType } from '../types/database.ts';
@@ -152,12 +137,8 @@ function validateQuestionPayload(body: Record<string, unknown>): {
   };
 }
 
-export function registerAdminPhase3Routes(
-  app: Express,
-  requireAuth: AuthMiddleware,
-  requireAdmin: AuthMiddleware
-): void {
-  // ---- 1. Admin Dashboard Summary (Real Supabase Data) ----
+export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddleware): void {
+  // ---- 1. Admin Dashboard Summary ----
   app.get('/api/admin/dashboard', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const [questionsRaw, exams, profilesAndAttempts, overview] = await Promise.all([
@@ -170,53 +151,30 @@ export function registerAdminPhase3Routes(
       ]);
 
       const enriched = questionsRaw.map(enrichQuestion);
-      const subjects = adminPhase3Store.listSubjects();
-      const topics = adminPhase3Store.listTopics();
-      const importJobs = adminPhase3Store.listImportJobs();
-      const aiJobs = adminPhase3Store.listAiJobs();
-
       const activeQuestions = enriched.filter((q) => q.status === 'approved' && q.is_active).length;
       const draftOrPending = enriched.filter((q) => q.status === 'draft' || q.status === 'pending_review').length;
       const missingExplanations = enriched.filter((q) => q.missing_explanation).length;
-      const incompleteMetadata = enriched.filter((q) => !q.subject_id || !q.topic.trim()).length;
       const pendingReview = enriched.filter((q) => q.status === 'pending_review').length;
-      const pendingAiDrafts = aiJobs.reduce(
-        (sum, job) => sum + job.items.filter((i) => i.review_status === 'pending').length,
-        0
-      );
-      const importsNeedingAttention = importJobs.filter(
-        (j) => j.status === 'needs_review' || j.status === 'failed'
-      ).length;
-
       const publishedTests = exams.filter((e) => e.is_published).length;
       const studentsOnly = profilesAndAttempts.profiles.filter((p) => p.role === 'student').length;
-      const providerStatus = getAiProviderStatus();
 
       const summary: AdminDashboardSummary = {
         totals: {
-          subjects: subjects.filter((s) => s.status !== 'archived').length,
-          topics: topics.filter((t) => t.status !== 'archived').length,
           active_questions: activeQuestions,
           draft_or_pending_questions: draftOrPending,
           published_tests: publishedTests,
           draft_tests: exams.length - publishedTests,
           registered_students: studentsOnly,
           total_attempts: profilesAndAttempts.attempts.length,
-          import_jobs_needing_attention: importsNeedingAttention,
         },
         content_health: {
           missing_explanations: missingExplanations,
-          incomplete_metadata: incompleteMetadata,
           pending_review: pendingReview,
-          pending_ai_drafts: pendingAiDrafts,
         },
+        recent_imports: adminPhase3Store.listJsonImports().slice(0, 8),
         recent_activity: adminPhase3Store.listAuditLogs({ limit: 8 }),
         recent_attempts: overview.recent_attempts.slice(0, 8),
-        provider_status: {
-          gemini_configured: providerStatus.gemini_configured,
-          nvidia_nim_configured: providerStatus.nvidia_nim_configured,
-          supabase_connected: isSupabaseConfigured(),
-        },
+        supabase_connected: isSupabaseConfigured(),
       };
 
       const adminTier = adminPhase3Store.getAdminTier(req.user!.user_id);
@@ -226,7 +184,7 @@ export function registerAdminPhase3Routes(
     }
   });
 
-  // ---- 2. Subjects & Topics CRUD / Archive ----
+  // ---- 2. Subjects & Topics Metadata ----
   app.get('/api/admin/subjects', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
       const questionsRaw = await listLiveQuestions();
@@ -360,7 +318,7 @@ export function registerAdminPhase3Routes(
     }
   });
 
-  // ---- 3. Question Bank (Search, Filters, Pagination, Editor, Lifecycle, Versioning) ----
+  // ---- 3. Question Bank ----
   app.get('/api/admin/questions/bank', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const all = (await listLiveQuestions()).map(enrichQuestion);
@@ -442,7 +400,6 @@ export function registerAdminPhase3Routes(
             assign_section_id: typeof body.assign_section_id === 'string' ? body.assign_section_id : undefined,
           });
 
-      // Keep draft/pending/archived questions inactive for student practice until approved
       if (status !== 'approved') {
         if (isSupabaseConfigured()) {
           await supabaseStore.updateAdminQuestion(created.question_id, { is_active: false });
@@ -480,6 +437,7 @@ export function registerAdminPhase3Routes(
         metadata: { topic: validated.topic, status, difficulty: validated.difficulty },
       });
 
+      invalidateCatalogCaches();
       const refreshed = (await listLiveQuestions()).find((q) => q.question_id === created.question_id);
       res.status(201).json({ question: refreshed ? enrichQuestion(refreshed) : enrichQuestion(created) });
     } catch (err) {
@@ -538,7 +496,6 @@ export function registerAdminPhase3Routes(
             ? body.tags.split(',').map((t) => t.trim()).filter(Boolean)
             : existingEnriched.tags;
 
-        // Version approved questions rather than silently overwriting them
         adminPhase3Store.upsertQuestionMeta(
           questionId,
           {
@@ -585,6 +542,7 @@ export function registerAdminPhase3Routes(
         metadata: { status: nextStatus ?? existingEnriched.status, edited_content: isContentEdit },
       });
 
+      invalidateCatalogCaches();
       const refreshed = (await listLiveQuestions()).find((q) => q.question_id === questionId);
       res.json({ question: refreshed ? enrichQuestion(refreshed) : existingEnriched });
     } catch (err) {
@@ -644,6 +602,7 @@ export function registerAdminPhase3Routes(
         metadata: { duplicated_from: questionId },
       });
 
+      invalidateCatalogCaches();
       const refreshed = (await listLiveQuestions()).find((q) => q.question_id === created.question_id);
       res.status(201).json({ question: refreshed ? enrichQuestion(refreshed) : enrichQuestion(created) });
     } catch (err) {
@@ -651,695 +610,168 @@ export function registerAdminPhase3Routes(
     }
   });
 
-  // ---- 4. Bulk CSV / XLSX & PDF Importer ----
-  app.get('/api/admin/import/sample-csv', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="pe-cbt-sample-questions.csv"');
-    res.send(SAMPLE_CSV_TEMPLATE);
-  });
-
-  app.post('/api/admin/import/csv/preview', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.delete('/api/admin/questions/:questionId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { file_name, base64_content, csv_text } = req.body ?? {};
-      if (typeof file_name !== 'string' || !file_name.trim()) {
-        res.status(400).json({ error: 'file_name is required.' });
-        return;
+      const questionId = String(req.params.questionId);
+      if (isSupabaseConfigured()) {
+        await supabaseStore.deleteAdminQuestion(questionId);
+      } else {
+        cbtStore.deleteAdminQuestion(questionId);
       }
-      const parsed = await parseSpreadsheetFile({
-        fileName: file_name,
-        base64Content: typeof base64_content === 'string' ? base64_content : undefined,
-        csvText: typeof csv_text === 'string' ? csv_text : undefined,
-      });
-      res.json({
-        headers: parsed.headers,
-        total_rows: parsed.rows.length,
-        preview_rows: parsed.rows.slice(0, 10),
-        suggested_mapping: parsed.suggested_mapping,
-      });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to parse spreadsheet.' });
-    }
-  });
+      adminPhase3Store.deleteQuestionMeta(questionId);
+      invalidateCatalogCaches();
 
-  app.post('/api/admin/import/csv', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const {
-        file_name,
-        base64_content,
-        csv_text,
-        mapping,
-        target_status,
-        default_subject,
-        default_topic,
-        commit_valid,
-      } = req.body ?? {};
-      if (typeof file_name !== 'string' || !file_name.trim()) {
-        res.status(400).json({ error: 'file_name is required.' });
-        return;
-      }
-      const parsed = await parseSpreadsheetFile({
-        fileName: file_name,
-        base64Content: typeof base64_content === 'string' ? base64_content : undefined,
-        csvText: typeof csv_text === 'string' ? csv_text : undefined,
-      });
-
-      const jobId = crypto.randomUUID();
-      const existingQuestions = await listLiveQuestions();
-      const validatedRows = validateMappedSpreadsheetRows({
-        jobId,
-        rows: parsed.rows,
-        mapping: (mapping ?? parsed.suggested_mapping) as ColumnMapping,
-        existingQuestionTexts: existingQuestions.map((q) => q.question_text),
-        defaultSubject: typeof default_subject === 'string' ? default_subject : 'Physical Education',
-        defaultTopic: typeof default_topic === 'string' ? default_topic : 'General Physical Education',
-      });
-
-      const finalTargetStatus: 'draft' | 'pending_review' =
-        target_status === 'pending_review' ? 'pending_review' : 'draft';
-
-      let importedCount = 0;
-      if (commit_valid !== false) {
-        for (const row of validatedRows) {
-          if (row.review_status !== 'pending' || row.correct_index === null) continue;
-          const created = isSupabaseConfigured()
-            ? await supabaseStore.createAdminQuestion({
-                question_text: row.question_text,
-                question_type: 'MCQ',
-                image_url: null,
-                topic: row.topic,
-                difficulty: row.difficulty,
-                options: row.options,
-                correct_index: row.correct_index,
-                explanation: row.explanation || 'Imported via CSV/XLSX — explanation pending review.',
-                marks: row.marks,
-                negative_marks: row.negative_marks,
-              })
-            : cbtStore.createAdminQuestion({
-                question_text: row.question_text,
-                question_type: 'MCQ',
-                image_url: null,
-                topic: row.topic,
-                difficulty: row.difficulty,
-                options: row.options,
-                correct_index: row.correct_index,
-                explanation: row.explanation || 'Imported via CSV/XLSX — explanation pending review.',
-                marks: row.marks,
-                negative_marks: row.negative_marks,
-              });
-
-          // Never auto-publish imported items — remain draft or pending_review until approved
-          if (isSupabaseConfigured()) {
-            await supabaseStore.updateAdminQuestion(created.question_id, { is_active: false });
-          } else {
-            cbtStore.updateAdminQuestion(created.question_id, { is_active: false });
-          }
-
-          adminPhase3Store.setQuestionSourceAndStatus(created.question_id, 'csv', finalTargetStatus, {
-            marks: row.marks,
-            negative_marks: row.negative_marks,
-            updated_by: req.user!.email,
-          });
-
-          row.review_status = 'accepted';
-          row.approved_question_id = created.question_id;
-          importedCount += 1;
-        }
-      }
-
-      const duplicateCount = validatedRows.filter((r) => r.review_status === 'duplicate').length;
-      const errorCount = validatedRows.filter((r) => r.review_status === 'error').length;
-      const pendingCount = validatedRows.filter((r) => r.review_status === 'pending').length;
-
-      const now = new Date().toISOString();
-      const job: ImportJob = {
-        job_id: jobId,
-        job_type: file_name.toLowerCase().endsWith('.xlsx') ? 'xlsx' : 'csv',
-        file_name,
-        status: errorCount > 0 || duplicateCount > 0 || pendingCount > 0 ? 'needs_review' : 'completed',
-        total_rows: validatedRows.length,
-        imported_rows: importedCount,
-        rejected_rows: 0,
-        duplicate_rows: duplicateCount,
-        error_rows: errorCount,
-        target_status: finalTargetStatus,
-        summary: `Imported ${importedCount} of ${validatedRows.length} rows as ${finalTargetStatus}. Duplicates: ${duplicateCount}, Errors: ${errorCount}.`,
-        created_by: req.user!.email,
-        created_at: now,
-        updated_at: now,
-        rows: validatedRows,
-      };
-
-      adminPhase3Store.createImportJob(job);
       adminPhase3Store.logAudit({
         actor_id: req.user!.user_id,
         actor_name: req.user!.full_name,
         actor_email: req.user!.email,
-        action: 'import.csv_xlsx',
-        resource_type: 'import_job',
-        resource_id: jobId,
-        metadata: {
-          file_name,
-          total: validatedRows.length,
-          imported: importedCount,
-          duplicates: duplicateCount,
-          errors: errorCount,
-        },
+        action: 'question.delete',
+        resource_type: 'question',
+        resource_id: questionId,
       });
 
-      res.status(201).json({ job });
+      res.json({ deleted: true, question_id: questionId });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Bulk import failed.' });
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to delete question.' });
     }
   });
 
-  app.post('/api/admin/import/pdf', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    const settings = adminPhase3Store.getSettings();
-    if (!settings.ai_pdf_import_enabled) {
-      res.status(403).json({ error: 'PDF AI Importer is currently disabled in Admin Settings.' });
-      return;
-    }
+  // ---- 4. Direct JSON Upload (Mock Tests & Question Bank) ----
+  app.get('/api/admin/import/history', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ imports: adminPhase3Store.listJsonImports() });
+  });
 
-    const { file_name, base64_pdf, default_subject, default_topic } = req.body ?? {};
-    if (typeof file_name !== 'string' || !file_name.trim() || typeof base64_pdf !== 'string' || !base64_pdf.trim()) {
-      res.status(400).json({ error: 'file_name and base64_pdf are required.' });
-      return;
-    }
-
-    const jobId = crypto.randomUUID();
-    const now = new Date().toISOString();
-
+  app.post('/api/admin/import/json', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      assertAiRateLimit(`pdf:${req.user!.user_id}`, settings.ai_rate_limit_per_hour);
-      const extraction = await extractQuestionsFromPdfWithGemini({
-        base64Pdf: base64_pdf,
-        fileName: file_name,
-        defaultSubject: typeof default_subject === 'string' && default_subject.trim() ? default_subject.trim() : 'Physical Education',
-        defaultTopic: typeof default_topic === 'string' && default_topic.trim() ? default_topic.trim() : 'General Physical Education',
-        model: settings.gemini_model,
-      });
-
-      const rows = extraction.items.map((item, idx) => {
-        const validation_errors: string[] = [];
-        if (item.question_text.length < 6) validation_errors.push('Extracted question text is incomplete.');
-        if (item.options.some((o) => !o)) validation_errors.push('One or more options are missing.');
-        if (item.correct_index === null) validation_errors.push('Select correct answer before approving (PDF did not specify key).');
-
-        return {
-          row_id: crypto.randomUUID(),
-          job_id: jobId,
-          row_number: idx + 1,
-          source_page: item.source_page,
-          source_excerpt: item.source_excerpt,
-          question_text: item.question_text,
-          options: item.options,
-          correct_index: item.correct_index,
-          subject: typeof default_subject === 'string' && default_subject.trim() ? default_subject.trim() : 'Physical Education',
-          topic: item.topic,
-          difficulty: item.difficulty,
-          marks: settings.default_marks,
-          negative_marks: settings.default_negative_marks,
-          explanation: item.explanation,
-          validation_errors,
-          warnings: item.warnings,
-          confidence: item.confidence,
-          review_status: 'pending' as const,
-          approved_question_id: null,
-        };
-      });
-
-      const job: ImportJob = {
-        job_id: jobId,
-        job_type: 'pdf',
-        file_name,
-        status: rows.length > 0 ? 'needs_review' : 'completed',
-        total_rows: rows.length,
-        imported_rows: 0,
-        rejected_rows: 0,
-        duplicate_rows: 0,
-        error_rows: rows.filter((r) => r.validation_errors.length > 0).length,
-        target_status: 'draft',
-        summary: `Extracted ${rows.length} candidate questions via Google Gemini (${extraction.model}). Review each item before saving to Question Bank.`,
-        created_by: req.user!.email,
-        created_at: now,
-        updated_at: now,
-        rows,
-      };
-
-      adminPhase3Store.createImportJob(job);
-      adminPhase3Store.logAiUsage({
-        provider: 'google',
-        model: extraction.model,
-        feature: 'pdf_import',
-        status: 'success',
-        actor_email: req.user!.email,
-        tokens_estimate: extraction.tokens_estimate,
-        error_message: null,
-      });
-      adminPhase3Store.logAudit({
-        actor_id: req.user!.user_id,
-        actor_name: req.user!.full_name,
-        actor_email: req.user!.email,
-        action: 'import.pdf_extract',
-        resource_type: 'import_job',
-        resource_id: jobId,
-        metadata: { file_name, extracted_count: rows.length, model: extraction.model },
-      });
-
-      res.status(201).json({ job });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'PDF extraction failed.';
-      adminPhase3Store.logAiUsage({
-        provider: 'google',
-        model: settings.gemini_model,
-        feature: 'pdf_import',
-        status: 'error',
-        actor_email: req.user!.email,
-        tokens_estimate: null,
-        error_message: msg,
-      });
-      adminPhase3Store.createImportJob({
-        job_id: jobId,
-        job_type: 'pdf',
-        file_name,
-        status: 'failed',
-        total_rows: 0,
-        imported_rows: 0,
-        rejected_rows: 0,
-        duplicate_rows: 0,
-        error_rows: 1,
-        target_status: 'draft',
-        summary: msg,
-        created_by: req.user!.email,
-        created_at: now,
-        updated_at: now,
-        rows: [],
-      });
-      res.status(400).json({ error: msg });
-    }
-  });
-
-  app.get('/api/admin/import/jobs', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
-    res.json({ jobs: adminPhase3Store.listImportJobs() });
-  });
-
-  app.get('/api/admin/import/:jobId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
-    const job = adminPhase3Store.getImportJob(String(req.params.jobId));
-    if (!job) {
-      res.status(404).json({ error: 'Import job not found.' });
-      return;
-    }
-    res.json({ job });
-  });
-
-  app.patch('/api/admin/import/:jobId/rows/:rowId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const jobId = String(req.params.jobId);
-      const rowId = String(req.params.rowId);
-      const job = adminPhase3Store.getImportJob(jobId);
-      if (!job) {
-        res.status(404).json({ error: 'Import job not found.' });
-        return;
-      }
-      const existingRow = job.rows.find((r) => r.row_id === rowId);
-      if (!existingRow) {
-        res.status(404).json({ error: 'Import row not found.' });
+      const categories = isSupabaseConfigured()
+        ? await supabaseStore.listCategories()
+        : cbtStore.listCategories();
+      const defaultCategoryId = categories[0]?.category_id ?? '';
+      if (!defaultCategoryId) {
+        res.status(400).json({ error: 'No exam categories found. Create or seed a category first.' });
         return;
       }
 
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const action = String(body.action ?? 'edit');
+      const fileName =
+        typeof body.file_name === 'string' && body.file_name.trim()
+          ? body.file_name.trim()
+          : 'uploaded-questions.json';
 
-      if (action === 'reject') {
-        const updatedJob = adminPhase3Store.updateImportJobRow(jobId, rowId, { review_status: 'rejected' });
-        res.json({ job: updatedJob });
+      const normalized = normalizeJsonImportPayload(body, defaultCategoryId);
+      if (normalized.questions.length === 0) {
+        res.status(400).json({
+          error: normalized.errors[0]?.message ?? 'No valid questions found in JSON file.',
+          validation_errors: normalized.errors,
+        });
         return;
       }
 
-      const nextQuestionText = typeof body.question_text === 'string' ? body.question_text.trim() : existingRow.question_text;
-      const nextOptions = Array.isArray(body.options) && body.options.length === 4
-        ? (body.options.map((o) => String(o ?? '').trim()) as [string, string, string, string])
-        : existingRow.options;
-      const nextCorrect = body.correct_index !== undefined
-        ? (body.correct_index === null ? null : Number(body.correct_index))
-        : existingRow.correct_index;
-      const nextTopic = typeof body.topic === 'string' ? body.topic.trim() : existingRow.topic;
-      const nextDiff = (['Easy', 'Medium', 'Hard'].includes(String(body.difficulty)) ? body.difficulty : existingRow.difficulty) as QuestionDifficulty;
-      const nextExp = typeof body.explanation === 'string' ? body.explanation.trim() : existingRow.explanation;
+      const result = isSupabaseConfigured()
+        ? await supabaseStore.bulkImportJsonPaper({
+            exam: normalized.exam
+              ? {
+                  exam_name: normalized.exam.exam_name,
+                  category_id: normalized.exam.category_id,
+                  duration_minutes: normalized.exam.duration_minutes,
+                  instructions: normalized.exam.instructions,
+                  is_published: normalized.exam.is_published,
+                }
+              : null,
+            target_exam_id: normalized.target_exam_id,
+            questions: normalized.questions,
+          })
+        : cbtStore.bulkImportJsonPaper({
+            exam: normalized.exam
+              ? {
+                  exam_name: normalized.exam.exam_name,
+                  category_id: normalized.exam.category_id,
+                  duration_minutes: normalized.exam.duration_minutes,
+                  instructions: normalized.exam.instructions,
+                  is_published: normalized.exam.is_published,
+                }
+              : null,
+            target_exam_id: normalized.target_exam_id,
+            questions: normalized.questions,
+          });
 
-      if (action === 'accept_draft' || action === 'approve') {
-        if (nextCorrect === null || nextCorrect < 0 || nextCorrect > 3) {
-          res.status(400).json({ error: 'Select a valid correct answer (A–D) before accepting this item.' });
-          return;
-        }
-        const validated = validateQuestionPayload({
-          question_text: nextQuestionText,
-          question_type: 'MCQ',
-          topic: nextTopic,
-          difficulty: nextDiff,
-          options: nextOptions,
-          correct_index: nextCorrect,
-          explanation: nextExp,
-          marks: existingRow.marks,
-          negative_marks: existingRow.negative_marks,
-        });
-
-        const created = isSupabaseConfigured()
-          ? await supabaseStore.createAdminQuestion({
-              ...validated,
-              explanation: validated.explanation || 'Verified from imported document.',
-            })
-          : cbtStore.createAdminQuestion({
-              ...validated,
-              explanation: validated.explanation || 'Verified from imported document.',
-            });
-
-        const targetWorkflow: QuestionWorkflowStatus = action === 'approve' ? 'approved' : 'draft';
-        if (targetWorkflow !== 'approved') {
-          if (isSupabaseConfigured()) {
-            await supabaseStore.updateAdminQuestion(created.question_id, { is_active: false });
-          } else {
-            cbtStore.updateAdminQuestion(created.question_id, { is_active: false });
-          }
-        }
-
+      const defaultLang = normalized.exam?.language ?? 'English & Hindi';
+      result.created_question_ids.forEach((qId, idx) => {
+        const qItem = normalized.questions[idx];
         adminPhase3Store.setQuestionSourceAndStatus(
-          created.question_id,
-          job.job_type === 'pdf' ? 'pdf' : 'csv',
-          targetWorkflow,
+          qId,
+          'json',
+          qItem?.is_active ? 'approved' : 'draft',
           {
-            marks: validated.marks,
-            negative_marks: validated.negative_marks,
+            marks: qItem?.marks ?? 1,
+            negative_marks: qItem?.negative_marks ?? 0.25,
+            language: defaultLang,
             updated_by: req.user!.email,
           }
         );
+      });
 
-        const updatedJob = adminPhase3Store.updateImportJobRow(jobId, rowId, {
-          question_text: validated.question_text,
-          options: validated.options,
-          correct_index: validated.correct_index,
-          topic: validated.topic,
-          difficulty: validated.difficulty,
-          explanation: validated.explanation,
-          validation_errors: [],
-          review_status: 'accepted',
-          approved_question_id: created.question_id,
-        });
-
-        adminPhase3Store.logAudit({
-          actor_id: req.user!.user_id,
-          actor_name: req.user!.full_name,
-          actor_email: req.user!.email,
-          action: action === 'approve' ? 'import.row_approve' : 'import.row_save_draft',
-          resource_type: 'question',
-          resource_id: created.question_id,
-          metadata: { job_id: jobId, source: job.job_type },
-        });
-
-        res.json({ job: updatedJob });
-        return;
+      if (result.exam) {
+        adminPhase3Store.upsertTestMeta(
+          result.exam.exam_id,
+          {
+            status: result.exam.is_published ? 'published' : 'draft',
+            language: normalized.exam?.language ?? 'English & Hindi',
+            default_marks: normalized.exam?.default_marks ?? 1,
+            negative_marks: normalized.exam?.negative_marks ?? 0.25,
+          },
+          {
+            hasExistingAttempts: false,
+            created_by: req.user!.email,
+            question_ids: result.created_question_ids,
+            total_marks: result.exam.total_marks,
+            duration_minutes: result.exam.duration_minutes,
+            status: result.exam.is_published ? 'published' : 'draft',
+          }
+        );
       }
 
-      const updatedJob = adminPhase3Store.updateImportJobRow(jobId, rowId, {
-        question_text: nextQuestionText,
-        options: nextOptions,
-        correct_index: nextCorrect,
-        topic: nextTopic,
-        difficulty: nextDiff,
-        explanation: nextExp,
-      });
-      res.json({ job: updatedJob });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update import row.' });
-    }
-  });
-
-  // ---- 5. AI Question Generator (NVIDIA NIM default + Google Gemini optional) ----
-  app.get('/api/admin/ai/jobs', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
-    res.json({
-      jobs: adminPhase3Store.listAiJobs(),
-      provider_status: getAiProviderStatus(),
-    });
-  });
-
-  app.post('/api/admin/ai/generate-questions', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    const settings = adminPhase3Store.getSettings();
-    if (!settings.ai_mcq_generator_enabled) {
-      res.status(403).json({ error: 'AI Question Generator is disabled in Admin Settings.' });
-      return;
-    }
-
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const subject = typeof body.subject === 'string' && body.subject.trim() ? body.subject.trim() : 'Physical Education';
-    const topic = typeof body.topic === 'string' && body.topic.trim() ? body.topic.trim() : subject;
-    const difficulty = (['Easy', 'Medium', 'Hard'].includes(String(body.difficulty))
-      ? body.difficulty
-      : 'Medium') as QuestionDifficulty;
-    const count = Math.max(1, Math.min(15, Number(body.count ?? 5) || 5));
-    const language = typeof body.language === 'string' && body.language.trim() ? body.language.trim() : 'English';
-    const source_context = typeof body.source_context === 'string' ? body.source_context.trim() : '';
-    const instructions = typeof body.instructions === 'string' ? body.instructions.trim() : '';
-    const provider: AiProviderId =
-      body.provider === 'google' || body.provider === 'nvidia' ? body.provider : settings.ai_mcq_provider;
-
-    const jobId = crypto.randomUUID();
-    const now = new Date().toISOString();
-
-    try {
-      assertAiRateLimit(`ai_gen:${req.user!.user_id}`, settings.ai_rate_limit_per_hour);
-      const generated = await generateMcqsWithProvider({
-        provider,
-        model: provider === 'nvidia' ? settings.nvidia_nim_model : settings.gemini_model,
-        subject,
-        topic,
-        difficulty,
-        count,
-        language,
-        source_context,
-        instructions,
-      });
-
-      const items: AiGeneratedQuestionItem[] = generated.items.map((cand) => ({
-        item_id: crypto.randomUUID(),
-        job_id: jobId,
-        question_text: cand.question_text,
-        options: cand.options,
-        correct_index: cand.correct_index,
-        difficulty: cand.difficulty,
-        subject,
-        topic,
-        marks: settings.default_marks,
-        negative_marks: settings.default_negative_marks,
-        explanation: cand.explanation,
-        source_context: source_context.slice(0, 300),
-        validation_status: cand.validation_status,
-        validation_notes: cand.validation_notes,
-        review_status: 'pending',
-        reviewed_by: null,
-        approved_question_id: null,
-        created_at: now,
-      }));
-
-      const job = adminPhase3Store.createAiJob({
-        job_id: jobId,
-        provider: generated.provider,
-        model: generated.model,
-        subject,
-        topic,
-        difficulty,
-        requested_count: count,
-        language,
-        source_context,
-        instructions,
-        status: 'needs_review',
-        error_message: null,
-        created_by: req.user!.email,
-        created_at: now,
-        items,
-      });
-
-      adminPhase3Store.logAiUsage({
-        provider: generated.provider,
-        model: generated.model,
-        feature: 'mcq_generation',
-        status: 'success',
-        actor_email: req.user!.email,
-        tokens_estimate: generated.tokens_estimate,
-        error_message: null,
+      const historyItem = adminPhase3Store.recordJsonImport({
+        file_name: fileName,
+        mode: normalized.mode,
+        exam_id: result.exam?.exam_id ?? null,
+        exam_name: result.exam?.exam_name ?? null,
+        imported_count: result.imported_count,
+        skipped_count: normalized.errors.length,
+        published: result.exam ? result.exam.is_published : normalized.questions.some((q) => q.is_active),
+        imported_by: req.user!.email,
       });
 
       adminPhase3Store.logAudit({
         actor_id: req.user!.user_id,
         actor_name: req.user!.full_name,
         actor_email: req.user!.email,
-        action: 'ai.generate_mcqs',
-        resource_type: 'ai_generation_job',
-        resource_id: jobId,
-        metadata: { provider: generated.provider, model: generated.model, topic, count: items.length },
+        action: 'import.json',
+        resource_type: result.exam ? 'exam' : 'question',
+        resource_id: result.exam?.exam_id ?? 'bank',
+        metadata: {
+          file_name: fileName,
+          mode: normalized.mode,
+          imported_count: result.imported_count,
+          skipped_count: normalized.errors.length,
+        },
       });
 
-      res.status(201).json({ job });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'AI question generation failed.';
-      adminPhase3Store.logAiUsage({
-        provider,
-        model: provider === 'nvidia' ? settings.nvidia_nim_model : settings.gemini_model,
-        feature: 'mcq_generation',
-        status: 'error',
-        actor_email: req.user!.email,
-        tokens_estimate: null,
-        error_message: msg,
+      invalidateCatalogCaches(result.exam?.exam_id ?? undefined);
+      res.status(201).json({
+        exam: result.exam,
+        imported_count: result.imported_count,
+        skipped_count: normalized.errors.length,
+        validation_errors: normalized.errors,
+        created_question_ids: result.created_question_ids,
+        history_item: historyItem,
       });
-      res.status(400).json({ error: msg });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to import JSON file.' });
     }
   });
 
-  app.post('/api/admin/ai/regenerate-question', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const settings = adminPhase3Store.getSettings();
-      const { job_id, item_id, extra_instruction } = req.body ?? {};
-      const job = adminPhase3Store.getAiJob(String(job_id ?? ''));
-      if (!job) {
-        res.status(404).json({ error: 'AI generation job not found.' });
-        return;
-      }
-      assertAiRateLimit(`ai_gen:${req.user!.user_id}`, settings.ai_rate_limit_per_hour);
-      const regenerated = await generateMcqsWithProvider({
-        provider: job.provider,
-        model: job.model,
-        subject: job.subject,
-        topic: job.topic,
-        difficulty: job.difficulty,
-        count: 1,
-        language: job.language,
-        source_context: job.source_context,
-        instructions: [job.instructions, typeof extra_instruction === 'string' ? extra_instruction : ''].filter(Boolean).join('\n'),
-      });
-
-      const cand = regenerated.items[0];
-      const updatedJob = adminPhase3Store.updateAiJobItem(job.job_id, String(item_id), {
-        question_text: cand.question_text,
-        options: cand.options,
-        correct_index: cand.correct_index,
-        difficulty: cand.difficulty,
-        explanation: cand.explanation,
-        validation_status: cand.validation_status,
-        validation_notes: cand.validation_notes,
-        review_status: 'pending',
-      });
-
-      adminPhase3Store.logAiUsage({
-        provider: regenerated.provider,
-        model: regenerated.model,
-        feature: 'mcq_generation',
-        status: 'success',
-        actor_email: req.user!.email,
-        tokens_estimate: regenerated.tokens_estimate,
-        error_message: null,
-      });
-
-      res.json({ job: updatedJob });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to regenerate question.' });
-    }
-  });
-
-  app.post('/api/admin/ai/review-questions', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { job_id, item_ids, action, edits } = req.body ?? {};
-      const job = adminPhase3Store.getAiJob(String(job_id ?? ''));
-      if (!job) {
-        res.status(404).json({ error: 'AI generation job not found.' });
-        return;
-      }
-
-      const targetIds: string[] = Array.isArray(item_ids) ? item_ids.map(String) : [];
-      if (targetIds.length === 0) {
-        res.status(400).json({ error: 'Select at least one AI draft question.' });
-        return;
-      }
-
-      let latestJob = job;
-      let approvedCount = 0;
-
-      for (const itemId of targetIds) {
-        const item = latestJob.items.find((i) => i.item_id === itemId);
-        if (!item) continue;
-
-        if (action === 'edit' && edits && typeof edits === 'object') {
-          latestJob = adminPhase3Store.updateAiJobItem(job.job_id, itemId, {
-            question_text: typeof edits.question_text === 'string' ? edits.question_text.trim() : item.question_text,
-            options: Array.isArray(edits.options) && edits.options.length === 4
-              ? (edits.options.map((o: unknown) => String(o ?? '').trim()) as [string, string, string, string])
-              : item.options,
-            correct_index: typeof edits.correct_index === 'number' ? edits.correct_index : item.correct_index,
-            explanation: typeof edits.explanation === 'string' ? edits.explanation.trim() : item.explanation,
-          });
-          continue;
-        }
-
-        if (action === 'reject') {
-          latestJob = adminPhase3Store.updateAiJobItem(job.job_id, itemId, {
-            review_status: 'rejected',
-            reviewed_by: req.user!.email,
-          });
-          continue;
-        }
-
-        if (action === 'approve' && item.review_status !== 'approved') {
-          const validated = validateQuestionPayload({
-            question_text: item.question_text,
-            question_type: 'MCQ',
-            topic: item.topic,
-            difficulty: item.difficulty,
-            options: item.options,
-            correct_index: item.correct_index,
-            explanation: item.explanation,
-            marks: item.marks,
-            negative_marks: item.negative_marks,
-          });
-
-          const created = isSupabaseConfigured()
-            ? await supabaseStore.createAdminQuestion({
-                ...validated,
-                explanation: validated.explanation || 'Approved AI-generated Physical Education question.',
-              })
-            : cbtStore.createAdminQuestion({
-                ...validated,
-                explanation: validated.explanation || 'Approved AI-generated Physical Education question.',
-              });
-
-          adminPhase3Store.setQuestionSourceAndStatus(created.question_id, 'ai', 'approved', {
-            marks: validated.marks,
-            negative_marks: validated.negative_marks,
-            updated_by: req.user!.email,
-          });
-
-          latestJob = adminPhase3Store.updateAiJobItem(job.job_id, itemId, {
-            review_status: 'approved',
-            reviewed_by: req.user!.email,
-            approved_question_id: created.question_id,
-          });
-          approvedCount += 1;
-        }
-      }
-
-      adminPhase3Store.logAudit({
-        actor_id: req.user!.user_id,
-        actor_name: req.user!.full_name,
-        actor_email: req.user!.email,
-        action: `ai.review_${String(action)}`,
-        resource_type: 'ai_generation_job',
-        resource_id: job.job_id,
-        metadata: { count: targetIds.length, approved_count: approvedCount },
-      });
-
-      res.json({ job: latestJob, approved_count: approvedCount });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to review AI questions.' });
-    }
-  });
-
-  // ---- 6. Test Series Builder, Publish Validation, Versioning & Safe Student Preview ----
+  // ---- 5. Test Series Builder & Delete ----
   app.get('/api/admin/test-series', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
       const exams = isSupabaseConfigured() ? await supabaseStore.listExams(true) : cbtStore.listExams(true);
@@ -1464,6 +896,7 @@ export function registerAdminPhase3Routes(
         metadata: { exam_name: finalExam.exam_name, question_count: question_ids.length, version: meta.version },
       });
 
+      invalidateCatalogCaches(finalExam.exam_id);
       res.status(201).json({ test: { ...finalExam, meta, question_ids, attempt_count: 0 } });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create test series.' });
@@ -1557,13 +990,39 @@ export function registerAdminPhase3Routes(
         metadata: { version: meta.version, question_count: nextQIds.length, existing_attempts: attemptCount },
       });
 
+      invalidateCatalogCaches(examId);
       res.json({ test: { ...updatedExam, meta, question_ids: nextQIds, attempt_count: attemptCount } });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update test series.' });
     }
   });
 
-  // Safe Student Preview — strictly strips answer keys & explanations
+  app.delete('/api/admin/test-series/:examId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const examId = String(req.params.examId);
+      if (isSupabaseConfigured()) {
+        await supabaseStore.deleteAdminExam(examId);
+      } else {
+        cbtStore.deleteAdminExam(examId);
+      }
+      adminPhase3Store.deleteTestMeta(examId);
+      invalidateCatalogCaches(examId);
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'test.delete',
+        resource_type: 'exam',
+        resource_id: examId,
+      });
+
+      res.json({ deleted: true, exam_id: examId });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to delete test series.' });
+    }
+  });
+
   app.get('/api/admin/test-series/:examId/preview', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const examId = String(req.params.examId);
@@ -1602,7 +1061,7 @@ export function registerAdminPhase3Routes(
     }
   });
 
-  // ---- 7. Student Management ----
+  // ---- 6. Student Management ----
   app.get('/api/admin/students', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
       const { profiles, attempts } = isSupabaseConfigured()
@@ -1713,129 +1172,6 @@ export function registerAdminPhase3Routes(
     }
   });
 
-  // ---- 8. Reports, Settings & Audit Log ----
-  app.get('/api/admin/reports', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
-    try {
-      const [questionsRaw, exams, profilesAndAttempts] = await Promise.all([
-        listLiveQuestions(),
-        isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
-        isSupabaseConfigured()
-          ? supabaseStore.listAllProfilesAndAttempts()
-          : Promise.resolve(cbtStore.listAllProfilesAndAttempts()),
-      ]);
-
-      const enriched = questionsRaw.map(enrichQuestion);
-      const byTopic: Record<string, number> = {};
-      const byDifficulty: Record<string, number> = { Easy: 0, Medium: 0, Hard: 0 };
-      const byStatus: Record<string, number> = { draft: 0, pending_review: 0, approved: 0, archived: 0 };
-
-      for (const q of enriched) {
-        byTopic[q.topic] = (byTopic[q.topic] ?? 0) + 1;
-        byDifficulty[q.difficulty] = (byDifficulty[q.difficulty] ?? 0) + 1;
-        byStatus[q.status] = (byStatus[q.status] ?? 0) + 1;
-      }
-
-      const attempts = profilesAndAttempts.attempts;
-      const submittedAttempts = attempts.filter((a) => a.status === 'submitted').length;
-      const importJobs = adminPhase3Store.listImportJobs();
-      const aiUsage = adminPhase3Store.listAiUsageLogs(60);
-
-      res.json({
-        questions: { total: enriched.length, by_topic: byTopic, by_difficulty: byDifficulty, by_status: byStatus },
-        tests: {
-          total: exams.length,
-          published: exams.filter((e) => e.is_published).length,
-          draft: exams.filter((e) => !e.is_published).length,
-        },
-        students: {
-          total: profilesAndAttempts.profiles.filter((p) => p.role === 'student').length,
-          total_attempts: attempts.length,
-          submitted_attempts: submittedAttempts,
-          completion_rate: attempts.length > 0 ? Math.round((submittedAttempts / attempts.length) * 100) : 0,
-        },
-        imports: {
-          total_jobs: importJobs.length,
-          completed: importJobs.filter((j) => j.status === 'completed').length,
-          needs_review: importJobs.filter((j) => j.status === 'needs_review').length,
-          failed: importJobs.filter((j) => j.status === 'failed').length,
-        },
-        ai_usage: {
-          total_calls: aiUsage.length,
-          success: aiUsage.filter((u) => u.status === 'success').length,
-          errors: aiUsage.filter((u) => u.status === 'error').length,
-          fallbacks: aiUsage.filter((u) => u.status === 'fallback').length,
-          recent_logs: aiUsage.slice(0, 25),
-        },
-      });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to generate reports.' });
-    }
-  });
-
-  app.get('/api/admin/settings', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
-    res.json({
-      settings: adminPhase3Store.getSettings(),
-      provider_status: getAiProviderStatus(),
-      admin_tier: adminPhase3Store.getAdminTier(req.user!.user_id),
-    });
-  });
-
-  app.patch('/api/admin/settings', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const actorTier = adminPhase3Store.getAdminTier(req.user!.user_id);
-      if (actorTier !== 'super_admin') {
-        res.status(403).json({ error: 'Only Super Admins can modify platform and AI security settings.' });
-        return;
-      }
-      const body = (req.body ?? {}) as Record<string, unknown>;
-      const updated = adminPhase3Store.updateSettings(
-        {
-          platform_name: typeof body.platform_name === 'string' && body.platform_name.trim() ? body.platform_name.trim() : undefined,
-          default_language: typeof body.default_language === 'string' ? body.default_language.trim() : undefined,
-          default_marks: body.default_marks !== undefined ? Math.max(0.5, Number(body.default_marks) || 1) : undefined,
-          default_negative_marks:
-            body.default_negative_marks !== undefined ? Math.max(0, Number(body.default_negative_marks) || 0) : undefined,
-          default_instructions: typeof body.default_instructions === 'string' ? body.default_instructions : undefined,
-          default_review_policy:
-            body.default_review_policy === 'after_submit' ||
-            body.default_review_policy === 'after_window' ||
-            body.default_review_policy === 'never'
-              ? body.default_review_policy
-              : undefined,
-          ai_explanation_enabled: body.ai_explanation_enabled !== undefined ? Boolean(body.ai_explanation_enabled) : undefined,
-          ai_pdf_import_enabled: body.ai_pdf_import_enabled !== undefined ? Boolean(body.ai_pdf_import_enabled) : undefined,
-          ai_mcq_generator_enabled:
-            body.ai_mcq_generator_enabled !== undefined ? Boolean(body.ai_mcq_generator_enabled) : undefined,
-          ai_mcq_provider: body.ai_mcq_provider === 'google' || body.ai_mcq_provider === 'nvidia' ? body.ai_mcq_provider : undefined,
-          nvidia_nim_model: typeof body.nvidia_nim_model === 'string' && body.nvidia_nim_model.trim() ? body.nvidia_nim_model.trim() : undefined,
-          ai_rate_limit_per_hour:
-            body.ai_rate_limit_per_hour !== undefined
-              ? Math.max(5, Math.min(200, Number(body.ai_rate_limit_per_hour) || 40))
-              : undefined,
-        },
-        req.user!.email
-      );
-
-      adminPhase3Store.logAudit({
-        actor_id: req.user!.user_id,
-        actor_name: req.user!.full_name,
-        actor_email: req.user!.email,
-        action: 'settings.update',
-        resource_type: 'platform_settings',
-        resource_id: 'global',
-        metadata: {
-          ai_mcq_provider: updated.ai_mcq_provider,
-          ai_explanation_enabled: updated.ai_explanation_enabled,
-          ai_pdf_import_enabled: updated.ai_pdf_import_enabled,
-        },
-      });
-
-      res.json({ settings: updated });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to save settings.' });
-    }
-  });
-
   app.get('/api/admin/audit-log', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
     const logs = adminPhase3Store.listAuditLogs({
       action: typeof req.query.action === 'string' ? req.query.action : undefined,
@@ -1843,96 +1179,5 @@ export function registerAdminPhase3Routes(
       limit: Number(req.query.limit ?? 100) || 100,
     });
     res.json({ logs });
-  });
-
-  // ---- 9. Safe Student Answer Explanations (Section 10 — Google Gemini) ----
-  app.post('/api/ai/explanation', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-    const { attempt_id, question_id } = req.body ?? {};
-    if (typeof attempt_id !== 'string' || typeof question_id !== 'string') {
-      res.status(400).json({ error: 'attempt_id and question_id are required.' });
-      return;
-    }
-
-    try {
-      // 1. Server verifies attempt ownership & submitted status (NEVER allows live-test answer leaks!)
-      const review = isSupabaseConfigured()
-        ? await supabaseStore.getAttemptReview(attempt_id, req.user!.user_id, req.user!.role === 'admin')
-        : cbtStore.getAttemptReview(attempt_id, req.user!.user_id, req.user!.role === 'admin');
-
-      const question = review.questions.find((q) => q.question_id === question_id);
-      if (!question) {
-        res.status(404).json({ error: 'Question not found in this completed examination.' });
-        return;
-      }
-
-      const settings = adminPhase3Store.getSettings();
-      const storedFallback = question.explanation || 'No explanation stored for this question.';
-
-      if (!settings.ai_explanation_enabled) {
-        res.json({ explanation: storedFallback, source: 'stored', cached: false });
-        return;
-      }
-
-      // 2. Check cached Gemini explanation
-      const cached = adminPhase3Store.getCachedExplanation(question_id);
-      if (cached) {
-        res.json({ explanation: cached.explanation, source: 'gemini', model: cached.model, cached: true });
-        return;
-      }
-
-      // 3. Call Google Gemini strictly on server with verified Supabase answer key
-      assertAiRateLimit(`explain:${req.user!.user_id}`, settings.ai_rate_limit_per_hour);
-      const correctOpt = question.options.find((o) => o.option_id === question.correct_option_id);
-      const selectedOpt = question.options.find((o) => o.option_id === question.selected_option_id);
-
-      try {
-        const result = await generateStudentExplanationWithGemini({
-          question_text: question.question_text,
-          options: question.options.map((o) => o.option_text),
-          correct_option_text: correctOpt?.option_text ?? 'Verified option',
-          selected_option_text: selectedOpt?.option_text ?? null,
-          stored_explanation: storedFallback,
-          topic: question.topic,
-          model: settings.gemini_model,
-        });
-
-        adminPhase3Store.setCachedExplanation(question_id, {
-          explanation: result.explanation,
-          provider: 'google',
-          model: result.model,
-        });
-        adminPhase3Store.logAiUsage({
-          provider: 'google',
-          model: result.model,
-          feature: 'student_explanation',
-          status: 'success',
-          actor_email: req.user!.email,
-          tokens_estimate: result.tokens_estimate,
-          error_message: null,
-        });
-
-        res.json({ explanation: result.explanation, source: 'gemini', model: result.model, cached: false });
-      } catch (aiErr) {
-        // Safe graceful fallback to stored explanation per Blueprint Section 10
-        adminPhase3Store.logAiUsage({
-          provider: 'google',
-          model: settings.gemini_model,
-          feature: 'student_explanation',
-          status: 'fallback',
-          actor_email: req.user!.email,
-          tokens_estimate: null,
-          error_message: aiErr instanceof Error ? aiErr.message : 'Gemini unavailable',
-        });
-        res.json({
-          explanation: storedFallback,
-          source: 'fallback',
-          cached: false,
-          note: 'Showing verified reference explanation while AI tutor is unavailable.',
-        });
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to fetch explanation.';
-      res.status(msg.startsWith('Forbidden') ? 403 : 400).json({ error: msg });
-    }
   });
 }

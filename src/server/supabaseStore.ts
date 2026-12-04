@@ -24,7 +24,20 @@ import type {
   SectionPerformance,
   TableRowCounts,
 } from '../types/database.ts';
-import { createSeedDatabase, QUESTION_STIMULI } from './seedData.ts';
+import {
+  getCachedTokenProfile,
+  getOrSetCached,
+  invalidateCatalogCaches,
+  invalidateUserAuthCaches,
+  setCachedTokenProfile,
+} from './cache.ts';
+import {
+  createSeedDatabase,
+  DEPRECATED_SEED_EXAM_IDS,
+  DEPRECATED_SEED_QUESTION_IDS,
+  DEPRECATED_SEED_SECTION_IDS,
+  QUESTION_STIMULI,
+} from './seedData.ts';
 import { validateSafeImageUrl } from './store.ts';
 
 export const BLUEPRINT_TABLE_NAMES: Array<keyof TableRowCounts> = [
@@ -128,6 +141,117 @@ export function buildGoogleOAuthUrl(redirectTo: string): string {
     redirect_to: redirectTo,
   });
   return `${base}/auth/v1/authorize?${params.toString()}`;
+}
+
+interface CachedExamPaper {
+  exam: ExamCatalogItem;
+  questions: ActiveExamQuestion[];
+  questionIdSet: Set<string>;
+  optionIdsByQuestion: Map<string, Set<string>>;
+}
+
+interface VerifiedJwtPayload {
+  sub: string;
+  exp: number;
+  email?: string;
+  user_metadata?: Record<string, unknown>;
+}
+
+interface JwkEntry {
+  kid?: string;
+  kty: string;
+  crv?: string;
+  x?: string;
+  y?: string;
+  n?: string;
+  e?: string;
+  alg?: string;
+}
+
+let cachedJwks: { url: string; keys: JwkEntry[]; fetchedAt: number } | null = null;
+
+async function fetchSupabaseJwks(supabaseUrl: string): Promise<JwkEntry[]> {
+  const jwksUrl = `${supabaseUrl.replace(/\/$/, '')}/auth/v1/.well-known/jwks.json`;
+  if (cachedJwks && cachedJwks.url === jwksUrl && Date.now() - cachedJwks.fetchedAt < 3_600_000) {
+    return cachedJwks.keys;
+  }
+  try {
+    const res = await fetch(jwksUrl, { signal: AbortSignal.timeout(2500) });
+    if (!res.ok) return cachedJwks?.keys ?? [];
+    const data = (await res.json()) as { keys?: JwkEntry[] };
+    const keys = Array.isArray(data?.keys) ? data.keys : [];
+    cachedJwks = { url: jwksUrl, keys, fetchedAt: Date.now() };
+    return keys;
+  } catch {
+    return cachedJwks?.keys ?? [];
+  }
+}
+
+async function verifySupabaseJwtLocally(token: string): Promise<VerifiedJwtPayload | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+  try {
+    const header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as {
+      alg?: string;
+      kid?: string;
+    };
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      sub?: string;
+      exp?: number;
+      iss?: string;
+      email?: string;
+      user_metadata?: Record<string, unknown>;
+    };
+    if (!payload?.sub || typeof payload.exp !== 'number') return null;
+    if (payload.exp * 1000 <= Date.now()) return null;
+
+    const supabaseUrl = getEnvTrimmed('SUPABASE_URL').replace(/\/$/, '');
+    if (payload.iss && supabaseUrl && !payload.iss.startsWith(supabaseUrl)) {
+      return null;
+    }
+
+    const signingInput = Buffer.from(`${headerB64}.${payloadB64}`, 'utf8');
+    const sigBuf = Buffer.from(sigB64, 'base64url');
+
+    if (header.alg === 'HS256') {
+      const secret = getEnvTrimmed('SUPABASE_JWT_SECRET');
+      if (!secret) return null;
+      const expected = crypto.createHmac('sha256', secret).update(signingInput).digest();
+      if (sigBuf.length !== expected.length || !crypto.timingSafeEqual(sigBuf, expected)) {
+        return null;
+      }
+      return {
+        sub: payload.sub,
+        exp: payload.exp,
+        email: payload.email,
+        user_metadata: payload.user_metadata,
+      };
+    }
+
+    if (header.alg === 'ES256' || header.alg === 'RS256') {
+      if (!supabaseUrl) return null;
+      const keys = await fetchSupabaseJwks(supabaseUrl);
+      const jwk = header.kid ? keys.find((k) => k.kid === header.kid) : keys[0];
+      if (!jwk) return null;
+      const publicKey = crypto.createPublicKey({ key: jwk as unknown as crypto.JsonWebKey, format: 'jwk' });
+      const ok =
+        header.alg === 'ES256'
+          ? crypto.verify('sha256', signingInput, { key: publicKey, dsaEncoding: 'ieee-p1363' }, sigBuf)
+          : crypto.verify('RSA-SHA256', signingInput, publicKey, sigBuf);
+      if (!ok) return null;
+      return {
+        sub: payload.sub,
+        exp: payload.exp,
+        email: payload.email,
+        user_metadata: payload.user_metadata,
+      };
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export class SupabaseCbtStore {
@@ -248,9 +372,51 @@ export class SupabaseCbtStore {
     };
   }
 
+  public async pruneDeprecatedSeedCatalog(): Promise<boolean> {
+    const client = getAdminClient();
+    const depExams = [...DEPRECATED_SEED_EXAM_IDS];
+    const depSections = [...DEPRECATED_SEED_SECTION_IDS];
+    const depQuestions = [...DEPRECATED_SEED_QUESTION_IDS];
+
+    const [{ data: staleExams }, { data: staleQuestions }] = await Promise.all([
+      client.from('exams').select('exam_id').in('exam_id', depExams).limit(1),
+      client.from('questions').select('question_id').in('question_id', depQuestions).limit(1),
+    ]);
+
+    if ((staleExams?.length ?? 0) === 0 && (staleQuestions?.length ?? 0) === 0) {
+      return false;
+    }
+
+    const { data: staleAttempts } = await client
+      .from('exam_attempts')
+      .select('attempt_id')
+      .in('exam_id', depExams);
+    const staleAttemptIds = ((staleAttempts ?? []) as Array<{ attempt_id: string }>).map(
+      (a) => a.attempt_id
+    );
+
+    if (staleAttemptIds.length > 0) {
+      await client.from('attempt_answers').delete().in('attempt_id', staleAttemptIds);
+      await client.from('exam_attempts').delete().in('attempt_id', staleAttemptIds);
+    }
+
+    await client.from('attempt_answers').delete().in('question_id', depQuestions);
+    await client.from('exam_question_map').delete().in('exam_id', depExams);
+    await client.from('exam_question_map').delete().in('question_id', depQuestions);
+    await client.from('exam_sections').delete().in('exam_id', depExams);
+    await client.from('exam_sections').delete().in('section_id', depSections);
+    await client.from('exams').delete().in('exam_id', depExams);
+    await client.from('question_answer_key').delete().in('question_id', depQuestions);
+    await client.from('question_options').delete().in('question_id', depQuestions);
+    await client.from('questions').delete().in('question_id', depQuestions);
+    return true;
+  }
+
   public async seedCatalogToSupabase(): Promise<{ seeded: boolean; counts: TableRowCounts }> {
     const client = getAdminClient();
     const seed = createSeedDatabase();
+
+    await this.pruneDeprecatedSeedCatalog();
 
     const upsertChunked = async <T extends object>(
       table: string,
@@ -274,6 +440,7 @@ export class SupabaseCbtStore {
     await upsertChunked('question_answer_key', seed.question_answer_key, 'question_id');
     await upsertChunked('exam_question_map', seed.exam_question_map, 'exam_id,question_id');
 
+    invalidateCatalogCaches();
     const counts = await this.getTableRowCounts();
     return { seeded: true, counts };
   }
@@ -281,13 +448,31 @@ export class SupabaseCbtStore {
   // ---- Auth & Profiles (Table 1) ----
 
   public async resolveUserFromAccessToken(accessToken: string): Promise<Profile | null> {
+    const cached = getCachedTokenProfile(accessToken);
+    if (cached) return cached;
+
+    // Fast path: verify JWT signature locally in memory (no HTTP call to Supabase Auth)
+    const verifiedJwt = await verifySupabaseJwtLocally(accessToken);
+    if (verifiedJwt) {
+      const ttlMs = Math.min(60_000, Math.max(5_000, verifiedJwt.exp * 1000 - Date.now()));
+      const existing = await this.getProfileById(verifiedJwt.sub);
+      if (existing) {
+        setCachedTokenProfile(accessToken, existing, ttlMs);
+        return existing;
+      }
+    }
+
+    // Fallback or first-time OAuth user bootstrap via Supabase Auth
     const client = getAdminClient();
     const { data, error } = await client.auth.getUser(accessToken);
     if (error || !data.user) return null;
 
     const authUser = data.user;
     const existing = await this.getProfileById(authUser.id);
-    if (existing) return existing;
+    if (existing) {
+      setCachedTokenProfile(accessToken, existing, 60_000);
+      return existing;
+    }
 
     const email = (authUser.email || '').trim().toLowerCase();
     const meta = authUser.user_metadata || {};
@@ -310,10 +495,10 @@ export class SupabaseCbtStore {
       .select()
       .single();
 
-    if (insertErr) {
-      return newProfile;
-    }
-    return inserted as Profile;
+    const resolved = insertErr ? newProfile : (inserted as Profile);
+    invalidateUserAuthCaches(resolved.user_id);
+    setCachedTokenProfile(accessToken, resolved, 60_000);
+    return resolved;
   }
 
   public async registerStudent(
@@ -456,10 +641,12 @@ export class SupabaseCbtStore {
   }
 
   public async getProfileById(userId: string): Promise<Profile | null> {
-    const client = getAdminClient();
-    const { data, error } = await client.from('profiles').select('*').eq('user_id', userId).maybeSingle();
-    if (error || !data) return null;
-    return data as Profile;
+    return getOrSetCached<Profile | null>(`profile:${userId}`, 60_000, async () => {
+      const client = getAdminClient();
+      const { data, error } = await client.from('profiles').select('*').eq('user_id', userId).maybeSingle();
+      if (error || !data) return null;
+      return data as Profile;
+    });
   }
 
   public async updateProfileName(userId: string, fullName: string): Promise<Profile> {
@@ -471,30 +658,35 @@ export class SupabaseCbtStore {
       .select()
       .single();
     if (error || !data) throw new Error(error?.message || 'Unable to update profile.');
+    invalidateUserAuthCaches(userId);
     return data as Profile;
   }
 
   public async listPracticeTopics(): Promise<Array<{ topic: string; count: number }>> {
-    const client = getAdminClient();
-    const { data, error } = await client.from('questions').select('topic').eq('is_active', true);
-    if (error) throw new Error(error.message);
-    const counts = new Map<string, number>();
-    for (const row of (data ?? []) as Array<{ topic: string }>) {
-      const t = (row.topic || 'General').trim();
-      counts.set(t, (counts.get(t) ?? 0) + 1);
-    }
-    return Array.from(counts.entries())
-      .map(([topic, count]) => ({ topic, count }))
-      .sort((a, b) => b.count - a.count);
+    return getOrSetCached('catalog:practice_topics', 45_000, async () => {
+      const client = getAdminClient();
+      const { data, error } = await client.from('questions').select('topic').eq('is_active', true);
+      if (error) throw new Error(error.message);
+      const counts = new Map<string, number>();
+      for (const row of (data ?? []) as Array<{ topic: string }>) {
+        const t = (row.topic || 'General').trim();
+        counts.set(t, (counts.get(t) ?? 0) + 1);
+      }
+      return Array.from(counts.entries())
+        .map(([topic, count]) => ({ topic, count }))
+        .sort((a, b) => b.count - a.count);
+    });
   }
 
   // ---- Categories & Exams (Tables 2, 3, 4, 8) ----
 
   public async listCategories(): Promise<ExamCategory[]> {
-    const client = getAdminClient();
-    const { data, error } = await client.from('exam_categories').select('*').order('category_name');
-    if (error) throw new Error(error.message);
-    return (data ?? []) as ExamCategory[];
+    return getOrSetCached('catalog:categories', 120_000, async () => {
+      const client = getAdminClient();
+      const { data, error } = await client.from('exam_categories').select('*').order('category_name');
+      if (error) throw new Error(error.message);
+      return (data ?? []) as ExamCategory[];
+    });
   }
 
   private async buildExamCatalogItems(exams: Exam[]): Promise<ExamCatalogItem[]> {
@@ -502,42 +694,52 @@ export class SupabaseCbtStore {
     const client = getAdminClient();
     const examIds = exams.map((e) => e.exam_id);
 
-    const [{ data: categories }, { data: sections }, { data: mappings }] = await Promise.all([
-      client.from('exam_categories').select('*'),
+    const [categories, { data: sections }, { data: mappings }] = await Promise.all([
+      this.listCategories(),
       client.from('exam_sections').select('*').in('exam_id', examIds).order('section_order'),
-      client.from('exam_question_map').select('exam_id, question_id').in('exam_id', examIds),
+      client.from('exam_question_map').select('exam_id').in('exam_id', examIds),
     ]);
 
     const catMap = new Map<string, string>();
-    for (const c of (categories ?? []) as ExamCategory[]) {
+    for (const c of categories) {
       catMap.set(c.category_id, c.category_name);
+    }
+
+    const qCountByExam = new Map<string, number>();
+    for (const m of (mappings ?? []) as Array<{ exam_id: string }>) {
+      qCountByExam.set(m.exam_id, (qCountByExam.get(m.exam_id) ?? 0) + 1);
     }
 
     return exams.map((exam) => {
       const examSections = ((sections ?? []) as ExamSection[])
         .filter((s) => s.exam_id === exam.exam_id)
         .sort((a, b) => a.section_order - b.section_order);
-      const qCount = ((mappings ?? []) as Array<{ exam_id: string }>).filter(
-        (m) => m.exam_id === exam.exam_id
-      ).length;
       return {
         ...exam,
         total_marks: Number(exam.total_marks),
         category_name: catMap.get(exam.category_id) ?? 'Uncategorized',
         section_count: examSections.length,
-        question_count: qCount,
+        question_count: qCountByExam.get(exam.exam_id) ?? 0,
         sections: examSections,
       };
     });
   }
 
   public async listExams(includeUnpublished: boolean): Promise<ExamCatalogItem[]> {
-    const client = getAdminClient();
-    let query = client.from('exams').select('*').order('created_at', { ascending: true });
     if (!includeUnpublished) {
-      query = query.eq('is_published', true);
+      return getOrSetCached('catalog:exams_published', 30_000, async () => {
+        const client = getAdminClient();
+        const { data, error } = await client
+          .from('exams')
+          .select('*')
+          .eq('is_published', true)
+          .order('created_at', { ascending: true });
+        if (error) throw new Error(error.message);
+        return this.buildExamCatalogItems((data ?? []) as Exam[]);
+      });
     }
-    const { data, error } = await query;
+    const client = getAdminClient();
+    const { data, error } = await client.from('exams').select('*').order('created_at', { ascending: true });
     if (error) throw new Error(error.message);
     return this.buildExamCatalogItems((data ?? []) as Exam[]);
   }
@@ -594,16 +796,36 @@ export class SupabaseCbtStore {
     return results;
   }
 
+  private async getCachedExamPaper(examId: string): Promise<CachedExamPaper> {
+    return getOrSetCached<CachedExamPaper>(`exam_paper:${examId}`, 300_000, async () => {
+      const client = getAdminClient();
+      const [{ data: examRow, error: exErr }, questions] = await Promise.all([
+        client.from('exams').select('*').eq('exam_id', examId).single(),
+        this.buildActiveQuestions(examId),
+      ]);
+      if (exErr || !examRow) throw new Error('Exam record not found.');
+      const [examCatalog] = await this.buildExamCatalogItems([examRow as Exam]);
+      const questionIdSet = new Set<string>();
+      const optionIdsByQuestion = new Map<string, Set<string>>();
+      for (const q of questions) {
+        questionIdSet.add(q.question_id);
+        optionIdsByQuestion.set(q.question_id, new Set(q.options.map((o) => o.option_id)));
+      }
+      return {
+        exam: examCatalog,
+        questions,
+        questionIdSet,
+        optionIdsByQuestion,
+      };
+    });
+  }
+
   private async buildAttemptSession(attempt: ExamAttempt): Promise<AttemptSessionPayload> {
     const client = getAdminClient();
-    const [{ data: examRow }, { data: answersRows }, questions] = await Promise.all([
-      client.from('exams').select('*').eq('exam_id', attempt.exam_id).single(),
+    const [paper, { data: answersRows }] = await Promise.all([
+      this.getCachedExamPaper(attempt.exam_id),
       client.from('attempt_answers').select('*').eq('attempt_id', attempt.attempt_id),
-      this.buildActiveQuestions(attempt.exam_id),
     ]);
-
-    if (!examRow) throw new Error('Exam record not found.');
-    const [examCatalog] = await this.buildExamCatalogItems([examRow as Exam]);
 
     const answersMap: Record<string, AttemptAnswer> = {};
     for (const ans of (answersRows ?? []) as AttemptAnswer[]) {
@@ -615,8 +837,8 @@ export class SupabaseCbtStore {
         ...attempt,
         score: attempt.score !== null ? Number(attempt.score) : null,
       },
-      exam: examCatalog,
-      questions,
+      exam: paper.exam,
+      questions: paper.questions,
       answers: answersMap,
       server_time: new Date().toISOString(),
     };
@@ -624,12 +846,8 @@ export class SupabaseCbtStore {
 
   public async startOrResumeAttempt(userId: string, examId: string, forceNew = false): Promise<AttemptSessionPayload> {
     const client = getAdminClient();
-    const { data: examRow, error: examErr } = await client
-      .from('exams')
-      .select('*')
-      .eq('exam_id', examId)
-      .maybeSingle();
-    if (examErr || !examRow || !examRow.is_published) {
+    const paper = await this.getCachedExamPaper(examId);
+    if (!paper.exam.is_published) {
       throw new Error('Exam not found or not currently published.');
     }
 
@@ -678,6 +896,52 @@ export class SupabaseCbtStore {
     return this.buildAttemptSession(attempt as ExamAttempt);
   }
 
+  public async getAttemptHeader(
+    attemptId: string,
+    userId: string,
+    isAdmin: boolean
+  ): Promise<{
+    attempt: ExamAttempt;
+    duration_minutes: number;
+    is_published: boolean;
+    first_question_id: string | null;
+    question_ids: Set<string>;
+  }> {
+    const client = getAdminClient();
+    const { data: attemptRow, error } = await client
+      .from('exam_attempts')
+      .select('*')
+      .eq('attempt_id', attemptId)
+      .maybeSingle();
+    if (error || !attemptRow) throw new Error('Attempt not found.');
+    const attempt = attemptRow as ExamAttempt;
+    if (!isAdmin && attempt.user_id !== userId) {
+      throw new Error('Forbidden: You can only access your own exam attempts.');
+    }
+    const paper = await this.getCachedExamPaper(attempt.exam_id);
+    return {
+      attempt: {
+        ...attempt,
+        score: attempt.score !== null ? Number(attempt.score) : null,
+      },
+      duration_minutes: paper.exam.duration_minutes,
+      is_published: paper.exam.is_published,
+      first_question_id: paper.questions[0]?.question_id ?? null,
+      question_ids: paper.questionIdSet,
+    };
+  }
+
+  public async getSingleAttemptAnswer(attemptId: string, questionId: string): Promise<AttemptAnswer | null> {
+    const client = getAdminClient();
+    const { data } = await client
+      .from('attempt_answers')
+      .select('*')
+      .eq('attempt_id', attemptId)
+      .eq('question_id', questionId)
+      .maybeSingle();
+    return (data as AttemptAnswer | null) ?? null;
+  }
+
   public async upsertAttemptAnswer(
     attemptId: string,
     userId: string,
@@ -695,22 +959,15 @@ export class SupabaseCbtStore {
     if (attempt.user_id !== userId) throw new Error('Forbidden: Attempt belongs to another user.');
     if (attempt.status !== 'in_progress') throw new Error('This attempt has already been submitted and locked.');
 
-    const { data: mapped } = await client
-      .from('exam_question_map')
-      .select('question_id')
-      .eq('exam_id', attempt.exam_id)
-      .eq('question_id', questionId)
-      .maybeSingle();
-    if (!mapped) throw new Error('Question does not belong to this exam.');
-
+    const paper = await this.getCachedExamPaper(attempt.exam_id);
+    if (!paper.questionIdSet.has(questionId)) {
+      throw new Error('Question does not belong to this exam.');
+    }
     if (selectedOptionId !== null) {
-      const { data: validOpt } = await client
-        .from('question_options')
-        .select('option_id')
-        .eq('option_id', selectedOptionId)
-        .eq('question_id', questionId)
-        .maybeSingle();
-      if (!validOpt) throw new Error('Selected option does not belong to this question.');
+      const validOpts = paper.optionIdsByQuestion.get(questionId);
+      if (!validOpts || !validOpts.has(selectedOptionId)) {
+        throw new Error('Selected option does not belong to this question.');
+      }
     }
 
     const record: AttemptAnswer = {
@@ -1067,6 +1324,7 @@ export class SupabaseCbtStore {
       });
     }
 
+    invalidateCatalogCaches(input.assign_exam_id);
     const all = await this.listAdminQuestions();
     return all.find((q) => q.question_id === questionId)!;
   }
@@ -1105,6 +1363,7 @@ export class SupabaseCbtStore {
       (rows.reduce((sum, r) => sum + Number(r.marks), 0) + Number(input.marks)).toFixed(2)
     );
     await client.from('exams').update({ total_marks: newTotalMarks }).eq('exam_id', input.exam_id);
+    invalidateCatalogCaches(input.exam_id);
 
     return created as ExamQuestionMap;
   }
@@ -1143,6 +1402,7 @@ export class SupabaseCbtStore {
     );
     if (secErr) throw new Error(secErr.message);
 
+    invalidateCatalogCaches();
     const [catalogItem] = await this.buildExamCatalogItems([examRow as Exam]);
     return catalogItem;
   }
@@ -1156,6 +1416,7 @@ export class SupabaseCbtStore {
       .select()
       .single();
     if (error || !updated) throw new Error(error?.message || 'Exam not found.');
+    invalidateCatalogCaches(examId);
     const [catalogItem] = await this.buildExamCatalogItems([updated as Exam]);
     return catalogItem;
   }
@@ -1273,6 +1534,7 @@ export class SupabaseCbtStore {
       if (kErr) throw new Error(kErr.message);
     }
 
+    invalidateCatalogCaches();
     const all = await this.listAdminQuestions();
     const updated = all.find((q) => q.question_id === questionId);
     if (!updated) throw new Error('Question not found after update.');
@@ -1396,6 +1658,7 @@ export class SupabaseCbtStore {
       .eq('exam_id', examId)
       .single();
     if (fetchErr || !examRow) throw new Error(fetchErr?.message || 'Exam not found.');
+    invalidateCatalogCaches(examId);
     const [catalogItem] = await this.buildExamCatalogItems([examRow as Exam]);
     return catalogItem;
   }
@@ -1409,6 +1672,229 @@ export class SupabaseCbtStore {
       .order('question_number');
     if (error) return [];
     return ((data ?? []) as Array<{ question_id: string }>).map((r) => r.question_id);
+  }
+
+  public async deleteAdminExam(examId: string): Promise<void> {
+    const client = getAdminClient();
+    const { data: attRows } = await client.from('exam_attempts').select('attempt_id').eq('exam_id', examId);
+    const attIds = ((attRows ?? []) as Array<{ attempt_id: string }>).map((a) => a.attempt_id);
+    if (attIds.length > 0) {
+      await client.from('attempt_answers').delete().in('attempt_id', attIds);
+      await client.from('exam_attempts').delete().in('attempt_id', attIds);
+    }
+    await client.from('exam_question_map').delete().eq('exam_id', examId);
+    await client.from('exam_sections').delete().eq('exam_id', examId);
+    const { error } = await client.from('exams').delete().eq('exam_id', examId);
+    if (error) throw new Error(error.message);
+    invalidateCatalogCaches(examId);
+  }
+
+  public async deleteAdminQuestion(questionId: string): Promise<void> {
+    const client = getAdminClient();
+    await client.from('attempt_answers').delete().eq('question_id', questionId);
+    await client.from('exam_question_map').delete().eq('question_id', questionId);
+    await client.from('question_answer_key').delete().eq('question_id', questionId);
+    await client.from('question_options').delete().eq('question_id', questionId);
+    const { error } = await client.from('questions').delete().eq('question_id', questionId);
+    if (error) throw new Error(error.message);
+    invalidateCatalogCaches();
+  }
+
+  public async bulkImportJsonPaper(input: {
+    exam?: {
+      exam_name: string;
+      category_id: string;
+      duration_minutes: number;
+      instructions: string;
+      is_published: boolean;
+    } | null;
+    target_exam_id?: string | null;
+    questions: Array<{
+      question_text: string;
+      question_type: QuestionType;
+      image_url: string | null;
+      topic: string;
+      difficulty: QuestionDifficulty;
+      options: [string, string, string, string];
+      correct_index: number;
+      explanation: string;
+      marks: number;
+      negative_marks: number;
+      section_name?: string;
+      is_active: boolean;
+    }>;
+  }): Promise<{
+    exam: ExamCatalogItem | null;
+    created_question_ids: string[];
+    imported_count: number;
+  }> {
+    const client = getAdminClient();
+    const now = new Date().toISOString();
+    let examId: string | null = input.target_exam_id ?? null;
+    const sectionMap = new Map<string, string>();
+    let existingMaxQNum = 0;
+
+    if (input.exam) {
+      examId = crypto.randomUUID();
+      const { error: exErr } = await client.from('exams').insert({
+        exam_id: examId,
+        category_id: input.exam.category_id,
+        exam_name: input.exam.exam_name.trim(),
+        duration_minutes: Math.max(5, Math.min(300, Math.round(input.exam.duration_minutes))),
+        total_marks: 0,
+        instructions: input.exam.instructions.trim(),
+        is_published: Boolean(input.exam.is_published),
+        created_at: now,
+      });
+      if (exErr) throw new Error(`Exam creation failed: ${exErr.message}`);
+
+      const sectionNames = Array.from(
+        new Set(input.questions.map((q) => (q.section_name || 'Section I').trim() || 'Section I'))
+      );
+      const sectionRows = sectionNames.map((secName, idx) => {
+        const secId = crypto.randomUUID();
+        sectionMap.set(secName.toLowerCase(), secId);
+        return {
+          section_id: secId,
+          exam_id: examId!,
+          section_name: secName,
+          section_order: idx + 1,
+        };
+      });
+      if (sectionRows.length > 0) {
+        const { error: secErr } = await client.from('exam_sections').insert(sectionRows);
+        if (secErr) throw new Error(`Exam sections failed: ${secErr.message}`);
+      }
+    } else if (examId) {
+      const [{ data: secRows }, { data: mapRows }] = await Promise.all([
+        client.from('exam_sections').select('*').eq('exam_id', examId).order('section_order'),
+        client.from('exam_question_map').select('question_number').eq('exam_id', examId),
+      ]);
+      const existingSecs = (secRows ?? []) as ExamSection[];
+      for (const s of existingSecs) {
+        sectionMap.set(s.section_name.toLowerCase(), s.section_id);
+      }
+      if (existingSecs.length === 0) {
+        const secId = crypto.randomUUID();
+        sectionMap.set('section i', secId);
+        await client.from('exam_sections').insert({
+          section_id: secId,
+          exam_id: examId,
+          section_name: 'Section I',
+          section_order: 1,
+        });
+      }
+      existingMaxQNum = ((mapRows ?? []) as Array<{ question_number: number }>).reduce(
+        (max, m) => Math.max(max, m.question_number),
+        0
+      );
+    }
+
+    const questionRows: Question[] = [];
+    const optionRows: QuestionOption[] = [];
+    const answerKeyRows: QuestionAnswerKey[] = [];
+    const mapRows: ExamQuestionMap[] = [];
+    const extraSectionRows: ExamSection[] = [];
+    const createdIds: string[] = [];
+
+    input.questions.forEach((item, idx) => {
+      const qId = crypto.randomUUID();
+      createdIds.push(qId);
+      const safeImg = validateSafeImageUrl(item.image_url);
+
+      questionRows.push({
+        question_id: qId,
+        question_text: item.question_text.trim(),
+        question_type: item.question_type,
+        image_url: safeImg,
+        topic: item.topic.trim(),
+        difficulty: item.difficulty,
+        is_active: item.is_active,
+        created_at: now,
+      });
+
+      const opts: QuestionOption[] = item.options.map((text, oIdx) => ({
+        option_id: crypto.randomUUID(),
+        question_id: qId,
+        option_text: text.trim(),
+        option_order: oIdx + 1,
+      }));
+      optionRows.push(...opts);
+
+      const correctOpt = opts[item.correct_index] ?? opts[0];
+      answerKeyRows.push({
+        question_id: qId,
+        correct_option_id: correctOpt.option_id,
+        explanation: item.explanation.trim() || 'Reference answer key verified.',
+      });
+
+      if (examId) {
+        const secName = (item.section_name || 'Section I').trim() || 'Section I';
+        const secKey = secName.toLowerCase();
+        let secId = sectionMap.get(secKey);
+        if (!secId) {
+          secId = crypto.randomUUID();
+          sectionMap.set(secKey, secId);
+          extraSectionRows.push({
+            section_id: secId,
+            exam_id: examId,
+            section_name: secName,
+            section_order: sectionMap.size,
+          });
+        }
+        mapRows.push({
+          exam_id: examId,
+          question_id: qId,
+          section_id: secId,
+          question_number: existingMaxQNum + idx + 1,
+          marks: item.marks,
+          negative_marks: item.negative_marks,
+        });
+      }
+    });
+
+    const insertChunked = async <T extends object>(table: string, rows: T[], chunkSize = 200) => {
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        const { error } = await client.from(table).insert(rows.slice(i, i + chunkSize) as never[]);
+        if (error) throw new Error(`${table} batch insert failed: ${error.message}`);
+      }
+    };
+
+    if (extraSectionRows.length > 0) {
+      await insertChunked('exam_sections', extraSectionRows);
+    }
+    await insertChunked('questions', questionRows);
+    await insertChunked('question_options', optionRows);
+    await insertChunked('question_answer_key', answerKeyRows);
+    if (mapRows.length > 0) {
+      await insertChunked('exam_question_map', mapRows);
+    }
+
+    let examCatalog: ExamCatalogItem | null = null;
+    if (examId) {
+      const { data: allMarksRows } = await client
+        .from('exam_question_map')
+        .select('marks')
+        .eq('exam_id', examId);
+      const totalMarks = Number(
+        ((allMarksRows ?? []) as Array<{ marks: number }>)
+          .reduce((sum, r) => sum + Number(r.marks), 0)
+          .toFixed(2)
+      );
+      await client.from('exams').update({ total_marks: totalMarks }).eq('exam_id', examId);
+      const { data: examRow } = await client.from('exams').select('*').eq('exam_id', examId).single();
+      if (examRow) {
+        const [item] = await this.buildExamCatalogItems([examRow as Exam]);
+        examCatalog = item;
+      }
+    }
+
+    invalidateCatalogCaches(examId ?? undefined);
+    return {
+      exam: examCatalog,
+      created_question_ids: createdIds,
+      imported_count: createdIds.length,
+    };
   }
 }
 

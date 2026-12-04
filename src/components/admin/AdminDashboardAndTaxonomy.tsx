@@ -1,18 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowRight, FileJson, Layers, Users } from 'lucide-react';
 import { adminApi } from '../../lib/adminApi.ts';
-import type { AdminDashboardSummary, AdminSubject, AdminTopic } from '../../types/admin.ts';
+import type { AdminDashboardSummary } from '../../types/admin.ts';
 
-export type AdminModuleTab =
-  | 'dashboard'
-  | 'subjects'
-  | 'questions'
-  | 'imports'
-  | 'ai_generator'
-  | 'test_series'
-  | 'students'
-  | 'reports'
-  | 'settings'
-  | 'audit_log';
+export type AdminModuleTab = 'dashboard' | 'json_upload' | 'catalog' | 'students';
 
 interface AdminDashboardModuleProps {
   onNavigateTab: (tab: AdminModuleTab) => void;
@@ -42,475 +33,204 @@ export function AdminDashboardModule({ onNavigateTab }: AdminDashboardModuleProp
 
   if (loading && !summary) {
     return (
-      <div className="panel" style={{ textAlign: 'center', padding: '36px 20px' }}>
-        <p className="muted" style={{ margin: 0 }}>Loading live Supabase admin metrics…</p>
+      <div className="rounded-xl border border-[#e8e3ef] bg-white p-8 text-center text-xs text-[#6b6479]">
+        Loading live Supabase overview…
       </div>
     );
   }
 
   if (error || !summary) {
     return (
-      <div className="panel" style={{ padding: 24 }}>
-        <p className="red-text" style={{ margin: 0 }}>{error || 'Unable to load dashboard summary.'}</p>
+      <div className="rounded-xl border border-[#fecaca] bg-white p-6 text-xs text-[#b91c1c]">
+        {error || 'Unable to load dashboard summary.'}
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'grid', gap: 20 }}>
-      {/* Summary Cards (Real Supabase Data) */}
-      <div className="stats-grid" style={{ marginBottom: 0 }}>
-        <div className="stat-card">
-          <div className="stat-icon blue">▤</div>
-          <p>Subjects &amp; topics</p>
-          <strong>
-            {summary.totals.subjects} <span className="unit">/ {summary.totals.topics}</span>
-          </strong>
-          <small className="muted">Active taxonomy items</small>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon green">✓</div>
-          <p>Active questions</p>
-          <strong>{summary.totals.active_questions}</strong>
-          <small className={summary.totals.draft_or_pending_questions > 0 ? 'muted' : 'positive'}>
-            {summary.totals.draft_or_pending_questions} draft / pending review
-          </small>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon violet">★</div>
-          <p>Published test series</p>
-          <strong>{summary.totals.published_tests}</strong>
-          <small className="muted">{summary.totals.draft_tests} in draft</small>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon orange">♙</div>
-          <p>Registered students</p>
-          <strong>{summary.totals.registered_students}</strong>
-          <small className="positive">{summary.totals.total_attempts} exam attempts</small>
-        </div>
-      </div>
-
-      {/* Quick Actions & Content Health */}
-      <div className="content-grid" style={{ marginBottom: 0 }}>
-        <div className="panel" style={{ marginBottom: 0 }}>
-          <div className="panel-head">
-            <h2>Quick actions</h2>
-            <span className="tag blue-tag">Control Centre</span>
+    <div className="space-y-6">
+      {/* 4 Core KPI Metrics */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-[#e8e3ef] bg-white p-5">
+          <div className="text-xs font-medium text-[#6b6479]">Published Mock Tests</div>
+          <div className="mt-2 text-2xl font-extrabold text-[#181326] tabular-nums">
+            {summary.totals.published_tests}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <button type="button" className="primary" onClick={() => onNavigateTab('questions')}>
-              + Add question
-            </button>
-            <button type="button" className="outline-btn" onClick={() => onNavigateTab('imports')}>
-              ↑ Import CSV / PDF
-            </button>
-            <button type="button" className="outline-btn" onClick={() => onNavigateTab('ai_generator')}>
-              ✦ AI MCQ Generator
-            </button>
-            <button type="button" className="outline-btn" onClick={() => onNavigateTab('test_series')}>
-              ▤ Create test series
-            </button>
-          </div>
-          <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
-            <span className={`tag ${summary.provider_status.supabase_connected ? 'green-tag' : 'orange-tag'}`}>
-              Supabase: {summary.provider_status.supabase_connected ? 'Connected' : 'Fallback'}
-            </span>
-            <span className={`tag ${summary.provider_status.gemini_configured ? 'blue-tag' : 'orange-tag'}`}>
-              Google Gemini: {summary.provider_status.gemini_configured ? 'Ready' : 'Not configured'}
-            </span>
-            <span className={`tag ${summary.provider_status.nvidia_nim_configured ? 'violet-tag' : 'orange-tag'}`}>
-              NVIDIA NIM: {summary.provider_status.nvidia_nim_configured ? 'Ready' : 'Key needed in Secrets'}
-            </span>
+          <div className="mt-1 text-xs text-[#6b6479] tabular-nums">
+            {summary.totals.draft_tests} draft tests
           </div>
         </div>
 
-        <div className="panel" style={{ marginBottom: 0 }}>
-          <div className="panel-head">
-            <h2>Content health</h2>
-            <span className="muted" style={{ fontSize: 11 }}>Quality queue</span>
+        <div className="rounded-xl border border-[#e8e3ef] bg-white p-5">
+          <div className="text-xs font-medium text-[#6b6479]">Active Questions</div>
+          <div className="mt-2 text-2xl font-extrabold text-[#181326] tabular-nums">
+            {summary.totals.active_questions}
           </div>
-          <div style={{ display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 8, background: '#fafbfc', border: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 12 }}>Questions missing explanations</span>
-              <strong className={summary.content_health.missing_explanations > 0 ? 'red-text' : 'green-text'}>
-                {summary.content_health.missing_explanations}
-              </strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 8, background: '#fafbfc', border: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 12 }}>Pending editorial review</span>
-              <strong>{summary.content_health.pending_review}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 8, background: '#fafbfc', border: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 12 }}>AI drafts awaiting approval</span>
-              <strong>{summary.content_health.pending_ai_drafts}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 8, background: '#fafbfc', border: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 12 }}>Import jobs needing attention</span>
-              <strong>{summary.totals.import_jobs_needing_attention}</strong>
-            </div>
+          <div className="mt-1 text-xs text-[#6b6479] tabular-nums">
+            {summary.totals.draft_or_pending_questions} draft or pending
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#e8e3ef] bg-white p-5">
+          <div className="text-xs font-medium text-[#6b6479]">Registered Students</div>
+          <div className="mt-2 text-2xl font-extrabold text-[#181326] tabular-nums">
+            {summary.totals.registered_students}
+          </div>
+          <div className="mt-1 text-xs text-[#15803d]">
+            {summary.supabase_connected ? 'Supabase connected' : 'Local fallback'}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#e8e3ef] bg-white p-5">
+          <div className="text-xs font-medium text-[#6b6479]">Total Attempts</div>
+          <div className="mt-2 text-2xl font-extrabold text-[#181326] tabular-nums">
+            {summary.totals.total_attempts}
+          </div>
+          <div className="mt-1 text-xs text-[#6b6479] tabular-nums">
+            {summary.content_health.missing_explanations} missing explanations
           </div>
         </div>
       </div>
 
-      {/* Recent Admin Activity */}
-      <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-        <div className="panel-head">
-          <h2>Recent admin activity</h2>
-          <button type="button" className="text-btn" onClick={() => onNavigateTab('audit_log')}>
-            Full audit log →
+      {/* Quick Actions + Recent Uploads */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="rounded-xl border border-[#e8e3ef] bg-white p-6 lg:col-span-5 space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-[#181326]">Quick Actions</h2>
+            <p className="mt-0.5 text-xs text-[#6b6479]">
+              Jump directly to uploading mock tests, editing questions, or reviewing student attempts.
+            </p>
+          </div>
+          <div className="grid gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('json_upload')}
+              className="flex items-center justify-between rounded-lg bg-[#6d28d9] px-4 py-3 text-xs font-bold text-white hover:bg-[#5b21b6] whitespace-nowrap"
+            >
+              <span className="inline-flex items-center gap-2">
+                <FileJson className="h-4 w-4" />
+                Upload JSON Mock Test
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('catalog')}
+              className="flex items-center justify-between rounded-lg border border-[#e8e3ef] bg-white px-4 py-3 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc] whitespace-nowrap"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Layers className="h-4 w-4 text-[#6d28d9]" />
+                Manage Tests &amp; Question Bank
+              </span>
+              <ArrowRight className="h-4 w-4 text-[#6b6479]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('students')}
+              className="flex items-center justify-between rounded-lg border border-[#e8e3ef] bg-white px-4 py-3 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc] whitespace-nowrap"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Users className="h-4 w-4 text-[#6d28d9]" />
+                View Students &amp; Results
+              </span>
+              <ArrowRight className="h-4 w-4 text-[#6b6479]" />
+            </button>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#e8e3ef] bg-white p-6 lg:col-span-7">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[#181326]">Recent Student Attempts</h2>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('students')}
+              className="text-xs font-semibold text-[#6d28d9] hover:underline whitespace-nowrap shrink-0"
+            >
+              View all students
+            </button>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#e8e3ef] text-[11px] font-semibold uppercase tracking-wide text-[#6b6479]">
+                <tr>
+                  <th className="py-2 pr-3">Student</th>
+                  <th className="py-2 pr-3">Exam</th>
+                  <th className="py-2 pr-3 text-right">Score</th>
+                  <th className="py-2 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f0ecf7]">
+                {summary.recent_attempts.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 text-center text-[#6b6479]">
+                      No student attempts recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  summary.recent_attempts.map((att) => (
+                    <tr key={att.attempt_id} className="hover:bg-[#faf9fc]">
+                      <td className="py-2.5 pr-3">
+                        <div className="font-semibold text-[#181326]">{att.student_name}</div>
+                        <div className="text-[11px] text-[#6b6479]">{att.student_email}</div>
+                      </td>
+                      <td className="py-2.5 pr-3 text-[#4c455c]">{att.exam_name}</td>
+                      <td className="py-2.5 pr-3 text-right font-mono tabular-nums font-semibold text-[#181326]">
+                        {att.score !== null ? `${att.score}/${att.total_marks}` : '—'}
+                      </td>
+                      <td className="py-2.5 text-right font-semibold text-[#4c455c]">
+                        {att.status === 'submitted' ? 'Submitted' : 'In Progress'}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent JSON Imports */}
+      <div className="rounded-xl border border-[#e8e3ef] bg-white p-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-[#181326]">Recent JSON Uploads</h2>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('json_upload')}
+            className="text-xs font-semibold text-[#6d28d9] hover:underline whitespace-nowrap shrink-0"
+          >
+            Upload new JSON
           </button>
         </div>
-        <div className="table-wrap">
-          <table className="pe-table">
-            <thead>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#e8e3ef] text-[11px] font-semibold uppercase tracking-wide text-[#6b6479]">
               <tr>
-                <th>ACTION</th>
-                <th>ACTOR</th>
-                <th>RESOURCE</th>
-                <th>TIMESTAMP</th>
+                <th className="py-2 pr-4">File</th>
+                <th className="py-2 pr-4">Test / Target</th>
+                <th className="py-2 pr-4 text-right">Questions</th>
+                <th className="py-2 text-right">Date</th>
               </tr>
             </thead>
-            <tbody>
-              {summary.recent_activity.length === 0 ? (
+            <tbody className="divide-y divide-[#f0ecf7]">
+              {summary.recent_imports.length === 0 ? (
                 <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', padding: 20 }}>
-                    No administrative actions logged yet. Actions appear here automatically.
+                  <td colSpan={4} className="py-5 text-center text-[#6b6479]">
+                    No JSON imports recorded in this session yet.
                   </td>
                 </tr>
               ) : (
-                summary.recent_activity.map((log) => (
-                  <tr key={log.audit_id}>
-                    <td><strong>{log.action}</strong></td>
-                    <td>{log.actor_name} <small>{log.actor_email}</small></td>
-                    <td>{log.resource_type}</td>
-                    <td>{new Date(log.created_at).toLocaleString()}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-interface AdminSubjectsTopicsModuleProps {
-  onNotify: (msg: string) => void;
-}
-
-export function AdminSubjectsTopicsModule({ onNotify }: AdminSubjectsTopicsModuleProps) {
-  const [subjects, setSubjects] = useState<AdminSubject[]>([]);
-  const [topics, setTopics] = useState<AdminTopic[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('all');
-
-  const [newSubName, setNewSubName] = useState('');
-  const [newSubDesc, setNewSubDesc] = useState('');
-  const [newTopicName, setNewTopicName] = useState('');
-  const [newTopicSubjectId, setNewTopicSubjectId] = useState('');
-  const [newTopicParentId, setNewTopicParentId] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.getSubjectsAndTopics();
-      setSubjects(res.subjects);
-      setTopics(res.topics);
-      if (!newTopicSubjectId && res.subjects[0]) {
-        setNewTopicSubjectId(res.subjects[0].subject_id);
-      }
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to load subjects.');
-    } finally {
-      setLoading(false);
-    }
-  }, [newTopicSubjectId, onNotify]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function handleCreateSubject(e: FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await adminApi.createSubject({ name: newSubName.trim(), description: newSubDesc.trim() });
-      setNewSubName('');
-      setNewSubDesc('');
-      onNotify('Subject created');
-      await load();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to create subject.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleCreateTopic(e: FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await adminApi.createTopic({
-        subject_id: newTopicSubjectId || subjects[0]?.subject_id || '',
-        name: newTopicName.trim(),
-        parent_topic_id: newTopicParentId || null,
-      });
-      setNewTopicName('');
-      setNewTopicParentId('');
-      onNotify('Topic created');
-      await load();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to create topic.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSubjectStatus(sub: AdminSubject, nextStatus: 'active' | 'inactive' | 'archived') {
-    try {
-      await adminApi.updateSubject(sub.subject_id, { status: nextStatus });
-      onNotify(`Subject "${sub.name}" set to ${nextStatus}`);
-      await load();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Update failed.');
-    }
-  }
-
-  async function handleTopicStatus(topic: AdminTopic, nextStatus: 'active' | 'inactive' | 'archived') {
-    try {
-      await adminApi.updateTopic(topic.topic_id, { status: nextStatus });
-      onNotify(`Topic "${topic.name}" set to ${nextStatus}`);
-      await load();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Update failed.');
-    }
-  }
-
-  async function handleReorderSubject(sub: AdminSubject, delta: number) {
-    try {
-      await adminApi.updateSubject(sub.subject_id, { display_order: Math.max(0, sub.display_order + delta) });
-      await load();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Reorder failed.');
-    }
-  }
-
-  const visibleTopics =
-    selectedSubjectId === 'all' ? topics : topics.filter((t) => t.subject_id === selectedSubjectId);
-
-  return (
-    <div style={{ display: 'grid', gap: 20 }}>
-      {/* Subjects Management */}
-      <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-        <div className="panel-head">
-          <div>
-            <h2>Subjects</h2>
-            <p className="muted" style={{ margin: '4px 0 0', fontSize: 12 }}>
-              Archive referenced subjects instead of hard-deleting them to protect historical attempts.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleCreateSubject} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-          <input
-            type="text"
-            required
-            placeholder="New subject name (e.g., Sports Nutrition)"
-            value={newSubName}
-            onChange={(e) => setNewSubName(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs flex-1 min-w-[200px]"
-          />
-          <input
-            type="text"
-            placeholder="Short description"
-            value={newSubDesc}
-            onChange={(e) => setNewSubDesc(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs flex-1 min-w-[220px]"
-          />
-          <button type="submit" className="primary" disabled={saving}>
-            + Add subject
-          </button>
-        </form>
-
-        <div className="table-wrap">
-          <table className="pe-table">
-            <thead>
-              <tr>
-                <th>ORDER</th>
-                <th>SUBJECT</th>
-                <th>TOPICS</th>
-                <th>QUESTIONS</th>
-                <th>STATUS</th>
-                <th>ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan={6} style={{ textAlign: 'center', padding: 20 }}>Loading subjects…</td></tr>
-              ) : (
-                subjects.map((sub) => (
-                  <tr key={sub.subject_id}>
-                    <td>
-                      <div style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                        <button type="button" className="small-outline" onClick={() => void handleReorderSubject(sub, -1)}>↑</button>
-                        <span>{sub.display_order}</span>
-                        <button type="button" className="small-outline" onClick={() => void handleReorderSubject(sub, 1)}>↓</button>
-                      </div>
-                    </td>
-                    <td>
-                      <strong>{sub.name}</strong>
-                      <small>{sub.description || sub.slug}</small>
-                    </td>
-                    <td>{sub.topic_count ?? 0}</td>
-                    <td>{sub.question_count ?? 0}</td>
-                    <td>
-                      <span className={`status ${sub.status === 'active' ? 'complete' : 'draft'}`}>
-                        {sub.status}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="small-outline"
-                          onClick={() => setSelectedSubjectId(sub.subject_id)}
-                        >
-                          Topics
-                        </button>
-                        {sub.status !== 'active' ? (
-                          <button
-                            type="button"
-                            className="small-outline"
-                            onClick={() => void handleSubjectStatus(sub, 'active')}
-                          >
-                            Activate
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="small-outline"
-                            onClick={() => void handleSubjectStatus(sub, 'archived')}
-                          >
-                            Archive
-                          </button>
-                        )}
-                      </div>
+                summary.recent_imports.map((imp) => (
+                  <tr key={imp.import_id} className="hover:bg-[#faf9fc]">
+                    <td className="py-2.5 pr-4 font-semibold text-[#181326]">{imp.file_name}</td>
+                    <td className="py-2.5 pr-4 text-[#4c455c]">{imp.exam_name || 'Question Bank'}</td>
+                    <td className="py-2.5 pr-4 text-right font-mono tabular-nums">{imp.imported_count}</td>
+                    <td className="py-2.5 text-right tabular-nums text-[#6b6479]">
+                      {new Date(imp.created_at).toLocaleString()}
                     </td>
                   </tr>
                 ))
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Topics Management */}
-      <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-        <div className="panel-head">
-          <h2>Topics &amp; Units</h2>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <select
-              value={selectedSubjectId}
-              onChange={(e) => setSelectedSubjectId(e.target.value)}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs bg-white"
-            >
-              <option value="all">All subjects</option>
-              {subjects.map((s) => (
-                <option key={s.subject_id} value={s.subject_id}>{s.name}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <form onSubmit={handleCreateTopic} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-          <select
-            value={newTopicSubjectId}
-            onChange={(e) => setNewTopicSubjectId(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs bg-white"
-          >
-            {subjects.map((s) => (
-              <option key={s.subject_id} value={s.subject_id}>{s.name}</option>
-            ))}
-          </select>
-          <input
-            type="text"
-            required
-            placeholder="New topic name (e.g., Cardiovascular Endurance)"
-            value={newTopicName}
-            onChange={(e) => setNewTopicName(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs flex-1 min-w-[200px]"
-          />
-          <select
-            value={newTopicParentId}
-            onChange={(e) => setNewTopicParentId(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs bg-white"
-          >
-            <option value="">No parent unit (top-level)</option>
-            {topics
-              .filter((t) => !newTopicSubjectId || t.subject_id === newTopicSubjectId)
-              .map((t) => (
-                <option key={t.topic_id} value={t.topic_id}>Under: {t.name}</option>
-              ))}
-          </select>
-          <button type="submit" className="primary" disabled={saving}>
-            + Add topic
-          </button>
-        </form>
-
-        <div className="table-wrap">
-          <table className="pe-table">
-            <thead>
-              <tr>
-                <th>TOPIC</th>
-                <th>SUBJECT</th>
-                <th>QUESTIONS</th>
-                <th>STATUS</th>
-                <th>ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleTopics.map((topic) => {
-                const sub = subjects.find((s) => s.subject_id === topic.subject_id);
-                const parent = topic.parent_topic_id
-                  ? topics.find((t) => t.topic_id === topic.parent_topic_id)
-                  : null;
-                return (
-                  <tr key={topic.topic_id}>
-                    <td>
-                      <strong>{topic.name}</strong>
-                      <small>{parent ? `Unit under ${parent.name}` : topic.slug}</small>
-                    </td>
-                    <td>{sub?.name ?? '—'}</td>
-                    <td>{topic.question_count ?? 0}</td>
-                    <td>
-                      <span className={`status ${topic.status === 'active' ? 'complete' : 'draft'}`}>
-                        {topic.status}
-                      </span>
-                    </td>
-                    <td>
-                      {topic.status !== 'active' ? (
-                        <button
-                          type="button"
-                          className="small-outline"
-                          onClick={() => void handleTopicStatus(topic, 'active')}
-                        >
-                          Activate
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="small-outline"
-                          onClick={() => void handleTopicStatus(topic, 'archived')}
-                        >
-                          Archive
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
             </tbody>
           </table>
         </div>

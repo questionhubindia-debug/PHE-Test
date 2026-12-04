@@ -99,6 +99,7 @@ export function StudentHeader({
     { label: 'Test Series', path: '/student/tests' },
     { label: 'Practice Questions', path: '/student/practice' },
     ...(user ? [{ label: 'Dashboard', path: '/student' }] : []),
+    { label: 'Admin Panel', path: '/admin' },
   ];
 
   function go(path: string) {
@@ -117,17 +118,21 @@ export function StudentHeader({
               item.path === '/'
                 ? currentPath === '/'
                 : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
+            const isAdminLink = item.path === '/admin';
             return (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => go(item.path)}
-                className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap shrink-0 transition ${
                   active
                     ? 'bg-[#f3e8ff] text-[#6d28d9]'
-                    : 'text-[#4c455c] hover:bg-[#f4f2f9] hover:text-[#181326]'
+                    : isAdminLink
+                      ? 'text-[#5b21b6] hover:bg-[#f3e8ff]/70 hover:text-[#4c1d95]'
+                      : 'text-[#4c455c] hover:bg-[#f4f2f9] hover:text-[#181326]'
                 }`}
               >
+                {isAdminLink && <ShieldCheck className="h-3.5 w-3.5 shrink-0" />}
                 {item.label}
               </button>
             );
@@ -410,10 +415,20 @@ export function StudentWorkspaceShell({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {user?.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => go('/admin')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d8c8f5] bg-[#f3e8ff] px-3 py-2 text-xs font-bold text-[#6d28d9] hover:bg-[#ead8fd] whitespace-nowrap shrink-0"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Admin Panel
+              </button>
+            )}
             <button
               type="button"
               onClick={() => go('/student/tests')}
-              className="hidden items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] px-3 py-2 text-xs font-semibold text-[#4c455c] hover:border-[#d8c8f5] hover:text-[#6d28d9] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] px-3 py-2 text-xs font-semibold text-[#4c455c] hover:border-[#d8c8f5] hover:text-[#6d28d9] sm:inline-flex whitespace-nowrap shrink-0"
             >
               <Search className="h-3.5 w-3.5" />
               Browse Mock Tests
@@ -533,8 +548,8 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/admin')} className="text-[#9e94b5] hover:text-white">
-                  Admin Portal
+                <button type="button" onClick={() => onNavigate('/admin')} className="text-[#d6d0e3] hover:text-white">
+                  Admin Panel
                 </button>
               </li>
             </ul>

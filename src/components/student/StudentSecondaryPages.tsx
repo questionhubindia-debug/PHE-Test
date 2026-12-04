@@ -246,7 +246,7 @@ export function StudentResultsPage({
     void loadResults();
   }, [loadResults, activeReview?.attempt.attempt_id]);
 
-  // Detailed post-submission analysis view (Phase 5/6 review shell + Gemini explanations)
+  // Detailed post-submission analysis view
   if (activeReview || loadingReview) {
     return (
       <div className="space-y-4">

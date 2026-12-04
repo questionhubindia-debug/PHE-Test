@@ -23,6 +23,8 @@ export function AdminTestSeriesModule({
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingTest, setEditingTest] = useState<AdminTestSeriesItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [examName, setExamName] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.category_id ?? '');
@@ -189,6 +191,21 @@ export function AdminTestSeriesModule({
     }
   }
 
+  async function handleDeleteTest(test: AdminTestSeriesItem) {
+    setDeletingId(test.exam_id);
+    try {
+      await adminApi.deleteTestSeries(test.exam_id);
+      setConfirmDeleteId(null);
+      onNotify(`Deleted "${test.exam_name}"`);
+      await loadData();
+      onCatalogChanged();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to delete mock test.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   async function handleOpenPreview(test: AdminTestSeriesItem) {
     try {
       const res = await adminApi.previewTestSeries(test.exam_id);
@@ -272,7 +289,7 @@ export function AdminTestSeriesModule({
                       </span>
                     </td>
                     <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button type="button" className="small-outline" onClick={() => openEditBuilder(t)}>
                           Configure
                         </button>
@@ -295,6 +312,35 @@ export function AdminTestSeriesModule({
                             onClick={() => void handleQuickStatus(t, 'archived')}
                           >
                             Archive
+                          </button>
+                        )}
+                        {confirmDeleteId === t.exam_id ? (
+                          <>
+                            <button
+                              type="button"
+                              className="small-outline"
+                              style={{ color: '#b91c1c', borderColor: '#fecaca', background: '#fef2f2' }}
+                              disabled={deletingId === t.exam_id}
+                              onClick={() => void handleDeleteTest(t)}
+                            >
+                              {deletingId === t.exam_id ? 'Deleting…' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              className="small-outline"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="small-outline"
+                            style={{ color: '#b91c1c', borderColor: '#fecaca' }}
+                            onClick={() => setConfirmDeleteId(t.exam_id)}
+                          >
+                            Delete
                           </button>
                         )}
                       </div>
