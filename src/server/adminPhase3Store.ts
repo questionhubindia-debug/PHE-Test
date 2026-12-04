@@ -483,22 +483,24 @@ class AdminPhase3Store {
   // ---- Test Series Metadata & Versioning ----
 
   public getTestMeta(examId: string, isPublished: boolean): TestSeriesMeta {
-    const isBilingual125 = examId === '33333333-3333-4333-8333-333333333304';
-    const isFreeMock = isBilingual125;
+    const isSeededBilingualMock =
+      examId === '33333333-3333-4333-8333-333333333304' ||
+      examId.startsWith('33333333-3333-4333-8333-333333330');
+    const isFreeMock = isSeededBilingualMock;
     const existing = this.state.test_meta[examId];
     if (existing) {
       return {
         ...existing,
         pause_allowed: existing.pause_allowed ?? isFreeMock,
         is_free_mock: existing.is_free_mock ?? isFreeMock,
-        language: isBilingual125 && existing.language === 'English' ? 'English & Hindi' : existing.language,
+        language: isSeededBilingualMock && existing.language === 'English' ? 'English & Hindi' : existing.language,
       };
     }
     return {
       exam_id: examId,
       status: isPublished ? 'published' : 'draft',
       version: 1,
-      language: isBilingual125 ? 'English & Hindi' : this.state.settings.default_language,
+      language: isSeededBilingualMock ? 'English & Hindi' : this.state.settings.default_language,
       default_marks: this.state.settings.default_marks,
       negative_marks: this.state.settings.default_negative_marks,
       unanswered_score: 0,

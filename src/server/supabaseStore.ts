@@ -256,6 +256,21 @@ async function verifySupabaseJwtLocally(token: string): Promise<VerifiedJwtPaylo
   }
 }
 
+async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
+  pageSize = 1000
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; offset < 50_000; offset += pageSize) {
+    const { data, error } = await fetchPage(offset, offset + pageSize - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as T[];
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return all;
+}
+
 export class SupabaseCbtStore {
   public async verifyAllTables(): Promise<SupabaseVerificationPayload> {
     const url = getEnvTrimmed('SUPABASE_URL');
@@ -671,10 +686,11 @@ export class SupabaseCbtStore {
   public async listPracticeTopics(): Promise<Array<{ topic: string; count: number }>> {
     return getOrSetCached('catalog:practice_topics', 45_000, async () => {
       const client = getAdminClient();
-      const { data, error } = await client.from('questions').select('topic').eq('is_active', true);
-      if (error) throw new Error(error.message);
+      const rows = await fetchAllRows<{ topic: string }>((from, to) =>
+        client.from('questions').select('topic').eq('is_active', true).order('question_id').range(from, to)
+      );
       const counts = new Map<string, number>();
-      for (const row of (data ?? []) as Array<{ topic: string }>) {
+      for (const row of rows) {
         const t = (row.topic || 'General').trim();
         counts.set(t, (counts.get(t) ?? 0) + 1);
       }
@@ -700,10 +716,14 @@ export class SupabaseCbtStore {
     const client = getAdminClient();
     const examIds = exams.map((e) => e.exam_id);
 
-    const [categories, { data: sections }, { data: mappings }] = await Promise.all([
+    const [categories, sections, mappings] = await Promise.all([
       this.listCategories(),
-      client.from('exam_sections').select('*').in('exam_id', examIds).order('section_order'),
-      client.from('exam_question_map').select('exam_id').in('exam_id', examIds),
+      fetchAllRows<ExamSection>((from, to) =>
+        client.from('exam_sections').select('*').in('exam_id', examIds).order('section_order').order('section_id').range(from, to)
+      ),
+      fetchAllRows<{ exam_id: string }>((from, to) =>
+        client.from('exam_question_map').select('exam_id').in('exam_id', examIds).order('exam_id').order('question_number').range(from, to)
+      ),
     ]);
 
     const catMap = new Map<string, string>();
@@ -712,7 +732,7 @@ export class SupabaseCbtStore {
     }
 
     const qCountByExam = new Map<string, number>();
-    for (const m of (mappings ?? []) as Array<{ exam_id: string }>) {
+    for (const m of mappings) {
       qCountByExam.set(m.exam_id, (qCountByExam.get(m.exam_id) ?? 0) + 1);
     }
 
@@ -1290,41 +1310,60 @@ export class SupabaseCbtStore {
   public async listAdminQuestions(): Promise<AdminQuestionRecord[]> {
     return getOrSetCached<AdminQuestionRecord[]>('admin:questions_all', 30_000, async () => {
       const client = getAdminClient();
-      const [{ data: questions }, { data: options }, { data: keys }, { data: mappings }, { data: exams }] =
-        await Promise.all([
-          client.from('questions').select('*').order('created_at', { ascending: false }).range(0, 4999),
-          client.from('question_options').select('*').order('option_order').range(0, 4999),
-          client.from('question_answer_key').select('*').range(0, 4999),
-          client.from('exam_question_map').select('*').range(0, 4999),
-          client.from('exams').select('exam_id, exam_name').range(0, 999),
-        ]);
+      const [questions, optList, keys, mapList, exams] = await Promise.all([
+        fetchAllRows<Question>((from, to) =>
+          client.from('questions').select('*').order('created_at', { ascending: false }).order('question_id').range(from, to)
+        ),
+        fetchAllRows<QuestionOption>((from, to) =>
+          client.from('question_options').select('*').order('question_id').order('option_order').range(from, to)
+        ),
+        fetchAllRows<QuestionAnswerKey>((from, to) =>
+          client.from('question_answer_key').select('*').order('question_id').range(from, to)
+        ),
+        fetchAllRows<ExamQuestionMap>((from, to) =>
+          client.from('exam_question_map').select('*').order('exam_id').order('question_number').range(from, to)
+        ),
+        fetchAllRows<{ exam_id: string; exam_name: string }>((from, to) =>
+          client.from('exams').select('exam_id, exam_name').order('exam_id').range(from, to)
+        ),
+      ]);
 
       const examNameMap = new Map<string, string>();
-      for (const e of (exams ?? []) as Array<{ exam_id: string; exam_name: string }>) {
+      for (const e of exams) {
         examNameMap.set(e.exam_id, e.exam_name);
       }
 
-      const optList = (options ?? []) as QuestionOption[];
-      const keyMap = new Map<string, QuestionAnswerKey>();
-      for (const k of (keys ?? []) as QuestionAnswerKey[]) keyMap.set(k.question_id, k);
-      const mapList = (mappings ?? []) as ExamQuestionMap[];
+      const optsByQ = new Map<string, QuestionOption[]>();
+      for (const o of optList) {
+        const list = optsByQ.get(o.question_id);
+        if (list) list.push(o);
+        else optsByQ.set(o.question_id, [o]);
+      }
 
-      return ((questions ?? []) as Question[]).map((q) => ({
+      const keyMap = new Map<string, QuestionAnswerKey>();
+      for (const k of keys) keyMap.set(k.question_id, k);
+
+      const mapsByQ = new Map<string, ExamQuestionMap[]>();
+      for (const m of mapList) {
+        const list = mapsByQ.get(m.question_id);
+        if (list) list.push(m);
+        else mapsByQ.set(m.question_id, [m]);
+      }
+
+      return questions.map((q) => ({
         ...q,
-        options: optList.filter((o) => o.question_id === q.question_id).sort((a, b) => a.option_order - b.option_order),
+        options: (optsByQ.get(q.question_id) ?? []).sort((a, b) => a.option_order - b.option_order),
         answer_key: keyMap.get(q.question_id) ?? {
           question_id: q.question_id,
           correct_option_id: '',
           explanation: '',
         },
-        used_in_exams: mapList
-          .filter((m) => m.question_id === q.question_id)
-          .map((m) => ({
-            exam_id: m.exam_id,
-            exam_name: examNameMap.get(m.exam_id) ?? 'Exam',
-            question_number: m.question_number,
-            marks: Number(m.marks),
-          })),
+        used_in_exams: (mapsByQ.get(q.question_id) ?? []).map((m) => ({
+          exam_id: m.exam_id,
+          exam_name: examNameMap.get(m.exam_id) ?? 'Exam',
+          question_number: m.question_number,
+          marks: Number(m.marks),
+        })),
       }));
     });
   }
@@ -1644,13 +1683,18 @@ export class SupabaseCbtStore {
   public async getAllExamAttemptCounts(): Promise<Record<string, number>> {
     return getOrSetCached<Record<string, number>>('catalog:all_exam_attempt_counts', 45_000, async () => {
       const client = getAdminClient();
-      const { data, error } = await client.from('exam_attempts').select('exam_id').range(0, 9999);
-      if (error || !data) return {};
-      const counts: Record<string, number> = {};
-      for (const row of data as Array<{ exam_id: string }>) {
-        counts[row.exam_id] = (counts[row.exam_id] ?? 0) + 1;
+      try {
+        const rows = await fetchAllRows<{ exam_id: string }>((from, to) =>
+          client.from('exam_attempts').select('exam_id').order('attempt_id').range(from, to)
+        );
+        const counts: Record<string, number> = {};
+        for (const row of rows) {
+          counts[row.exam_id] = (counts[row.exam_id] ?? 0) + 1;
+        }
+        return counts;
+      } catch {
+        return {};
       }
-      return counts;
     });
   }
 

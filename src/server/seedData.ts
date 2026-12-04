@@ -12,6 +12,7 @@ import type {
   QuestionStimulus,
 } from '../types/database.ts';
 import { BILINGUAL_MOCK_IDS, buildBilingualMock125Data } from './bilingualBank125.ts';
+import { buildPdfMockTests20Data } from './pdfMockBank20.ts';
 
 export interface DatabaseState {
   profiles: Profile[];
@@ -26,7 +27,7 @@ export interface DatabaseState {
   attempt_answers: AttemptAnswer[];
 }
 
-// Legacy demo/sample seed IDs removed in favor of the sole 125-question PDF Bilingual Mock Test
+// Legacy demo/sample seed IDs removed in favor of verified bilingual PDF mock tests
 export const DEPRECATED_SEED_EXAM_IDS = [
   '33333333-3333-4333-8333-333333333300',
   '33333333-3333-4333-8333-333333333301',
@@ -69,6 +70,9 @@ export const IDS = {
     pe: '22222222-2222-4222-8222-222222222201',
     coaching: '22222222-2222-4222-8222-222222222202',
     recruitment: '22222222-2222-4222-8222-222222222203',
+    anatomy: '22222222-2222-4222-8222-222222222204',
+    psychology: '22222222-2222-4222-8222-222222222205',
+    health: '22222222-2222-4222-8222-222222222206',
   },
   exams: {
     bilingual125: BILINGUAL_MOCK_IDS.examId,
@@ -82,31 +86,47 @@ export function createSeedDatabase(): DatabaseState {
     {
       category_id: IDS.categories.pe,
       category_name: 'Physical Education',
-      description: 'Core B.P.Ed, M.P.Ed, and UGC-NET Physical Education foundations covering anatomy, physiology, psychology, and training.',
+      description: 'Core B.P.Ed, M.P.Ed, EMRS, and UGC-NET Physical Education foundations covering games, research, measurement, and history.',
     },
     {
       category_id: IDS.categories.coaching,
       category_name: 'Sports Coaching',
-      description: 'Applied biomechanics, conditioning periodization, and NIS diploma sports coaching mock assessments.',
+      description: 'Applied sports training methods, biomechanics, conditioning periodization, and NIS diploma sports coaching mock assessments.',
     },
     {
       category_id: IDS.categories.recruitment,
       category_name: 'Physical Education Teacher Recruitment',
-      description: 'Full-length TGT, PGT, KVS, NVS, and DSSSB Physical Education Teacher recruitment screening exams.',
+      description: 'Full-length UP TGT, PGT, LT Grade, BPSC, KVS, NVS, and DSSSB Physical Education Teacher recruitment screening exams.',
+    },
+    {
+      category_id: IDS.categories.anatomy,
+      category_name: 'Anatomy & Exercise Physiology',
+      description: 'Focused CBT mock tests on human anatomy, musculoskeletal structure, cardiovascular-respiratory systems, and exercise physiology.',
+    },
+    {
+      category_id: IDS.categories.psychology,
+      category_name: 'Sports Psychology & Kinesiology',
+      description: 'Exam-oriented CBT mock tests on sports psychology, motivation, motor learning, kinesiology, levers, and movement biomechanics.',
+    },
+    {
+      category_id: IDS.categories.health,
+      category_name: 'Health Education, Nutrition & Sports Medicine',
+      description: 'Targeted CBT mock tests covering health education, sports nutrition, postural deformities, first aid, and injury rehabilitation.',
     },
   ];
 
   const bilingual = buildBilingualMock125Data('2026-12-03T10:00:00.000Z');
+  const pdf20 = buildPdfMockTests20Data('2026-12-04T06:00:00.000Z');
 
   return {
     profiles: [],
     exam_categories,
-    exams: [bilingual.exam],
-    exam_sections: bilingual.sections,
-    questions: bilingual.questions,
-    question_options: bilingual.options,
-    question_answer_key: bilingual.answerKeys,
-    exam_question_map: bilingual.mappings,
+    exams: [bilingual.exam, ...pdf20.exams],
+    exam_sections: [...bilingual.sections, ...pdf20.sections],
+    questions: [...bilingual.questions, ...pdf20.questions],
+    question_options: [...bilingual.options, ...pdf20.options],
+    question_answer_key: [...bilingual.answerKeys, ...pdf20.answerKeys],
+    exam_question_map: [...bilingual.mappings, ...pdf20.mappings],
     exam_attempts: [],
     attempt_answers: [],
   };
