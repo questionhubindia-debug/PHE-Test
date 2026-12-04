@@ -102,7 +102,7 @@ export function StudentPracticePage({
             <button
               key={cat}
               type="button"
-              onClick={() => onNavigate(`/student/tests?search=${encodeURIComponent(cat)}`)}
+              onClick={() => onNavigate(`/mock-tests?search=${encodeURIComponent(cat)}`)}
               className="rounded-lg bg-[#f3e8ff] px-3 py-1 text-xs font-semibold text-[#6d28d9] hover:bg-[#e9d5ff]"
             >
               {cat}
@@ -142,7 +142,7 @@ export function StudentPracticePage({
                     key={sub.subject_id}
                     subject={sub}
                     onSelectSubject={(s) =>
-                      onNavigate(`/student/tests?search=${encodeURIComponent(s.name.split(' ')[0])}`)
+                      onNavigate(`/mock-tests?search=${encodeURIComponent(s.name.split(' ')[0])}`)
                     }
                   />
                 ))}
@@ -182,7 +182,7 @@ export function StudentPracticePage({
                     <button
                       type="button"
                       onClick={() =>
-                        onNavigate(`/student/tests?search=${encodeURIComponent(topic.topic_name)}`)
+                        onNavigate(`/mock-tests?search=${encodeURIComponent(topic.topic_name)}`)
                       }
                       className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#6d28d9] px-3 py-2 text-xs font-bold text-white hover:bg-[#5b21b6]"
                     >
@@ -264,7 +264,7 @@ export function StudentResultsPage({
           review={activeReview}
           loading={loadingReview}
           onSelectAttempt={onSelectAttemptReview}
-          onExploreTests={() => onNavigate('/student/tests')}
+          onExploreTests={() => onNavigate('/mock-tests')}
           onRequireAuth={() => onNavigate('/login')}
           onNotify={onNotify}
         />
@@ -281,7 +281,7 @@ export function StudentResultsPage({
         action={
           <button
             type="button"
-            onClick={() => onNavigate('/student/tests')}
+            onClick={() => onNavigate('/mock-tests')}
             className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#5b21b6]"
           >
             Attempt New Test
@@ -302,7 +302,7 @@ export function StudentResultsPage({
           action={
             <button
               type="button"
-              onClick={() => onNavigate('/student/tests')}
+              onClick={() => onNavigate('/mock-tests')}
               className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#5b21b6]"
             >
               Explore Test Series

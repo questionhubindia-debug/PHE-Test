@@ -900,7 +900,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
 
       {/* 3. Institutional Deep Navy Footer Strip (hidden on compact mobile screens to maximize question space) */}
       <footer className="hidden sm:flex h-7 bg-[#0b3564] text-white/90 text-[11px] items-center justify-center shrink-0 px-4 select-none">
-        <span>&copy; thephysicaleducation.in &middot; Computer-Based Examination Interface</span>
+        <span>&copy; The Physical Education (thephysicaleducation.in) &middot; Computer-Based Examination Interface</span>
       </footer>
 
       {/* 4. In-App Modals & Pause Overlay */}

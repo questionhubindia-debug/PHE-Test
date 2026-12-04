@@ -45,7 +45,15 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/|auth/callback|assets/|src/assets/).*)",
+      "source": "/sitemap.xml",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/|auth/callback|sitemap\\.xml|robots\\.txt|assets/|src/assets/).*)",
       "destination": "/index.html"
     }
   ]

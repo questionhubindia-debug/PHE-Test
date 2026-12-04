@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -16,6 +16,7 @@ import {
   HelpCircle,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   RefreshCw,
   Search,
@@ -33,23 +34,58 @@ export function getInitials(name?: string | null): string {
   return (name.slice(0, 2) || 'PE').toUpperCase();
 }
 
-export function BrandLogo({ onClick }: { onClick?: () => void }) {
+export function CrawlLink({
+  href,
+  onNavigate,
+  className,
+  title,
+  children,
+}: {
+  href: string;
+  onNavigate: (path: string) => void;
+  className?: string;
+  title?: string;
+  children: ReactNode;
+}) {
+  function handleClick(e: MouseEvent<HTMLAnchorElement>) {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      onNavigate(href);
+    }
+  }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6d28d9] rounded-lg"
+    <a href={href} title={title} onClick={handleClick} className={className}>
+      {children}
+    </a>
+  );
+}
+
+export function BrandLogo({ onClick }: { onClick?: () => void }) {
+  function handleClick(e: MouseEvent<HTMLAnchorElement>) {
+    if (onClick && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      onClick();
+    }
+  }
+
+  return (
+    <a
+      href="/"
+      onClick={handleClick}
+      className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6d28d9] rounded-lg shrink-0"
     >
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6d28d9] to-[#db2777] text-white font-extrabold tracking-tight shadow-sm">
         <GraduationCap className="h-5 w-5" />
       </div>
       <div className="leading-tight">
-        <div className="text-[15px] sm:text-[16px] font-extrabold tracking-tight text-[#181326]">
-          thephysicaleducation<span className="text-[#6d28d9]">.in</span>
+        <div className="text-[15px] sm:text-[16px] font-extrabold tracking-tight text-[#181326] whitespace-nowrap">
+          The Physical <span className="text-[#6d28d9]">Education</span>
         </div>
-        <div className="text-[11px] font-medium text-[#6b6479]">Physical Education Exam Prep</div>
+        <div className="text-[11px] font-medium text-[#6b6479] whitespace-nowrap">
+          thephysicaleducation.in
+        </div>
       </div>
-    </button>
+    </a>
   );
 }
 
@@ -79,7 +115,7 @@ export function StatusBadge({
   );
 }
 
-/* ---- Public Header ---- */
+/* ---- Public Header (Clean 1-Row, 3-Zone Navigation) ---- */
 
 export function StudentHeader({
   user,
@@ -94,18 +130,25 @@ export function StudentHeader({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navLinks = [
+  const primaryNav = [
     { label: 'Home', path: '/' },
-    { label: 'Test Series', path: '/student/tests' },
-    { label: 'Practice Questions', path: '/student/practice' },
+    { label: 'Mock Tests', path: '/mock-tests' },
+    { label: 'Exam Guide', path: '/physical-education-exams' },
+    { label: 'Practice', path: '/practice-questions' },
+    { label: 'About Us', path: '/about-us' },
+  ];
+
+  const mobileLinks = [
+    ...primaryNav,
+    { label: 'Contact Us', path: '/contact-us' },
     ...(user
       ? [
-          { label: 'Dashboard', path: '/student' },
-          { label: 'My Results', path: '/student/results' },
-          { label: 'My Profile', path: '/student/profile' },
+          { label: 'Dashboard', path: '/dashboard' },
+          { label: 'My Results', path: '/results' },
+          { label: 'My Profile', path: '/profile' },
         ]
       : []),
-    { label: 'Admin Panel', path: '/admin' },
+    ...(user?.role === 'admin' ? [{ label: 'Admin Panel', path: '/admin' }] : []),
   ];
 
   function go(path: string) {
@@ -119,69 +162,65 @@ export function StudentHeader({
         <BrandLogo onClick={() => go('/')} />
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-          {navLinks.map((item) => {
+          {primaryNav.map((item) => {
             const active =
               item.path === '/'
                 ? currentPath === '/'
                 : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
-            const isAdminLink = item.path === '/admin';
             return (
-              <button
+              <CrawlLink
                 key={item.path}
-                type="button"
-                onClick={() => go(item.path)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap shrink-0 transition ${
+                href={item.path}
+                onNavigate={go}
+                className={`inline-flex items-center rounded-lg px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap shrink-0 transition ${
                   active
                     ? 'bg-[#f3e8ff] text-[#6d28d9]'
-                    : isAdminLink
-                      ? 'text-[#5b21b6] hover:bg-[#f3e8ff]/70 hover:text-[#4c1d95]'
-                      : 'text-[#4c455c] hover:bg-[#f4f2f9] hover:text-[#181326]'
+                    : 'text-[#4c455c] hover:bg-[#f4f2f9] hover:text-[#181326]'
                 }`}
               >
-                {isAdminLink && <ShieldCheck className="h-3.5 w-3.5 shrink-0" />}
                 {item.label}
-              </button>
+              </CrawlLink>
             );
           })}
         </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex shrink-0">
           {user ? (
             <>
-              <button
-                type="button"
-                onClick={() => go('/student')}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#5b21b6]"
+              <CrawlLink
+                href="/dashboard"
+                onNavigate={go}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#5b21b6] whitespace-nowrap shrink-0"
               >
                 <LayoutDashboard className="h-4 w-4" />
-                Student Dashboard
-              </button>
-              <button
-                type="button"
-                onClick={() => go('/student/profile')}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8e3ef] bg-[#f3e8ff] text-xs font-extrabold text-[#6d28d9]"
+                Dashboard
+              </CrawlLink>
+              <CrawlLink
+                href="/profile"
+                onNavigate={go}
                 title={user.full_name}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8e3ef] bg-[#f3e8ff] text-xs font-extrabold text-[#6d28d9] shrink-0"
               >
                 {getInitials(user.full_name)}
-              </button>
+              </CrawlLink>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => go('/login')}
-                className="rounded-lg border border-[#e8e3ef] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#181326] hover:border-[#d5cce6] hover:bg-[#f8f7fc]"
+              <CrawlLink
+                href="/login"
+                onNavigate={go}
+                className="rounded-lg border border-[#e8e3ef] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#181326] hover:border-[#d5cce6] hover:bg-[#f8f7fc] whitespace-nowrap shrink-0"
               >
                 Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => go('/register')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#5b21b6]"
+              </CrawlLink>
+              <CrawlLink
+                href="/register"
+                onNavigate={go}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#5b21b6] whitespace-nowrap shrink-0"
               >
-                Create Free Account
+                Start Free
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </CrawlLink>
             </>
           )}
         </div>
@@ -199,27 +238,27 @@ export function StudentHeader({
       {mobileOpen && (
         <div className="border-t border-[#e8e3ef] bg-white px-4 py-4 shadow-lg md:hidden">
           <div className="flex flex-col gap-1">
-            {navLinks.map((item) => (
-              <button
+            {mobileLinks.map((item) => (
+              <CrawlLink
                 key={item.path}
-                type="button"
-                onClick={() => go(item.path)}
+                href={item.path}
+                onNavigate={go}
                 className="rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-[#181326] hover:bg-[#f4f2f9]"
               >
                 {item.label}
-              </button>
+              </CrawlLink>
             ))}
           </div>
           <div className="mt-4 flex flex-col gap-2 border-t border-[#e8e3ef] pt-4">
             {user ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => go('/student')}
+                <CrawlLink
+                  href="/dashboard"
+                  onNavigate={go}
                   className="w-full rounded-lg bg-[#6d28d9] px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
                   Open Student Dashboard
-                </button>
+                </CrawlLink>
                 <button
                   type="button"
                   onClick={() => {
@@ -233,20 +272,20 @@ export function StudentHeader({
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={() => go('/register')}
+                <CrawlLink
+                  href="/register"
+                  onNavigate={go}
                   className="w-full rounded-lg bg-[#6d28d9] px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
                   Create Free Account
-                </button>
-                <button
-                  type="button"
-                  onClick={() => go('/login')}
+                </CrawlLink>
+                <CrawlLink
+                  href="/login"
+                  onNavigate={go}
                   className="w-full rounded-lg border border-[#e8e3ef] px-4 py-2.5 text-center text-sm font-semibold text-[#181326]"
                 >
                   Sign In
-                </button>
+                </CrawlLink>
               </>
             )}
           </div>
@@ -256,14 +295,14 @@ export function StudentHeader({
   );
 }
 
-/* ---- Authenticated Student Workspace Shell (Strictly NO Admin Preview link) ---- */
+/* ---- Authenticated Student Workspace Shell ---- */
 
 const STUDENT_NAV_ITEMS = [
-  { label: 'Dashboard', path: '/student', icon: LayoutDashboard, exact: true },
-  { label: 'Test Series', path: '/student/tests', icon: FileText, exact: false },
-  { label: 'Practice Questions', path: '/student/practice', icon: BookOpen, exact: false },
-  { label: 'My Results', path: '/student/results', icon: BarChart3, exact: false },
-  { label: 'My Profile', path: '/student/profile', icon: UserIcon, exact: false },
+  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, exact: true },
+  { label: 'Mock Tests', path: '/mock-tests', icon: FileText, exact: false },
+  { label: 'Practice Questions', path: '/practice-questions', icon: BookOpen, exact: false },
+  { label: 'My Results', path: '/results', icon: BarChart3, exact: false },
+  { label: 'My Profile', path: '/profile', icon: UserIcon, exact: false },
 ];
 
 export function StudentWorkspaceShell({
@@ -331,10 +370,10 @@ export function StudentWorkspaceShell({
               ? currentPath === item.path
               : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
             return (
-              <button
+              <CrawlLink
                 key={item.path}
-                type="button"
-                onClick={() => go(item.path)}
+                href={item.path}
+                onNavigate={go}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold transition ${
                   active
                     ? 'bg-gradient-to-r from-[#6d28d9] to-[#7c3aed] text-white shadow-sm'
@@ -343,7 +382,7 @@ export function StudentWorkspaceShell({
               >
                 <Icon className={`h-[18px] w-[18px] ${active ? 'text-white' : 'text-[#6d28d9]'}`} />
                 <span>{item.label}</span>
-              </button>
+              </CrawlLink>
             );
           })}
         </nav>
@@ -354,16 +393,16 @@ export function StudentWorkspaceShell({
             PE Exam Readiness
           </div>
           <p className="mt-1 text-[12px] leading-relaxed text-[#6b6479]">
-            Practice topic drills regularly and attempt timed full-length CBT mocks each week.
+            Prepare Smart. Practice More. Achieve Success with timed bilingual mocks each week.
           </p>
         </div>
 
         <div className="mt-4 border-t border-[#e8e3ef] pt-4">
           {user ? (
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => go('/student/profile')}
+              <CrawlLink
+                href="/profile"
+                onNavigate={go}
                 className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-[#f4f2f9]"
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3e8ff] text-xs font-extrabold text-[#6d28d9]">
@@ -373,7 +412,7 @@ export function StudentWorkspaceShell({
                   <div className="truncate text-[13px] font-bold text-[#181326]">{user.full_name}</div>
                   <div className="truncate text-[11px] text-[#6b6479]">{user.email}</div>
                 </div>
-              </button>
+              </CrawlLink>
               <button
                 type="button"
                 onClick={onSignOut}
@@ -385,36 +424,36 @@ export function StudentWorkspaceShell({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => go(`/login?next=${encodeURIComponent(currentPath)}`)}
-              className="w-full rounded-xl bg-[#6d28d9] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#5b21b6]"
+            <CrawlLink
+              href={`/login?next=${encodeURIComponent(currentPath)}`}
+              onNavigate={go}
+              className="block w-full rounded-xl bg-[#6d28d9] px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-[#5b21b6]"
             >
               Sign In to Track Progress
-            </button>
+            </CrawlLink>
           )}
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-4 border-b border-[#e8e3ef] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e8e3ef] bg-white text-[#181326] lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#e8e3ef] bg-white text-[#181326] lg:hidden"
               aria-label="Open student menu"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2 text-xs text-[#6b6479] min-w-0">
-              <button
-                type="button"
-                onClick={() => go('/')}
-                className="font-medium hover:text-[#6d28d9] truncate max-w-[130px] sm:max-w-none"
+              <CrawlLink
+                href="/"
+                onNavigate={go}
+                className="font-medium hover:text-[#6d28d9] truncate max-w-[140px] sm:max-w-none"
               >
-                thephysicaleducation.in
-              </button>
+                The Physical Education
+              </CrawlLink>
               <span>/</span>
               <span className="font-bold text-[#181326] truncate">{activeLabel}</span>
             </div>
@@ -422,44 +461,44 @@ export function StudentWorkspaceShell({
 
           <div className="flex items-center gap-2 shrink-0">
             {user?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={() => go('/admin')}
+              <CrawlLink
+                href="/admin"
+                onNavigate={go}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#d8c8f5] bg-[#f3e8ff] px-2.5 sm:px-3 py-2 text-xs font-bold text-[#6d28d9] hover:bg-[#ead8fd] whitespace-nowrap shrink-0"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline sm:inline">Admin</span>
+                <span>Admin</span>
                 <span className="hidden md:inline">Panel</span>
-              </button>
+              </CrawlLink>
             )}
-            <button
-              type="button"
-              onClick={() => go('/student/tests')}
-              aria-label="Browse Mock Tests"
+            <CrawlLink
+              href="/mock-tests"
+              onNavigate={go}
+              title="Browse Mock Tests"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#e8e3ef] bg-[#f8f7fc] px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#4c455c] hover:border-[#d8c8f5] hover:text-[#6d28d9] whitespace-nowrap shrink-0"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Browse Mock Tests</span>
-            </button>
+            </CrawlLink>
             {user ? (
-              <button
-                type="button"
-                onClick={() => go('/student/profile')}
+              <CrawlLink
+                href="/profile"
+                onNavigate={go}
                 className="flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181326] hover:bg-[#f8f7fc]"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3e8ff] text-[11px] font-extrabold text-[#6d28d9]">
                   {getInitials(user.full_name)}
                 </span>
                 <span className="hidden max-w-[140px] truncate sm:inline">{user.full_name}</span>
-              </button>
+              </CrawlLink>
             ) : (
-              <button
-                type="button"
-                onClick={() => go(`/login?next=${encodeURIComponent(currentPath)}`)}
+              <CrawlLink
+                href={`/login?next=${encodeURIComponent(currentPath)}`}
+                onNavigate={go}
                 className="rounded-lg bg-[#6d28d9] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#5b21b6]"
               >
                 Sign In
-              </button>
+              </CrawlLink>
             )}
           </div>
         </header>
@@ -470,17 +509,20 @@ export function StudentWorkspaceShell({
 
         <footer className="border-t border-[#e8e3ef] bg-white px-4 py-4 text-xs text-[#6b6479] sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 sm:flex-row">
-            <span>© 2026 thephysicaleducation.in — Physical Education Computer-Based Testing</span>
-            <div className="flex items-center gap-4">
-              <button type="button" onClick={() => go('/student/tests')} className="hover:text-[#6d28d9]">
-                Test Series
-              </button>
-              <button type="button" onClick={() => go('/student/practice')} className="hover:text-[#6d28d9]">
-                Practice
-              </button>
-              <button type="button" onClick={() => go('/student/profile')} className="hover:text-[#6d28d9]">
-                Profile
-              </button>
+            <span>© 2026 The Physical Education (thephysicaleducation.in)</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <CrawlLink href="/mock-tests" onNavigate={go} className="hover:text-[#6d28d9]">
+                Mock Tests
+              </CrawlLink>
+              <CrawlLink href="/about-us" onNavigate={go} className="hover:text-[#6d28d9]">
+                About Us
+              </CrawlLink>
+              <CrawlLink href="/privacy-policy" onNavigate={go} className="hover:text-[#6d28d9]">
+                Privacy
+              </CrawlLink>
+              <CrawlLink href="/contact-us" onNavigate={go} className="hover:text-[#6d28d9]">
+                Contact
+              </CrawlLink>
             </div>
           </div>
         </footer>
@@ -489,86 +531,163 @@ export function StudentWorkspaceShell({
   );
 }
 
-/* ---- Public Footer ---- */
+/* ---- Public SEO & Legal Footer ---- */
 
 export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
     <footer className="border-t border-[#e8e3ef] bg-[#181326] text-[#d6d0e3]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-4">
-          <div className="md:col-span-2">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="lg:col-span-4">
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#6d28d9] to-[#db2777] text-white">
                 <GraduationCap className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-base font-extrabold text-white">thephysicaleducation.in</div>
-                <div className="text-xs text-[#a99fc0]">Physical Education &amp; Sports Science Platform</div>
+                <div className="text-base font-extrabold text-white">The Physical Education</div>
+                <div className="text-xs text-[#a99fc0]">thephysicaleducation.in</div>
               </div>
             </div>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#b7aecb]">
-              Structured mock tests, subject-wise practice questions, and post-submission answer review designed for UGC NET, TGT/PGT, KVS, NVS, DSSSB, and B.P.Ed / M.P.Ed Physical Education aspirants.
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#b7aecb]">
+              Empowering Physical Education aspirants across India with bilingual CBT mock tests, topic-wise practice MCQs, and exam-oriented preparation for UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed.
+            </p>
+            <p className="mt-3 text-xs font-semibold text-[#ddd6fe]">
+              Founded by Khilesh Sethiya · Prepare Smart. Practice More. Achieve Success.
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Preparation</h3>
+          <div className="lg:col-span-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+              Physical Education
+            </h3>
             <ul className="mt-3 space-y-2.5 text-sm">
               <li>
-                <button type="button" onClick={() => onNavigate('/student/tests')} className="hover:text-white">
-                  Test Series
-                </button>
+                <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="hover:text-white">
+                  Mock Test Series
+                </CrawlLink>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/student/practice')} className="hover:text-white">
-                  Practice Questions
-                </button>
+                <CrawlLink
+                  href="/physical-education-exams"
+                  onNavigate={onNavigate}
+                  className="hover:text-white"
+                >
+                  Physical Education Exams Guide
+                </CrawlLink>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/student/results')} className="hover:text-white">
-                  Results &amp; Progress
-                </button>
+                <CrawlLink
+                  href="/practice-questions"
+                  onNavigate={onNavigate}
+                  className="hover:text-white"
+                >
+                  Practice Questions &amp; MCQs
+                </CrawlLink>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/student')} className="hover:text-white">
+                <CrawlLink href="/dashboard" onNavigate={onNavigate} className="hover:text-white">
                   Student Dashboard
-                </button>
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/results" onNavigate={onNavigate} className="hover:text-white">
+                  Results &amp; Score Reports
+                </CrawlLink>
               </li>
             </ul>
           </div>
 
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Account</h3>
+          <div className="lg:col-span-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Platform</h3>
             <ul className="mt-3 space-y-2.5 text-sm">
               <li>
-                <button type="button" onClick={() => onNavigate('/register')} className="hover:text-white">
+                <CrawlLink href="/about-us" onNavigate={onNavigate} className="hover:text-white">
+                  About Us &amp; Founder
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/contact-us" onNavigate={onNavigate} className="hover:text-white">
+                  Contact Us
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/register" onNavigate={onNavigate} className="hover:text-white">
                   Create Free Account
-                </button>
+                </CrawlLink>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/login')} className="hover:text-white">
+                <CrawlLink href="/login" onNavigate={onNavigate} className="hover:text-white">
                   Student Sign In
-                </button>
+                </CrawlLink>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/forgot-password')} className="hover:text-white">
-                  Password Recovery
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onNavigate('/admin')} className="text-[#d6d0e3] hover:text-white">
+                <CrawlLink href="/admin" onNavigate={onNavigate} className="hover:text-white">
                   Admin Panel
-                </button>
+                </CrawlLink>
+              </li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">Legal &amp; Policies</h3>
+            <ul className="mt-3 space-y-2.5 text-sm">
+              <li>
+                <CrawlLink href="/privacy-policy" onNavigate={onNavigate} className="hover:text-white">
+                  Privacy Policy
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink
+                  href="/terms-and-conditions"
+                  onNavigate={onNavigate}
+                  className="hover:text-white"
+                >
+                  Terms &amp; Conditions
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/disclaimer" onNavigate={onNavigate} className="hover:text-white">
+                  Disclaimer
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink
+                  href="/refund-and-cancellation-policy"
+                  onNavigate={onNavigate}
+                  className="hover:text-white"
+                >
+                  Refund &amp; Cancellation Policy
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/cookie-policy" onNavigate={onNavigate} className="hover:text-white">
+                  Cookie Policy
+                </CrawlLink>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#9e94b5] sm:flex-row">
-          <span>© 2026 thephysicaleducation.in — Physical Education Exam Practice Platform. All rights reserved.</span>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#a78bfa]" />
-            <span>Server-verified CBT scoring &amp; protected answer keys</span>
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#9e94b5] md:flex-row">
+          <span>
+            © 2026 The Physical Education (thephysicaleducation.in). All rights reserved.
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#a78bfa]" />
+              Server-verified CBT scoring
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 text-[#c8c0d8]">
+              Engineered by <strong className="text-white">Ashish Mehar</strong>
+              <a
+                href="mailto:me@ashishmehar.in"
+                className="inline-flex items-center gap-1 text-[#c4b5fd] hover:text-white hover:underline"
+              >
+                <Mail className="h-3 w-3" />
+                me@ashishmehar.in
+              </a>
+            </span>
           </div>
         </div>
       </div>
@@ -651,15 +770,24 @@ export function TestCard({
   onViewTest,
 }: {
   test: StudentTestCardItem;
-  onViewTest: (testId: string) => void;
+  onViewTest: (testSlugOrId: string) => void;
 }) {
   const isFull = test.test_type === 'full_length';
+  const targetKey = test.slug || test.exam_id;
+  const href = `/mock-tests/${targetKey}`;
   const availBadge =
     test.availability_state === 'upcoming'
       ? { tone: 'warning' as const, label: 'Scheduled' }
       : test.availability_state === 'expired'
         ? { tone: 'danger' as const, label: 'Window Closed' }
         : { tone: 'success' as const, label: 'Available Now' };
+
+  function handleOpen(e: MouseEvent<HTMLAnchorElement>) {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      onViewTest(targetKey);
+    }
+  }
 
   return (
     <article className="group flex flex-col rounded-[18px] border border-[#e8e3ef] bg-white p-5 shadow-[0_8px_28px_rgba(36,20,65,0.05)] transition hover:-translate-y-0.5 hover:border-[#cdb8f6] hover:shadow-[0_14px_34px_rgba(109,40,217,0.10)]">
@@ -680,7 +808,9 @@ export function TestCard({
         {test.category_name}
       </div>
       <h3 className="mt-1 text-[17px] font-bold leading-snug text-[#181326] group-hover:text-[#6d28d9]">
-        {test.exam_name}
+        <a href={href} onClick={handleOpen} className="hover:underline">
+          {test.exam_name}
+        </a>
       </h3>
       <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#6b6479]">
         {test.short_description}
@@ -723,14 +853,14 @@ export function TestCard({
         <span className="tabular-nums">-{test.negative_marks} negative</span>
       </div>
 
-      <button
-        type="button"
-        onClick={() => onViewTest(test.exam_id)}
+      <a
+        href={href}
+        onClick={handleOpen}
         className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#5b21b6]"
       >
         View Test
         <ArrowRight className="h-4 w-4" />
-      </button>
+      </a>
     </article>
   );
 }

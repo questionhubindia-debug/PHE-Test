@@ -334,7 +334,7 @@ export function PeExamView({ session, onSubmitted, onNotify }: PeExamViewProps) 
         <header className="exam-top">
           <div className="brand">
             <div className="brand-mark">PE</div>
-            <strong>thephysicaleducation.in</strong>
+            <strong>The Physical Education</strong>
           </div>
           <div className="exam-name">{exam.exam_name}</div>
           <div className="timer">

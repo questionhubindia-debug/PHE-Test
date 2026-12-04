@@ -1,18 +1,21 @@
-# thephysicaleducation.in — System Architecture
+# The Physical Education (`thephysicaleducation.in`) — System Architecture
 
-> High-speed Computer-Based Testing (CBT) platform for Physical Education competitive exams (NTA UGC-NET / TGT / PGT / KVS / NVS / DSSSB), built with React 19, Vite 8, Tailwind CSS v4, Express 4, Vercel Serverless Functions, and Supabase PostgreSQL.
+> **Website**: **The Physical Education** ([https://thephysicaleducation.in](https://thephysicaleducation.in))  
+> **Founder**: Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar, UGC NET Qualified)  
+> **System Architect & Developer**: Ashish Mehar ([me@ashishmehar.in](mailto:me@ashishmehar.in))  
+> High-speed Computer-Based Testing (CBT) platform for Physical Education competitive exams (NTA UGC-NET / TGT / PGT / KVS / NVS / DSSSB / B.P.Ed. / M.P.Ed.), built with React 19, Vite 8, Tailwind CSS v4, Express 4, Vercel Serverless Functions, and Supabase PostgreSQL.
 
 ---
 
 ## 1. Executive Summary & Design Goals
 
-**thephysicaleducation.in** is engineered for **zero-perceived-latency exam taking** on an NTA UGC-NET–style Computer-Based Testing interface while preserving strict server-side integrity for timing, answer keys, and grading.
+**The Physical Education** (`thephysicaleducation.in`) is engineered for **zero-perceived-latency exam taking** on an NTA UGC-NET–style Computer-Based Testing interface while preserving strict server-side integrity for timing, answer keys, and grading.
 
 ### Core Architectural Principles
 1. **0 ms Exam Interactions**: Clicking an option, saving, marking for review, or jumping across the 125-question palette updates the UI synchronously in browser memory while coalesced network writes run in the background.
-2. **Split Serverless Topology**: On Vercel, latency-sensitive student and CBT routes run in a lightweight function (`api/index.ts`), isolated from heavier Admin/JSON-import/Supabase-management routes (`api/admin.ts`).
+2. **Split Serverless Topology**: On Vercel, latency-sensitive student, SEO (`/sitemap.xml`, `/robots.txt`), and CBT routes run in a lightweight function (`api/index.ts`), isolated from heavier Admin/JSON-import/Supabase-management routes (`api/admin.ts`).
 3. **Zero-Leak Answer Key Isolation**: Correct options and explanations live in a dedicated RLS-protected table (`question_answer_key`) that is never queried during active exam sessions and only evaluated server-side upon final submission.
-4. **Multi-Layer Caching**: Public catalog and metadata responses flow through Vercel Edge CDN (`s-maxage` + `stale-while-revalidate`), per-instance server SWR caches, client-side read caches, and a zero-wait session handoff from exam launch to Question 1.
+4. **Multi-Layer Caching & Clean SEO Permalinks**: Public catalog and metadata responses flow through Vercel Edge CDN (`s-maxage` + `stale-while-revalidate`), paired with clean canonical slug URLs (`/mock-tests/:slug`, `/physical-education-exams`, `/about-us`, legal pages), per-route Schema.org JSON-LD, and dynamic `/sitemap.xml`.
 5. **Dual-Mode Storage**: Runs against Supabase PostgreSQL (with Row Level Security and RPC grading) in production, with an automatic in-memory/file fallback (`src/server/store.ts`) for instant local development without external credentials.
 6. **Streamlined JSON Ingestion**: No AI/LLM or Excel runtime dependencies; admins upload structured JSON files directly into mock tests or the question bank with automatic schema normalization and cache invalidation.
 
@@ -190,7 +193,7 @@ The same Express route modules run in two deployment modes with zero code duplic
 - **Zero-Wait Session Handoff**: When a student clicks **Start Exam** in `StudentTestsPages.tsx`, `POST /api/student/tests/:testId/start` returns the complete `AttemptSessionPayload` (exam paper, sections, 125 questions, saved answers, and lifecycle state). `App.tsx` stores it in `prefetchedCbtSessionRef` and passes it directly as `initialSession` into `CbtExamPage`, eliminating the redundant `GET /session` round trip on mount.
 
 ### 6.2 NTA UGC-NET CBT Engine (`src/components/student/cbt/`)
-The exam screen mirrors the official NTA UGC-NET CBT layout under **thephysicaleducation.in** branding, with a dedicated `100dvh` responsive mobile layout (compact header, 2×2 touch action grid, pinned submit confirmation modal, and mobile palette drawer with Submit Exam):
+The exam screen mirrors the official NTA UGC-NET CBT layout under **The Physical Education** (`thephysicaleducation.in`) branding, with a dedicated `100dvh` responsive mobile layout (compact header, 2×2 touch action grid, pinned submit confirmation modal, and mobile palette drawer with Submit Exam):
 - **Header & Candidate Band (`CbtTopAndBottomBars.tsx`)**: Deep navy `#0b3564` top utility bar (`Home`, `Pause` if permitted, `Fullscreen`), candidate profile photo box, Candidate Name, Exam Name, Subject Name, live countdown timer badge, and bilingual switcher (`English` / `Hindi` / `English & Hindi`).
 - **Unified Question Workspace (`CbtWorkspaceAndSidebar.tsx`)**:
   - Single scrollable question pane with quick scroll-to-bottom (`↓`) and scroll-to-top (`↑`) circle buttons.

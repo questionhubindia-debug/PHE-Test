@@ -132,7 +132,7 @@ export function LoginPage({
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
-  const targetRedirect = safeRedirectPath(nextPath, '/student');
+  const targetRedirect = safeRedirectPath(nextPath, '/dashboard');
 
   const { googleReady, googleLoading, triggerGoogle } = useGoogleOAuthPopup(
     (user, token) => onAuthenticated(user, token, targetRedirect),
@@ -242,7 +242,7 @@ export function LoginPage({
       </form>
 
       <div className="mt-6 border-t border-[#e8e3ef] pt-5 text-center text-xs text-[#6b6479]">
-        New to thephysicaleducation.in?{' '}
+        New to The Physical Education?{' '}
         <button
           type="button"
           onClick={() =>
@@ -278,7 +278,7 @@ export function RegisterPage({
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const targetRedirect = safeRedirectPath(nextPath, '/student');
+  const targetRedirect = safeRedirectPath(nextPath, '/dashboard');
 
   const { googleReady, googleLoading, triggerGoogle } = useGoogleOAuthPopup(
     (user, token) => onAuthenticated(user, token, targetRedirect),
@@ -437,7 +437,23 @@ export function RegisterPage({
               className="mt-0.5 h-4 w-4 rounded accent-[#6d28d9]"
             />
             <span>
-              I agree to the platform terms of use, privacy policy, and fair CBT examination rules.
+              I agree to the{' '}
+              <button
+                type="button"
+                onClick={() => onNavigate('/terms-and-conditions')}
+                className="font-bold text-[#6d28d9] hover:underline"
+              >
+                Terms &amp; Conditions
+              </button>
+              ,{' '}
+              <button
+                type="button"
+                onClick={() => onNavigate('/privacy-policy')}
+                className="font-bold text-[#6d28d9] hover:underline"
+              >
+                Privacy Policy
+              </button>
+              , and fair CBT examination rules.
             </span>
           </label>
           {fieldErrors.terms && (

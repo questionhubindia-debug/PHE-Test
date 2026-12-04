@@ -13,7 +13,7 @@ import {
 } from './authMiddleware.ts';
 import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
 import { cbtStore } from './store.ts';
-import { registerStudentPlatformRoutes } from './studentRoutes.ts';
+import { registerStudentPlatformRoutes, toExamSlug } from './studentRoutes.ts';
 import {
   buildGoogleOAuthUrl,
   getSupabaseAuthCapability,
@@ -47,7 +47,7 @@ export function registerHotApiRoutes(app: Express): void {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Completing Sign In — thephysicaleducation.in</title>
+    <title>Completing Sign In — The Physical Education</title>
     <style>
       body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #F8FAFC; color: #0F172A; }
       .box { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 24px 28px; max-width: 380px; text-align: center; }
@@ -78,7 +78,7 @@ export function registerHotApiRoutes(app: Express): void {
           window.opener.postMessage({ type: 'SUPABASE_OAUTH_ERROR', error: errDesc }, window.location.origin);
           window.close();
         } else if (accessToken) {
-          window.location.replace('/student' + window.location.hash);
+          window.location.replace('/dashboard' + window.location.hash);
         } else {
           document.getElementById('status').textContent = 'Sign-in could not be completed';
           document.getElementById('detail').textContent = errDesc || 'Please close this window and try again.';
@@ -528,6 +528,100 @@ export function registerHotApiRoutes(app: Express): void {
       const msg = err instanceof Error ? err.message : 'Unable to load review.';
       res.status(msg.startsWith('Forbidden') ? 403 : 400).json({ error: msg });
     }
+  });
+
+  // ---- Search Engine Crawl Directives & Dynamic XML Sitemap ----
+
+  app.get('/robots.txt', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /api/',
+        'Disallow: /admin',
+        'Disallow: /dashboard',
+        'Disallow: /results',
+        'Disallow: /profile',
+        'Disallow: /exam/',
+        'Disallow: /login',
+        'Disallow: /register',
+        'Disallow: /forgot-password',
+        'Disallow: /reset-password',
+        'Disallow: /auth/',
+        '',
+        'Sitemap: https://thephysicaleducation.in/sitemap.xml',
+        '',
+      ].join('\n')
+    );
+  });
+
+  app.get('/sitemap.xml', async (_req: Request, res: Response) => {
+    const baseUrl = 'https://thephysicaleducation.in';
+    const today = new Date().toISOString().slice(0, 10);
+
+    const staticEntries: Array<{ path: string; changefreq: string; priority: string }> = [
+      { path: '/', changefreq: 'daily', priority: '1.0' },
+      { path: '/mock-tests', changefreq: 'daily', priority: '0.9' },
+      { path: '/physical-education-exams', changefreq: 'weekly', priority: '0.9' },
+      { path: '/practice-questions', changefreq: 'weekly', priority: '0.8' },
+      { path: '/about-us', changefreq: 'monthly', priority: '0.8' },
+      { path: '/contact-us', changefreq: 'monthly', priority: '0.6' },
+      { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
+      { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.4' },
+      { path: '/disclaimer', changefreq: 'yearly', priority: '0.4' },
+      { path: '/refund-and-cancellation-policy', changefreq: 'yearly', priority: '0.4' },
+      { path: '/cookie-policy', changefreq: 'yearly', priority: '0.4' },
+    ];
+
+    let examEntries: Array<{ path: string; lastmod: string }> = [];
+    try {
+      const exams = isSupabaseConfigured()
+        ? await supabaseStore.listExams(false)
+        : cbtStore.listExams(false);
+      examEntries = exams
+        .filter((e) => e.is_published)
+        .map((e) => ({
+          path: `/mock-tests/${toExamSlug(e.exam_name)}`,
+          lastmod: (e.created_at || today).slice(0, 10),
+        }));
+    } catch {
+      const fallbackExams = cbtStore.listExams(false);
+      examEntries = fallbackExams
+        .filter((e) => e.is_published)
+        .map((e) => ({
+          path: `/mock-tests/${toExamSlug(e.exam_name)}`,
+          lastmod: today,
+        }));
+    }
+
+    const urlsXml = [
+      ...staticEntries.map(
+        (item) => `  <url>
+    <loc>${baseUrl}${item.path}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${item.changefreq}</changefreq>
+    <priority>${item.priority}</priority>
+  </url>`
+      ),
+      ...examEntries.map(
+        (item) => `  <url>
+    <loc>${baseUrl}${item.path}</loc>
+    <lastmod>${item.lastmod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`
+      ),
+    ].join('\n');
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urlsXml}
+</urlset>
+`);
   });
 
   registerStudentPlatformRoutes(app, requireAuth, getAppOrigin);

@@ -7,7 +7,9 @@ import {
   StudentWorkspaceShell,
 } from './components/student/StudentUiKit.tsx';
 import { api, getAuthToken, setAuthToken } from './lib/api.ts';
+import { applyPageSeo, ROUTE_SEO } from './lib/seo.ts';
 import { clearStudentReadCache, safeRedirectPath } from './lib/studentApi.ts';
+import type { LegalDocKind } from './components/student/PublicContentPages.tsx';
 import type {
   AttemptHistoryItem,
   AttemptReviewPayload,
@@ -60,6 +62,23 @@ const StudentResultsPage = lazy(() =>
 const StudentProfilePage = lazy(() =>
   import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentProfilePage }))
 );
+const AboutUsPage = lazy(() =>
+  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.AboutUsPage }))
+);
+const PhysicalEducationExamsPage = lazy(() =>
+  import('./components/student/PublicContentPages.tsx').then((m) => ({
+    default: m.PhysicalEducationExamsPage,
+  }))
+);
+const ContactUsPage = lazy(() =>
+  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.ContactUsPage }))
+);
+const LegalDocumentPage = lazy(() =>
+  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.LegalDocumentPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.NotFoundPage }))
+);
 
 function RouteFallback() {
   return (
@@ -69,67 +88,98 @@ function RouteFallback() {
   );
 }
 
+type RouteKind =
+  | 'home'
+  | 'mock_tests'
+  | 'mock_test_detail'
+  | 'mock_test_instructions'
+  | 'practice_questions'
+  | 'physical_education_exams'
+  | 'about_us'
+  | 'contact_us'
+  | 'privacy_policy'
+  | 'terms_and_conditions'
+  | 'disclaimer'
+  | 'refund_policy'
+  | 'cookie_policy'
+  | 'login'
+  | 'register'
+  | 'forgot_password'
+  | 'reset_password'
+  | 'student_dashboard'
+  | 'student_exam'
+  | 'student_results'
+  | 'student_profile'
+  | 'admin'
+  | 'not_found';
+
 interface ParsedRoute {
   pathname: string;
   search: URLSearchParams;
-  kind:
-    | 'home'
-    | 'login'
-    | 'register'
-    | 'forgot_password'
-    | 'reset_password'
-    | 'student_dashboard'
-    | 'student_tests'
-    | 'student_test_detail'
-    | 'student_test_instructions'
-    | 'student_exam'
-    | 'student_practice'
-    | 'student_results'
-    | 'student_profile'
-    | 'admin';
+  kind: RouteKind;
   paramId?: string;
+  canonicalRedirect?: string;
 }
 
 function parseLocation(fullUrl: string): ParsedRoute {
   const url = new URL(fullUrl, window.location.origin);
   const rawPath = url.pathname.replace(/\/+$/, '') || '/';
   const search = url.searchParams;
+  const qs = search.toString() ? `?${search.toString()}` : '';
 
   if (rawPath === '/') return { pathname: '/', search, kind: 'home' };
+
+  // Public SEO & legal permalinks
+  if (rawPath === '/mock-tests') return { pathname: rawPath, search, kind: 'mock_tests' };
+  if (rawPath === '/practice-questions') return { pathname: rawPath, search, kind: 'practice_questions' };
+  if (rawPath === '/physical-education-exams') {
+    return { pathname: rawPath, search, kind: 'physical_education_exams' };
+  }
+  if (rawPath === '/about-us') return { pathname: rawPath, search, kind: 'about_us' };
+  if (rawPath === '/contact-us') return { pathname: rawPath, search, kind: 'contact_us' };
+  if (rawPath === '/privacy-policy') return { pathname: rawPath, search, kind: 'privacy_policy' };
+  if (rawPath === '/terms-and-conditions') {
+    return { pathname: rawPath, search, kind: 'terms_and_conditions' };
+  }
+  if (rawPath === '/disclaimer') return { pathname: rawPath, search, kind: 'disclaimer' };
+  if (rawPath === '/refund-and-cancellation-policy') {
+    return { pathname: rawPath, search, kind: 'refund_policy' };
+  }
+  if (rawPath === '/cookie-policy') return { pathname: rawPath, search, kind: 'cookie_policy' };
+
+  // Auth & workspace permalinks
   if (rawPath === '/login') return { pathname: rawPath, search, kind: 'login' };
   if (rawPath === '/register') return { pathname: rawPath, search, kind: 'register' };
   if (rawPath === '/forgot-password') return { pathname: rawPath, search, kind: 'forgot_password' };
   if (rawPath === '/reset-password') return { pathname: rawPath, search, kind: 'reset_password' };
+  if (rawPath === '/dashboard') return { pathname: rawPath, search, kind: 'student_dashboard' };
+  if (rawPath === '/results') return { pathname: rawPath, search, kind: 'student_results' };
+  if (rawPath === '/profile') return { pathname: rawPath, search, kind: 'student_profile' };
   if (rawPath === '/admin' || rawPath.startsWith('/admin/')) {
     return { pathname: rawPath, search, kind: 'admin' };
   }
-  if (rawPath === '/student') return { pathname: rawPath, search, kind: 'student_dashboard' };
-  if (rawPath === '/student/tests') return { pathname: rawPath, search, kind: 'student_tests' };
-  if (rawPath === '/student/practice') return { pathname: rawPath, search, kind: 'student_practice' };
-  if (rawPath === '/student/results') return { pathname: rawPath, search, kind: 'student_results' };
-  if (rawPath === '/student/profile') return { pathname: rawPath, search, kind: 'student_profile' };
 
-  const instrMatch = rawPath.match(/^\/student\/tests\/([^/]+)\/instructions$/);
-  if (instrMatch) {
+  const mockInstrMatch = rawPath.match(/^\/mock-tests\/([^/]+)\/instructions$/);
+  if (mockInstrMatch) {
     return {
       pathname: rawPath,
       search,
-      kind: 'student_test_instructions',
-      paramId: decodeURIComponent(instrMatch[1]),
+      kind: 'mock_test_instructions',
+      paramId: decodeURIComponent(mockInstrMatch[1]),
     };
   }
 
-  const detailMatch = rawPath.match(/^\/student\/tests\/([^/]+)$/);
-  if (detailMatch) {
+  const mockDetailMatch = rawPath.match(/^\/mock-tests\/([^/]+)$/);
+  if (mockDetailMatch) {
     return {
       pathname: rawPath,
       search,
-      kind: 'student_test_detail',
-      paramId: decodeURIComponent(detailMatch[1]),
+      kind: 'mock_test_detail',
+      paramId: decodeURIComponent(mockDetailMatch[1]),
     };
   }
 
-  const examMatch = rawPath.match(/^\/student\/exam\/([^/]+)$/);
+  const examMatch = rawPath.match(/^\/exam\/([^/]+)$/);
   if (examMatch) {
     return {
       pathname: rawPath,
@@ -139,7 +189,85 @@ function parseLocation(fullUrl: string): ParsedRoute {
     };
   }
 
-  return { pathname: '/', search, kind: 'home' };
+  // Legacy /student/* compatibility redirects -> canonical clean URLs
+  if (rawPath === '/student') {
+    return {
+      pathname: '/dashboard',
+      search,
+      kind: 'student_dashboard',
+      canonicalRedirect: `/dashboard${qs}`,
+    };
+  }
+  if (rawPath === '/student/tests') {
+    return {
+      pathname: '/mock-tests',
+      search,
+      kind: 'mock_tests',
+      canonicalRedirect: `/mock-tests${qs}`,
+    };
+  }
+  if (rawPath === '/student/practice') {
+    return {
+      pathname: '/practice-questions',
+      search,
+      kind: 'practice_questions',
+      canonicalRedirect: `/practice-questions${qs}`,
+    };
+  }
+  if (rawPath === '/student/results') {
+    return {
+      pathname: '/results',
+      search,
+      kind: 'student_results',
+      canonicalRedirect: `/results${qs}`,
+    };
+  }
+  if (rawPath === '/student/profile') {
+    return {
+      pathname: '/profile',
+      search,
+      kind: 'student_profile',
+      canonicalRedirect: `/profile${qs}`,
+    };
+  }
+
+  const legacyInstrMatch = rawPath.match(/^\/student\/tests\/([^/]+)\/instructions$/);
+  if (legacyInstrMatch) {
+    const id = decodeURIComponent(legacyInstrMatch[1]);
+    return {
+      pathname: `/mock-tests/${encodeURIComponent(id)}/instructions`,
+      search,
+      kind: 'mock_test_instructions',
+      paramId: id,
+      canonicalRedirect: `/mock-tests/${encodeURIComponent(id)}/instructions${qs}`,
+    };
+  }
+
+  const legacyDetailMatch = rawPath.match(/^\/student\/tests\/([^/]+)$/);
+  if (legacyDetailMatch) {
+    const id = decodeURIComponent(legacyDetailMatch[1]);
+    return {
+      pathname: `/mock-tests/${encodeURIComponent(id)}`,
+      search,
+      kind: 'mock_test_detail',
+      paramId: id,
+      canonicalRedirect: `/mock-tests/${encodeURIComponent(id)}${qs}`,
+    };
+  }
+
+  const legacyExamMatch = rawPath.match(/^\/student\/exam\/([^/]+)$/);
+  if (legacyExamMatch) {
+    const id = decodeURIComponent(legacyExamMatch[1]);
+    return {
+      pathname: `/exam/${encodeURIComponent(id)}`,
+      search,
+      kind: 'student_exam',
+      paramId: id,
+      canonicalRedirect: `/exam/${encodeURIComponent(id)}${qs}`,
+    };
+  }
+
+  return { pathname: rawPath, search, kind: 'not_found' };
 }
 
 export default function App() {
@@ -180,6 +308,39 @@ export default function App() {
     setLocationUrl(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  // Automatically normalize legacy /student/* paths to clean canonical URLs
+  useEffect(() => {
+    if (route.canonicalRedirect) {
+      window.history.replaceState({}, '', route.canonicalRedirect);
+      setLocationUrl(route.canonicalRedirect);
+    }
+  }, [route.canonicalRedirect]);
+
+  // Apply dynamic per-route SEO metadata, canonical URL, and JSON-LD structured data
+  useEffect(() => {
+    if (route.kind === 'mock_test_detail') {
+      // StudentTestDetailPage applies exam-specific title, canonical slug & Course JSON-LD once loaded
+      applyPageSeo({
+        title: 'Physical Education Mock Test – The Physical Education',
+        description:
+          'Attempt this bilingual Physical Education CBT mock test on The Physical Education with server-verified scoring and post-submission explanations.',
+        path: route.pathname,
+      });
+      return;
+    }
+    if (route.kind === 'mock_test_instructions') {
+      applyPageSeo({
+        title: 'Exam Instructions – The Physical Education',
+        description: 'Review marking rules, timing, and guidelines before starting your CBT mock test.',
+        path: route.pathname,
+        robots: 'noindex, nofollow',
+      });
+      return;
+    }
+    const preset = ROUTE_SEO[route.kind] ?? ROUTE_SEO.not_found;
+    applyPageSeo(preset);
+  }, [route.kind, route.pathname]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -248,7 +409,7 @@ export default function App() {
         setAuthToken(sessionRes.token);
         setUser(sessionRes.user);
         notify(`Welcome, ${sessionRes.user.full_name}`);
-        navigate('/student', true);
+        navigate('/dashboard', true);
       })
       .catch(() => {
         setAuthToken(null);
@@ -285,7 +446,7 @@ export default function App() {
   // Enforce protected student routes cleanly once session check settles
   const isProtectedStudentRoute =
     route.kind === 'student_dashboard' ||
-    route.kind === 'student_test_instructions' ||
+    route.kind === 'mock_test_instructions' ||
     route.kind === 'student_exam' ||
     route.kind === 'student_results' ||
     route.kind === 'student_profile';
@@ -302,17 +463,17 @@ export default function App() {
   // Redirect already authenticated users away from /login or /register
   useEffect(() => {
     if (user && (route.kind === 'login' || route.kind === 'register')) {
-      const next = safeRedirectPath(route.search.get('next'), '/student');
+      const next = safeRedirectPath(route.search.get('next'), '/dashboard');
       navigate(next, true);
     }
   }, [user, route.kind, route.search, navigate]);
 
-  // Open specific attempt review if ?attempt= is present on /student/results
+  // Open specific attempt review if ?attempt= is present on /results
   const openResultReview = useCallback(
     async (attemptId: string, pushUrl = true) => {
       setLoadingReview(true);
       if (pushUrl) {
-        navigate(`/student/results?attempt=${encodeURIComponent(attemptId)}`);
+        navigate(`/results?attempt=${encodeURIComponent(attemptId)}`);
       }
       try {
         const [review] = await Promise.all([api.getAttemptReview(attemptId), loadAttempts()]);
@@ -345,7 +506,7 @@ export default function App() {
       setUser(authedUser);
       notify(`Welcome, ${authedUser.full_name}`);
       void loadAttempts();
-      navigate(safeRedirectPath(redirectTo, '/student'), true);
+      navigate(safeRedirectPath(redirectTo, '/dashboard'), true);
     },
     [loadAttempts, navigate, notify]
   );
@@ -375,7 +536,7 @@ export default function App() {
 
   const handleResumeAttempt = useCallback(
     (attemptId: string) => {
-      navigate(`/student/exam/${encodeURIComponent(attemptId)}`);
+      navigate(`/exam/${encodeURIComponent(attemptId)}`);
     },
     [navigate]
   );
@@ -383,14 +544,14 @@ export default function App() {
   const handleAttemptStarted = useCallback(
     (attemptId: string, session?: AttemptSessionPayload) => {
       prefetchedCbtSessionRef.current = session ?? null;
-      navigate(`/student/exam/${encodeURIComponent(attemptId)}`);
+      navigate(`/exam/${encodeURIComponent(attemptId)}`);
     },
     [navigate]
   );
 
   const handleExitCbtToTests = useCallback(() => {
     prefetchedCbtSessionRef.current = null;
-    navigate('/student/tests');
+    navigate('/mock-tests');
   }, [navigate]);
 
   const handleCbtSubmitted = useCallback(
@@ -399,7 +560,7 @@ export default function App() {
       prefetchedCbtSessionRef.current = null;
       setActiveReview(null);
       void loadAttempts();
-      navigate(`/student/results?attempt=${encodeURIComponent(attemptId)}`, true);
+      navigate(`/results?attempt=${encodeURIComponent(attemptId)}`, true);
     },
     [loadAttempts, navigate]
   );
@@ -418,7 +579,7 @@ export default function App() {
               </div>
               <div>
                 <div className="text-sm font-extrabold leading-tight tracking-tight">
-                  thephysicaleducation.in — Admin Panel
+                  The Physical Education — Admin Panel
                 </div>
                 <div className="text-[11px] text-[#b7aecb]">
                   {user?.role === 'admin'
@@ -481,7 +642,7 @@ export default function App() {
   }
 
   /* ==========================================================================
-   * 2. FULL-FOCUS CBT EXAMINATION ROUTE (/student/exam/:attemptId)
+   * 2. FULL-FOCUS CBT EXAMINATION ROUTE (/exam/:attemptId)
    * ========================================================================== */
   if (route.kind === 'student_exam') {
     const authToken = getAuthToken() ?? '';
@@ -516,19 +677,32 @@ export default function App() {
   }
 
   /* ==========================================================================
-   * 3. PUBLIC ROUTES (/, /login, /register, /forgot-password, /reset-password)
-   *    + PUBLIC BROWSING OF TESTS/PRACTICE WHEN UNAUTHENTICATED
+   * 3. PUBLIC, EDITORIAL, LEGAL, AUTH & 404 ROUTES
    * ========================================================================== */
+  const legalDocKind: LegalDocKind | null =
+    route.kind === 'privacy_policy' ||
+    route.kind === 'terms_and_conditions' ||
+    route.kind === 'disclaimer' ||
+    route.kind === 'refund_policy' ||
+    route.kind === 'cookie_policy'
+      ? route.kind
+      : null;
+
   const isPublicLayout =
     route.kind === 'home' ||
+    route.kind === 'physical_education_exams' ||
+    route.kind === 'about_us' ||
+    route.kind === 'contact_us' ||
+    legalDocKind !== null ||
+    route.kind === 'not_found' ||
     route.kind === 'login' ||
     route.kind === 'register' ||
     route.kind === 'forgot_password' ||
     route.kind === 'reset_password' ||
     (!user &&
-      (route.kind === 'student_tests' ||
-        route.kind === 'student_test_detail' ||
-        route.kind === 'student_practice'));
+      (route.kind === 'mock_tests' ||
+        route.kind === 'mock_test_detail' ||
+        route.kind === 'practice_questions'));
 
   if (isPublicLayout) {
     const sortParam = route.search.get('sort');
@@ -549,6 +723,22 @@ export default function App() {
 
           {route.kind !== 'home' && (
             <Suspense fallback={<RouteFallback />}>
+              {route.kind === 'physical_education_exams' && (
+                <PhysicalEducationExamsPage onNavigate={(p) => navigate(p)} />
+              )}
+
+              {route.kind === 'about_us' && <AboutUsPage onNavigate={(p) => navigate(p)} />}
+
+              {route.kind === 'contact_us' && <ContactUsPage onNavigate={(p) => navigate(p)} />}
+
+              {legalDocKind && (
+                <LegalDocumentPage kind={legalDocKind} onNavigate={(p) => navigate(p)} />
+              )}
+
+              {route.kind === 'not_found' && (
+                <NotFoundPage pathname={route.pathname} onNavigate={(p) => navigate(p)} />
+              )}
+
               {route.kind === 'login' && (
                 <LoginPage
                   nextPath={route.search.get('next')}
@@ -573,7 +763,7 @@ export default function App() {
                 <ResetPasswordPage onNavigate={(p) => navigate(p)} />
               )}
 
-              {route.kind === 'student_tests' && (
+              {route.kind === 'mock_tests' && (
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                   <StudentTestSeriesPage
                     initialSearch={route.search.get('search') || ''}
@@ -583,7 +773,7 @@ export default function App() {
                 </div>
               )}
 
-              {route.kind === 'student_test_detail' && route.paramId && (
+              {route.kind === 'mock_test_detail' && route.paramId && (
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                   <StudentTestDetailPage
                     testId={route.paramId}
@@ -595,7 +785,7 @@ export default function App() {
                 </div>
               )}
 
-              {route.kind === 'student_practice' && (
+              {route.kind === 'practice_questions' && (
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                   <StudentPracticePage
                     initialSearch={route.search.get('search') || ''}
@@ -617,7 +807,7 @@ export default function App() {
   }
 
   /* ==========================================================================
-   * 4. AUTHENTICATED STUDENT WORKSPACE SHELL (/student/*)
+   * 4. AUTHENTICATED STUDENT WORKSPACE SHELL (/dashboard, /mock-tests, etc.)
    * ========================================================================== */
   if (authChecking) {
     return <RouteFallback />;
@@ -644,7 +834,7 @@ export default function App() {
             />
           )}
 
-          {route.kind === 'student_tests' && (
+          {route.kind === 'mock_tests' && (
             <StudentTestSeriesPage
               initialSearch={route.search.get('search') || ''}
               initialSort={safeSort}
@@ -652,7 +842,7 @@ export default function App() {
             />
           )}
 
-          {route.kind === 'student_test_detail' && route.paramId && (
+          {route.kind === 'mock_test_detail' && route.paramId && (
             <StudentTestDetailPage
               testId={route.paramId}
               user={user}
@@ -662,7 +852,7 @@ export default function App() {
             />
           )}
 
-          {route.kind === 'student_test_instructions' && route.paramId && (
+          {route.kind === 'mock_test_instructions' && route.paramId && (
             <StudentExamInstructionsPage
               testId={route.paramId}
               onNavigate={(p) => navigate(p)}
@@ -670,7 +860,7 @@ export default function App() {
             />
           )}
 
-          {route.kind === 'student_practice' && (
+          {route.kind === 'practice_questions' && (
             <StudentPracticePage
               initialSearch={route.search.get('search') || ''}
               onNavigate={(p) => navigate(p)}
@@ -686,7 +876,7 @@ export default function App() {
               onSelectAttemptReview={(id) => void openResultReview(id)}
               onClearReview={() => {
                 setActiveReview(null);
-                navigate('/student/results');
+                navigate('/results');
               }}
               onResumeAttempt={handleResumeAttempt}
               onNavigate={(p) => navigate(p)}

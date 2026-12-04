@@ -111,7 +111,7 @@ export function StudentDashboardPage({
         action={
           <button
             type="button"
-            onClick={() => onNavigate('/student/tests')}
+            onClick={() => onNavigate('/mock-tests')}
             className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#5b21b6]"
           >
             Explore Tests
@@ -177,7 +177,7 @@ export function StudentDashboardPage({
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => onNavigate('/student/tests')}
+                onClick={() => onNavigate('/mock-tests')}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#6d28d9] hover:bg-[#f3e8ff]"
               >
                 Explore Test Series
@@ -185,7 +185,7 @@ export function StudentDashboardPage({
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('/student/practice')}
+                onClick={() => onNavigate('/practice-questions')}
                 className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/20"
               >
                 <BookOpen className="h-4 w-4" />
@@ -265,7 +265,9 @@ export function StudentDashboardPage({
                   <button
                     type="button"
                     onClick={() =>
-                      onNavigate(`/student/tests/${data.continue_preparation!.test.exam_id}`)
+                      onNavigate(
+                        `/mock-tests/${data.continue_preparation!.test.slug || data.continue_preparation!.test.exam_id}`
+                      )
                     }
                     className="inline-flex items-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#5b21b6]"
                   >
@@ -275,7 +277,7 @@ export function StudentDashboardPage({
                 )}
                 <button
                   type="button"
-                  onClick={() => onNavigate('/student/practice')}
+                  onClick={() => onNavigate('/practice-questions')}
                   className="inline-flex items-center gap-2 rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-sm font-semibold text-[#181326] hover:bg-[#f8f7fc]"
                 >
                   <Compass className="h-4 w-4 text-[#6d28d9]" />
@@ -356,7 +358,7 @@ export function StudentDashboardPage({
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('/student/tests')}
+              onClick={() => onNavigate('/mock-tests')}
               className="text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
             >
               View all →
@@ -367,7 +369,7 @@ export function StudentDashboardPage({
               <TestCard
                 key={test.exam_id}
                 test={test}
-                onViewTest={(id) => onNavigate(`/student/tests/${id}`)}
+                onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
               />
             ))}
           </div>
@@ -385,7 +387,7 @@ export function StudentDashboardPage({
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('/student/results')}
+            onClick={() => onNavigate('/results')}
             className="text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
           >
             All Results →

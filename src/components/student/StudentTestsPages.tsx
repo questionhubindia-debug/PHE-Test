@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
+import { applyPageSeo, buildExamCourseJsonLd } from '../../lib/seo.ts';
 import { studentApi } from '../../lib/studentApi.ts';
 import type { AttemptSessionPayload, Profile } from '../../types/database.ts';
 import type { StudentTestDetailPayload, StudentTestsListPayload } from '../../types/student.ts';
@@ -272,7 +273,7 @@ export function StudentTestSeriesPage({
               <TestCard
                 key={test.exam_id}
                 test={test}
-                onViewTest={(id) => onNavigate(`/student/tests/${id}`)}
+                onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
               />
             ))}
           </div>
@@ -317,6 +318,36 @@ export function StudentTestDetailPage({
     try {
       const payload = await studentApi.getTestDetail(testId);
       setDetail(payload);
+      const slug = payload.test.slug || payload.test.exam_id;
+      const canonicalPath = `/mock-tests/${slug}`;
+      if (window.location.pathname !== canonicalPath) {
+        window.history.replaceState({}, '', canonicalPath);
+      }
+      applyPageSeo({
+        title: `${payload.test.exam_name} – The Physical Education`,
+        description: `${payload.test.short_description} ${payload.test.question_count} questions, ${payload.test.duration_minutes} minutes, ${payload.test.language}.`.slice(
+          0,
+          160
+        ),
+        path: canonicalPath,
+        breadcrumbs: [
+          { name: 'Home', path: '/' },
+          { name: 'Mock Tests', path: '/mock-tests' },
+          { name: payload.test.exam_name, path: canonicalPath },
+        ],
+        extraJsonLd: [
+          buildExamCourseJsonLd({
+            name: payload.test.exam_name,
+            description: payload.test.short_description,
+            slug,
+            category: payload.test.category_name,
+            questionCount: payload.test.question_count,
+            durationMinutes: payload.test.duration_minutes,
+            language: payload.test.language,
+            isFree: payload.test.is_free_mock,
+          }),
+        ],
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'This test could not be found.');
     } finally {
@@ -337,11 +368,11 @@ export function StudentTestDetailPage({
       <div className="space-y-4">
         <button
           type="button"
-          onClick={() => onNavigate('/student/tests')}
+          onClick={() => onNavigate('/mock-tests')}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Test Series
+          Back to Mock Tests
         </button>
         <ErrorState
           message={error || 'This test is currently unavailable or unpublished.'}
@@ -366,11 +397,11 @@ export function StudentTestDetailPage({
     <div className="space-y-6">
       <button
         type="button"
-        onClick={() => onNavigate('/student/tests')}
+        onClick={() => onNavigate('/mock-tests')}
         className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Test Series
+        Back to Mock Tests
       </button>
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -538,7 +569,9 @@ export function StudentTestDetailPage({
                 <button
                   type="button"
                   onClick={() =>
-                    onNavigate(`/login?next=${encodeURIComponent(`/student/tests/${test.exam_id}`)}`)
+                    onNavigate(
+                      `/login?next=${encodeURIComponent(`/mock-tests/${test.slug || test.exam_id}`)}`
+                    )
                   }
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
                 >
@@ -561,7 +594,9 @@ export function StudentTestDetailPage({
               {eligibility === 'available' && (
                 <button
                   type="button"
-                  onClick={() => onNavigate(`/student/tests/${test.exam_id}/instructions`)}
+                  onClick={() =>
+                    onNavigate(`/mock-tests/${test.slug || test.exam_id}/instructions`)
+                  }
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-4 py-3 text-sm font-bold text-white hover:bg-[#5b21b6]"
                 >
                   Proceed to Instructions
@@ -680,7 +715,7 @@ export function StudentExamInstructionsPage({
     <div className="mx-auto max-w-4xl space-y-6">
       <button
         type="button"
-        onClick={() => onNavigate(`/student/tests/${test.exam_id}`)}
+        onClick={() => onNavigate(`/mock-tests/${test.slug || test.exam_id}`)}
         className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -813,7 +848,7 @@ export function StudentExamInstructionsPage({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => onNavigate(`/student/tests/${test.exam_id}`)}
+              onClick={() => onNavigate(`/mock-tests/${test.slug || test.exam_id}`)}
               className="rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c455c] hover:bg-[#f8f7fc]"
             >
               Cancel

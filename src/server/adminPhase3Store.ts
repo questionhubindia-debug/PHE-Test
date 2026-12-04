@@ -108,7 +108,7 @@ function buildDefaultState(): Phase3PersistedState {
   ];
 
   const settings: PlatformSettings = {
-    platform_name: 'thephysicaleducation.in',
+    platform_name: 'The Physical Education',
     default_language: 'English & Hindi',
     default_marks: 1,
     default_negative_marks: 0.25,

@@ -10,45 +10,45 @@ import {
   Clock,
   Compass,
   FileText,
+  GraduationCap,
   HelpCircle,
   Languages,
   Layers,
   Lock,
   ShieldCheck,
-  Sparkles,
   Target,
   Timer,
 } from 'lucide-react';
+import { HOME_FAQS } from '../../lib/seo.ts';
 import { studentApi } from '../../lib/studentApi.ts';
 import type { Profile } from '../../types/database.ts';
 import type { PublicHomePayload } from '../../types/student.ts';
 import {
+  CrawlLink,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
-  StatusBadge,
   SubjectCard,
   TestCard,
 } from './StudentUiKit.tsx';
 
 const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 
-const FAQS = [
+const EXAM_COVERAGE_PILLARS = [
   {
-    q: 'Which Physical Education exams does thephysicaleducation.in support?',
-    a: 'The platform is structured for UGC NET Physical Education, TGT/PGT PE, KVS/NVS/DSSSB Physical Education, State PET/SET, and B.P.Ed / M.P.Ed entrance examinations.',
+    tag: 'National Eligibility',
+    title: 'UGC NET & State SET Physical Education',
+    desc: 'All 10 Paper 2 units with bilingual CBT practice, timed pacing, and concept-level post-exam answer review.',
   },
   {
-    q: 'Does the main mock test support both English and Hindi?',
-    a: 'Yes. The 125-question flagship mock test extracted from our question bank supports Bilingual (English + हिन्दी), English-only, and Hindi views directly inside the live CBT interface.',
+    tag: 'Teacher Recruitment',
+    title: 'TGT & PGT Physical Education (KVS, NVS, DSSSB, UP)',
+    desc: 'Exam-oriented 125-question mock tests with +1 / -0.25 negative marking across Anatomy, Rules, Training & History.',
   },
   {
-    q: 'When are answer keys and AI concept explanations unlocked?',
-    a: 'To protect exam integrity, answer keys are never transmitted during an active test. Once you submit your attempt, full solutions and detailed concept explanations unlock immediately inside My Results.',
-  },
-  {
-    q: 'Can I track my scores and resume an exam if I get disconnected?',
-    a: 'Yes. Your responses are saved continuously to your authenticated account, and Pause & Resume lets you return right where you left off without losing progress.',
+    tag: 'University Entrances',
+    title: 'B.P.Ed., M.P.Ed. & CUET PG Physical Education',
+    desc: 'Structured syllabus drills and timed tests tailored for LNIPE, BHU, DU, and central university entrance patterns.',
   },
 ];
 
@@ -87,7 +87,10 @@ export function PublicHomePage({
     data?.featured_tests[0] ??
     data?.latest_tests[0] ??
     null;
-  const freeMockPath = `/student/tests/${flagshipTest?.exam_id ?? FLAGSHIP_EXAM_ID}`;
+
+  const freeMockPath = flagshipTest
+    ? `/mock-tests/${flagshipTest.slug || flagshipTest.exam_id}`
+    : '/mock-tests';
 
   const extraLatestTests =
     data?.latest_tests.filter(
@@ -96,8 +99,8 @@ export function PublicHomePage({
 
   const quickTiles = [
     {
-      title: 'Main Bilingual Mock',
-      desc: '125-question full-length English & हिन्दी CBT exam',
+      title: 'Bilingual CBT Mock Test',
+      desc: '125-question English & हिन्दी full-length Physical Education exam',
       icon: FileText,
       accent: 'from-[#6d28d9] to-[#7c3aed]',
       path: freeMockPath,
@@ -105,26 +108,26 @@ export function PublicHomePage({
     },
     {
       title: 'Practice Questions',
-      desc: 'Topic-by-topic concept drills across PE syllabus',
+      desc: 'Topic-wise Physical Education MCQs across all core units',
       icon: BookOpen,
       accent: 'from-[#db2777] to-[#ec4899]',
-      path: '/student/practice',
+      path: '/practice-questions',
       requiresAuth: false,
     },
     {
-      title: 'Subject Preparation',
-      desc: 'Anatomy, Physiology, Biomechanics & Training',
+      title: 'Exam & Syllabus Guide',
+      desc: 'UGC NET, KVS, NVS, DSSSB, UP TGT/PGT & B.P.Ed/M.P.Ed roadmap',
       icon: Layers,
       accent: 'from-[#5b21b6] to-[#9333ea]',
-      path: '/student/practice',
+      path: '/physical-education-exams',
       requiresAuth: false,
     },
     {
-      title: 'Results & Progress',
-      desc: user ? 'View your completed reports & analytics' : 'Sign in to track scores & review solutions',
+      title: 'Results & Analytics',
+      desc: user ? 'Review completed scorecards & answer explanations' : 'Sign in to track scores & section accuracy',
       icon: BarChart3,
       accent: 'from-[#be185d] to-[#6d28d9]',
-      path: user ? '/student/results' : '/login?next=%2Fstudent%2Fresults',
+      path: user ? '/results' : '/login?next=%2Fresults',
       requiresAuth: !user,
     },
   ];
@@ -142,35 +145,35 @@ export function PublicHomePage({
         />
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pt-14 pb-20 sm:px-6 sm:pt-16 sm:pb-24 lg:grid-cols-12 lg:px-8 lg:pt-20 lg:pb-28">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-[#f3e8ff]">
+            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#f3e8ff]">
               <Activity className="h-3.5 w-3.5 text-[#f9a8d4]" />
-              Physical Education &amp; Sports Science CBT Platform
-            </div>
+              The Physical Education · India’s Exam Preparation Platform
+            </p>
 
-            <h1 className="mt-5 text-3xl font-extrabold leading-[1.12] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
-              Master Physical Education Recruitment Exams
+            <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
+              Physical Education Mock Tests for UGC NET, TGT &amp; PGT Exams
             </h1>
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#ede9fe] sm:text-lg">
-              Attempt our flagship 125-question Bilingual (English &amp; हिन्दी) full-length CBT mock test, review explanations after submission, and track accuracy across sections.
+              Prepare smart with bilingual (English &amp; हिन्दी) computer-based mock tests, unit-wise practice MCQs, and server-verified score analysis built for Physical Education aspirants across India.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
-              <button
-                type="button"
-                onClick={() => onNavigate(freeMockPath)}
+              <CrawlLink
+                href={freeMockPath}
+                onNavigate={onNavigate}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#5b21b6] shadow-lg transition hover:bg-[#f3e8ff] whitespace-nowrap shrink-0"
               >
                 Start 125-Q Mock Test
                 <ArrowRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/student/practice')}
+              </CrawlLink>
+              <CrawlLink
+                href="/physical-education-exams"
+                onNavigate={onNavigate}
                 className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20 whitespace-nowrap shrink-0"
               >
-                Topic-Wise Practice
-              </button>
+                Explore Exam Guide
+              </CrawlLink>
             </div>
 
             {data && (
@@ -208,10 +211,10 @@ export function PublicHomePage({
                     </span>
                     <div>
                       <div className="text-xs font-bold text-[#181326]">Live Bilingual CBT Engine</div>
-                      <div className="text-[11px] text-[#6b6479]">English &amp; हिन्दी · 5 Sections (25 Qs each)</div>
+                      <div className="text-[11px] text-[#6b6479]">English &amp; हिन्दी · NTA-Style Interface</div>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-[#fdf2f8] px-2.5 py-1 text-[11px] font-bold text-[#be185d] whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#be185d] whitespace-nowrap shrink-0 tabular-nums">
                     <Timer className="h-3.5 w-3.5" />
                     {flagshipTest ? `${flagshipTest.duration_minutes} Min` : '120 Min'}
                   </span>
@@ -220,7 +223,7 @@ export function PublicHomePage({
                 <div className="mt-4 space-y-2.5">
                   <div className="rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] p-3">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#6d28d9]">
-                      Complete 125-Question Blueprint
+                      Physical Education Exam Blueprint
                     </div>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-xs font-semibold text-[#181326]">
                       <div className="flex items-center gap-1.5">
@@ -265,16 +268,16 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 2. Quick-Access Tiles */}
+      {/* 2. Quick-Access Navigation Tiles */}
       <section className="relative z-10 mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {quickTiles.map((tile) => {
             const Icon = tile.icon;
             return (
-              <button
+              <CrawlLink
                 key={tile.title}
-                type="button"
-                onClick={() => onNavigate(tile.path)}
+                href={tile.path}
+                onNavigate={onNavigate}
                 className="group flex items-start gap-3.5 rounded-[18px] border border-[#e8e3ef] bg-white p-5 text-left shadow-[0_10px_30px_rgba(36,20,65,0.08)] transition hover:-translate-y-0.5 hover:border-[#cdb8f6]"
               >
                 <div
@@ -289,7 +292,7 @@ export function PublicHomePage({
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[#6b6479]">{tile.desc}</p>
                 </div>
-              </button>
+              </CrawlLink>
             );
           })}
         </div>
@@ -299,22 +302,26 @@ export function PublicHomePage({
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <StatusBadge tone="purple">Official Question Bank</StatusBadge>
-            <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-              {data && data.featured_tests.length === 1 ? 'Flagship Mock Examination' : 'Featured Test Series'}
+            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+              Official Physical Education Question Bank
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+              {data && data.featured_tests.length === 1
+                ? 'Flagship Physical Education Mock Test'
+                : 'Featured Physical Education Test Series'}
             </h2>
             <p className="mt-1.5 text-sm text-[#6b6479]">
-              Full-length computer-based Physical Education examination with live bilingual switching and post-exam review.
+              Full-length computer-based Physical Education examination with live English &amp; हिन्दी switching and post-exam review.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('/student/tests')}
+          <CrawlLink
+            href="/mock-tests"
+            onNavigate={onNavigate}
             className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
           >
             Open Test Catalog
             <ArrowRight className="h-4 w-4" />
-          </button>
+          </CrawlLink>
         </div>
 
         {loading ? (
@@ -324,11 +331,12 @@ export function PublicHomePage({
         ) : !data || data.featured_tests.length === 0 ? (
           <EmptyState
             title="No published tests available yet"
-            description="Published mock tests will appear here automatically once released from the Admin Panel."
+            description="Published Physical Education mock tests will appear here automatically once released."
           />
         ) : data.featured_tests.length === 1 ? (
           (() => {
             const test = data.featured_tests[0];
+            const testPath = `/mock-tests/${test.slug || test.exam_id}`;
             return (
               <article className="overflow-hidden rounded-[22px] border border-[#e8e3ef] bg-white shadow-[0_12px_36px_rgba(36,20,65,0.07)]">
                 <div className="grid lg:grid-cols-12">
@@ -337,9 +345,7 @@ export function PublicHomePage({
                       <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#6b6479]">
                         <span className="font-bold text-[#6d28d9]">{test.category_name}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 text-[#15803d] font-bold">
-                          Available Now
-                        </span>
+                        <span className="font-bold text-[#15803d]">Available Now</span>
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1">
                           <Languages className="h-3.5 w-3.5 text-[#6d28d9]" />
@@ -348,7 +354,9 @@ export function PublicHomePage({
                       </div>
 
                       <h3 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-[#181326] sm:text-[26px]">
-                        {test.exam_name}
+                        <CrawlLink href={testPath} onNavigate={onNavigate} className="hover:text-[#6d28d9]">
+                          {test.exam_name}
+                        </CrawlLink>
                       </h3>
 
                       <p className="mt-2.5 text-sm leading-relaxed text-[#6b6479]">
@@ -438,14 +446,14 @@ export function PublicHomePage({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`/student/tests/${test.exam_id}`)}
+                    <CrawlLink
+                      href={testPath}
+                      onNavigate={onNavigate}
                       className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6d28d9] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#5b21b6]"
                     >
                       Attempt Mock Test
                       <ArrowRight className="h-4 w-4" />
-                    </button>
+                    </CrawlLink>
                   </div>
                 </div>
               </article>
@@ -457,34 +465,90 @@ export function PublicHomePage({
               <TestCard
                 key={test.exam_id}
                 test={test}
-                onViewTest={(id) => onNavigate(`/student/tests/${id}`)}
+                onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
               />
             ))}
           </div>
         )}
       </section>
 
-      {/* 4. Subject-Wise Preparation */}
-      <section className="border-y border-[#e8e3ef] bg-white py-14">
+      {/* 4. Competitive Exams Covered Across India (SEO Pillar Strip) */}
+      <section className="border-t border-[#e8e3ef] bg-white py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <StatusBadge tone="magenta">Structured Syllabus</StatusBadge>
-              <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+                India Physical Education Exam Coverage
+              </p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+                Designed for Every Major Physical Education Exam
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-[#6b6479]">
+                Aligned with official exam blueprints for university eligibility, central &amp; state school teacher recruitment, and degree entrances.
+              </p>
+            </div>
+            <CrawlLink
+              href="/physical-education-exams"
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
+            >
+              Read Complete Exam Guide
+              <ArrowRight className="h-4 w-4" />
+            </CrawlLink>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {EXAM_COVERAGE_PILLARS.map((item) => (
+              <article
+                key={item.title}
+                className="flex flex-col justify-between rounded-[18px] border border-[#e8e3ef] bg-[#f8f7fc] p-6"
+              >
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#be185d]">
+                    {item.tag}
+                  </p>
+                  <h3 className="mt-2 text-lg font-extrabold leading-snug text-[#181326]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4c455c]">{item.desc}</p>
+                </div>
+                <CrawlLink
+                  href="/physical-education-exams"
+                  onNavigate={onNavigate}
+                  className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
+                >
+                  View Syllabus &amp; Pattern
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </CrawlLink>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Subject-Wise Preparation */}
+      <section className="border-t border-[#e8e3ef] bg-[#f8f7fc] py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#be185d]">
+                Structured Physical Education Syllabus
+              </p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
                 Subject-Wise Preparation
               </h2>
               <p className="mt-1.5 text-sm text-[#6b6479]">
-                Strengthen your fundamentals across every core Physical Education domain.
+                Strengthen your fundamentals across every core Physical Education and Sports Science domain.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/student/practice')}
-              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-[#f8f7fc] px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
+            <CrawlLink
+              href="/practice-questions"
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#e8e3ef] bg-white px-4 py-2.5 text-xs font-bold text-[#6d28d9] hover:bg-[#f3e8ff] sm:self-auto whitespace-nowrap shrink-0"
             >
               Explore All Subjects
               <ArrowRight className="h-4 w-4" />
-            </button>
+            </CrawlLink>
           </div>
 
           {loading ? (
@@ -503,7 +567,7 @@ export function PublicHomePage({
                   key={sub.subject_id}
                   subject={sub}
                   onSelectSubject={(s) =>
-                    onNavigate(`/student/practice?search=${encodeURIComponent(s.name)}`)
+                    onNavigate(`/practice-questions?search=${encodeURIComponent(s.name)}`)
                   }
                 />
               ))}
@@ -512,121 +576,133 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 5. Platform Benefits + AI-Assisted Review */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <StatusBadge tone="purple">Built for Exam Readiness</StatusBadge>
-            <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-              Everything You Need for Real CBT Confidence
-            </h2>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {[
-                {
-                  icon: Clock,
-                  title: 'Authentic Exam Interface',
-                  text: 'Section tabs, live countdown timer, question palette, and mark-for-review workflow mirroring national PE CBT exams.',
-                },
-                {
-                  icon: ShieldCheck,
-                  title: 'Protected Server Scoring',
-                  text: 'Answer keys remain locked on the server during exams and unlock only after official submission.',
-                },
-                {
-                  icon: BarChart3,
-                  title: 'Section-Wise Accuracy',
-                  text: 'Pinpoint exact scoring patterns across Anatomy, Biomechanics, Sports Training, and Test & Measurement.',
-                },
-                {
-                  icon: Compass,
-                  title: 'Resume Without Losing Work',
-                  text: 'Responses autosave continuously so interrupted sessions can be resumed safely without duplicate attempts.',
-                },
-              ].map((benefit) => {
-                const Icon = benefit.icon;
-                return (
-                  <div
-                    key={benefit.title}
-                    className="rounded-[18px] border border-[#e8e3ef] bg-white p-5 shadow-[0_8px_28px_rgba(36,20,65,0.04)]"
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f3e8ff] text-[#6d28d9]">
-                      <Icon className="h-5 w-5" />
+      {/* 6. Platform Benefits + Founder E-E-A-T Spotlight */}
+      <section className="border-t border-[#e8e3ef] bg-white py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+                Built for Real CBT Confidence
+              </p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+                Everything You Need to Score Higher in Physical Education
+              </h2>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {[
+                  {
+                    icon: Clock,
+                    title: 'Authentic NTA-Style CBT Engine',
+                    text: 'Section tabs, live countdown timer, instant 0 ms question palette, and mark-for-review workflow mirroring national Physical Education CBT exams.',
+                  },
+                  {
+                    icon: ShieldCheck,
+                    title: 'Protected Server-Side Scoring',
+                    text: 'Answer keys remain locked on the server during active sessions and unlock only after official submission.',
+                  },
+                  {
+                    icon: BarChart3,
+                    title: 'Section-Wise Accuracy Analytics',
+                    text: 'Pinpoint exact scoring patterns across Anatomy, Biomechanics, Sports Training, and Test & Measurement.',
+                  },
+                  {
+                    icon: Compass,
+                    title: 'Persistent Sessions & Resume',
+                    text: 'Stay logged in across refreshes and autosave every response continuously so interrupted tests resume cleanly.',
+                  },
+                ].map((benefit) => {
+                  const Icon = benefit.icon;
+                  return (
+                    <div
+                      key={benefit.title}
+                      className="rounded-[18px] border border-[#e8e3ef] bg-[#f8f7fc] p-5"
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#6d28d9] shadow-sm">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="mt-3.5 text-base font-bold text-[#181326]">{benefit.title}</h3>
+                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#4c455c]">{benefit.text}</p>
                     </div>
-                    <h3 className="mt-3.5 text-base font-bold text-[#181326]">{benefit.title}</h3>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#6b6479]">{benefit.text}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="flex h-full flex-col justify-between rounded-[22px] bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#db2777] p-7 text-white shadow-xl">
-              <div>
-                <div className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold text-white">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  AI-Assisted Post-Exam Review
-                </div>
-                <h3 className="mt-4 text-2xl font-extrabold leading-tight">
-                  Understand Every Concept Behind Your Mistakes
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#f3e8ff]">
-                  After submitting any mock test, unlock step-by-step concept breakdowns for complex Biomechanics, Exercise Physiology, and Sports Training questions—cached for instant revision.
-                </p>
-                <ul className="mt-5 space-y-2.5 text-sm text-white/95">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
-                    <span>Available strictly after exam submission to protect test integrity</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
-                    <span>Explains why the correct option works and where distractors fail</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
-                    <span>Paired with downloadable performance summaries</span>
-                  </li>
-                </ul>
+                  );
+                })}
               </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => onNavigate(user ? '/student/results' : '/register')}
-                className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#6d28d9] transition hover:bg-[#f3e8ff]"
-              >
-                {user ? 'Review My Results' : 'Start Free Preparation'}
-                <ArrowRight className="h-4 w-4" />
-              </button>
+            {/* Founder Trust & Academic Leadership Card */}
+            <div className="lg:col-span-5">
+              <div className="flex h-full flex-col justify-between rounded-[22px] bg-gradient-to-br from-[#2e1065] via-[#5b21b6] to-[#9d174d] p-7 text-white shadow-xl">
+                <div>
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[#f9a8d4]">
+                    <GraduationCap className="h-4 w-4" />
+                    Founded by an Educator &amp; Researcher
+                  </p>
+                  <h3 className="mt-3 text-2xl font-extrabold leading-tight">
+                    Guided by Khilesh Sethiya
+                  </h3>
+                  <p className="mt-1 text-xs font-semibold text-[#f3e8ff]">
+                    B.P.Ed., M.P.Ed., Ph.D. Scholar · UGC NET Qualified · Founder – The Physical Education
+                  </p>
+                  <p className="mt-4 text-sm leading-relaxed text-[#ede9fe]">
+                    Built with first-hand experience across UGC NET, TGT, and PGT Physical Education recruitment examinations to deliver quality, affordable, and exam-oriented preparation to aspirants across India.
+                  </p>
+                  <ul className="mt-5 space-y-2.5 text-sm text-white/95">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                      <span>Curated bilingual mock test series &amp; topic-wise MCQs</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                      <span>Prepare Smart. Practice More. Achieve Success.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f9a8d4]" />
+                      <span>Empowering Physical Education Aspirants Across India</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <CrawlLink
+                    href="/about-us"
+                    onNavigate={onNavigate}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#5b21b6] transition hover:bg-[#f3e8ff] whitespace-nowrap"
+                  >
+                    Meet Our Founder
+                    <ArrowRight className="h-4 w-4" />
+                  </CrawlLink>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 6. Additional Newly Published Tests (only shown when additional tests exist beyond featured) */}
+      {/* 7. Additional Newly Published Tests */}
       {extraLatestTests.length > 0 && (
-        <section className="border-t border-[#e8e3ef] bg-white py-14">
+        <section className="border-t border-[#e8e3ef] bg-[#f8f7fc] py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <StatusBadge tone="purple">Recently Added</StatusBadge>
-                <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326]">
-                  More Published Mock Tests
+                <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+                  Recently Added
+                </p>
+                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326]">
+                  More Published Physical Education Mock Tests
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('/student/tests?sort=latest')}
+              <CrawlLink
+                href="/mock-tests?sort=latest"
+                onNavigate={onNavigate}
                 className="text-xs font-bold text-[#6d28d9] hover:text-[#5b21b6]"
               >
                 Browse full catalog →
-              </button>
+              </CrawlLink>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {extraLatestTests.map((test) => (
                 <TestCard
                   key={test.exam_id}
                   test={test}
-                  onViewTest={(id) => onNavigate(`/student/tests/${id}`)}
+                  onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
                 />
               ))}
             </div>
@@ -634,20 +710,22 @@ export function PublicHomePage({
         </section>
       )}
 
-      {/* 7. FAQ & Support */}
+      {/* 8. Frequently Asked Questions (Synced 1:1 with FAQPage JSON-LD) */}
       <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="text-center">
-          <StatusBadge tone="neutral">Help &amp; Guidance</StatusBadge>
-          <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
-            Frequently Asked Questions
+          <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#6d28d9]">
+            Help &amp; Guidance
+          </p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#181326] sm:text-3xl">
+            Physical Education Preparation — Frequently Asked Questions
           </h2>
           <p className="mt-1.5 text-sm text-[#6b6479]">
-            Quick answers about registration, exam timing, scoring, and answer reviews.
+            Quick answers about UGC NET, TGT/PGT mock tests, bilingual switching, scoring, and account sessions.
           </p>
         </div>
 
         <div className="mt-8 space-y-3">
-          {FAQS.map((item, idx) => {
+          {HOME_FAQS.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div
@@ -668,7 +746,7 @@ export function PublicHomePage({
                   />
                 </button>
                 {isOpen && (
-                  <div className="border-t border-[#f0ecf7] px-5 py-4 text-sm leading-relaxed text-[#6b6479]">
+                  <div className="border-t border-[#f0ecf7] px-5 py-4 text-sm leading-relaxed text-[#4c455c]">
                     {item.a}
                   </div>
                 )}

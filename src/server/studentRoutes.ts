@@ -107,6 +107,25 @@ function buildShortDescription(exam: ExamCatalogItem): string {
   return `Structured ${exam.category_name} computer-based mock assessment.`;
 }
 
+export function toExamSlug(examName: string): string {
+  const base = examName
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  return base || 'physical-education-mock-test';
+}
+
+function findExamByIdOrSlug(exams: ExamCatalogItem[], idOrSlug: string): ExamCatalogItem | undefined {
+  const needle = idOrSlug.trim().toLowerCase();
+  if (!needle) return undefined;
+  return (
+    exams.find((e) => e.exam_id.toLowerCase() === needle) ??
+    exams.find((e) => toExamSlug(e.exam_name) === needle)
+  );
+}
+
 function toStudentTestCard(
   exam: ExamCatalogItem,
   globalAttemptCount: number,
@@ -115,6 +134,7 @@ function toStudentTestCard(
   const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
   return {
     exam_id: exam.exam_id,
+    slug: toExamSlug(exam.exam_name),
     exam_name: exam.exam_name,
     category_id: exam.category_id,
     category_name: exam.category_name,
@@ -653,7 +673,7 @@ export function registerStudentPlatformRoutes(
 
       const nowMs = Date.now();
       const publishedExams = await fetchPublishedExamsSafe();
-      const exam = publishedExams.find((e) => e.exam_id === testId);
+      const exam = findExamByIdOrSlug(publishedExams, testId);
 
       if (!exam) {
         res.status(404).json({
@@ -772,7 +792,7 @@ export function registerStudentPlatformRoutes(
         pending = (async () => {
           const nowMs = Date.now();
           const publishedExams = await fetchPublishedExamsSafe();
-          const exam = publishedExams.find((e) => e.exam_id === testId);
+          const exam = findExamByIdOrSlug(publishedExams, testId);
           if (!exam) {
             throw new Error('This test is not published or is no longer available.');
           }

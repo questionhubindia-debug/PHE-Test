@@ -28,6 +28,7 @@ export interface StudentSubjectSummary {
 
 export interface StudentTestCardItem {
   exam_id: string;
+  slug: string;
   exam_name: string;
   category_id: string;
   category_name: string;

@@ -161,7 +161,7 @@ export const CbtHeader: React.FC<CbtHeaderProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-[12px] font-extrabold text-[#0b3564] truncate">
-                thephysicaleducation.in
+                The Physical Education
               </div>
             </div>
           </div>
@@ -212,7 +212,7 @@ export const CbtHeader: React.FC<CbtHeaderProps> = ({
             </div>
             <div className="leading-tight">
               <div className="text-[14.5px] font-extrabold tracking-tight text-[#0b3564]">
-                thephysicaleducation.in
+                The Physical Education
               </div>
               <div className="inline-block bg-[#3da83d] text-white text-[9.5px] font-bold px-1.5 py-[1px] rounded-[2px] italic tracking-wide mt-0.5">
                 Computer Based Assessment
