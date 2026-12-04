@@ -593,9 +593,19 @@ export function PremiumUnlockPanel({
           )}
 
           {!paymentsConfigured && (
-            <p className="text-center text-[11px] leading-relaxed text-[#6B7280]">
-              Online Razorpay checkout activates once merchant keys are configured. Use a valid 100% coupon code above to unlock instantly.
-            </p>
+            <div className="space-y-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-center">
+              <p className="text-[11px] leading-relaxed text-[#92400E]">
+                Razorpay keys are not active on this server URL yet (set <code className="font-semibold">RAZORPAY_KEY_ID</code> &amp; <code className="font-semibold">RAZORPAY_KEY_SECRET</code> on this deployment, or use a valid 100% coupon above).
+              </p>
+              <button
+                type="button"
+                onClick={() => onUnlocked()}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#F59E0B] bg-white px-3 py-1.5 text-xs font-semibold text-[#92400E] transition hover:bg-[#FEF3C7] cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Refresh Payment Gateway Status
+              </button>
+            </div>
           )}
         </div>
       )}

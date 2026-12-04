@@ -25,6 +25,7 @@ async function studentRequest<T>(path: string, options: RequestInit = {}): Promi
 
   const response = await fetch(path, {
     credentials: 'same-origin',
+    cache: 'no-store',
     ...options,
     headers,
   });
@@ -155,11 +156,15 @@ export const studentApi = {
     );
   },
 
-  getTestDetail: (testId: string) =>
-    cachedStudentGet<StudentTestDetailPayload>(
+  getTestDetail: (testId: string, forceRefresh = false) => {
+    if (forceRefresh) {
+      clearStudentReadCache(true);
+    }
+    return cachedStudentGet<StudentTestDetailPayload>(
       `/api/student/tests/${encodeURIComponent(testId)}`,
-      15_000
-    ),
+      forceRefresh ? 0 : 15_000
+    );
+  },
 
   startTestAttempt: async (testId: string) => {
     clearStudentReadCache(true);

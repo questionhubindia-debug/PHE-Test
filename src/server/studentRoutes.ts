@@ -836,7 +836,7 @@ export function registerStudentPlatformRoutes(
         latest_submitted_attempt_id: latestSubmittedAttemptId,
       };
 
-      if (!req.user) {
+      if (!req.user && payload.payments_configured) {
         res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
       } else {
         res.setHeader('Cache-Control', 'private, no-store');

@@ -313,11 +313,11 @@ export function StudentTestDetailPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadDetail = useCallback(async () => {
+  const loadDetail = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
     try {
-      const payload = await studentApi.getTestDetail(testId);
+      const payload = await studentApi.getTestDetail(testId, forceRefresh);
       setDetail(payload);
       const slug = payload.test.slug || payload.test.exam_id;
       const canonicalPath = `/mock-tests/${slug}`;
@@ -598,7 +598,7 @@ export function StudentTestDetailPage({
                   paymentsConfigured={detail.payments_configured}
                   user={user}
                   onNavigate={onNavigate}
-                  onUnlocked={() => void loadDetail()}
+                  onUnlocked={() => void loadDetail(true)}
                 />
               )}
 
@@ -704,18 +704,18 @@ export function StudentExamInstructionsPage({
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
-  const loadDetail = useCallback(async () => {
+  const loadDetail = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
     try {
-      const payload = await studentApi.getTestDetail(testId);
+      const payload = await studentApi.getTestDetail(testId, forceRefresh);
       setDetail(payload);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load exam instructions.');
     } finally {
       setLoading(false);
     }
-  }, [testId]);
+  }, [testId, user?.user_id]);
 
   useEffect(() => {
     void loadDetail();
@@ -870,7 +870,7 @@ export function StudentExamInstructionsPage({
                   paymentsConfigured={detail.payments_configured}
                   user={user ?? null}
                   onNavigate={onNavigate}
-                  onUnlocked={() => void loadDetail()}
+                  onUnlocked={() => void loadDetail(true)}
                 />
               </div>
             )}
