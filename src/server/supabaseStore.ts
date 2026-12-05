@@ -2038,6 +2038,56 @@ export class SupabaseCbtStore {
       // Non-fatal background cache warm-up
     }
   }
+
+  public async getUserAppSubscriptions(userId: string): Promise<{
+    entitlements: unknown[];
+    orders: unknown[];
+    redemptions: unknown[];
+  } | null> {
+    if (!isSupabaseConfigured() || !userId) return null;
+    try {
+      const admin = getAdminClient();
+      const { data, error } = await admin.auth.admin.getUserById(userId);
+      if (error || !data?.user) return null;
+      const appMeta = (data.user.app_metadata ?? {}) as Record<string, unknown>;
+      const raw = appMeta.tpe_subscriptions as
+        | { entitlements?: unknown[]; orders?: unknown[]; redemptions?: unknown[] }
+        | undefined;
+      if (!raw || typeof raw !== 'object') return null;
+      return {
+        entitlements: Array.isArray(raw.entitlements) ? raw.entitlements : [],
+        orders: Array.isArray(raw.orders) ? raw.orders : [],
+        redemptions: Array.isArray(raw.redemptions) ? raw.redemptions : [],
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  public async saveUserAppSubscriptions(
+    userId: string,
+    payload: {
+      entitlements: unknown[];
+      orders: unknown[];
+      redemptions: unknown[];
+    }
+  ): Promise<void> {
+    if (!isSupabaseConfigured() || !userId) return;
+    try {
+      const admin = getAdminClient();
+      const { data, error } = await admin.auth.admin.getUserById(userId);
+      if (error || !data?.user) return;
+      const existingAppMeta = (data.user.app_metadata ?? {}) as Record<string, unknown>;
+      await admin.auth.admin.updateUserById(userId, {
+        app_metadata: {
+          ...existingAppMeta,
+          tpe_subscriptions: payload,
+        },
+      });
+    } catch {
+      // Non-fatal fallback; local store remains available
+    }
+  }
 }
 
 export const supabaseStore = new SupabaseCbtStore();

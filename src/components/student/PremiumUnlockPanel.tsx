@@ -30,7 +30,7 @@ interface CashfreeInstance {
   }) => Promise<CashfreeCheckoutResult>;
 }
 
-interface CashfreeWindow extends Window {
+export interface CashfreeWindow extends Window {
   Cashfree?: (config: { mode: 'sandbox' | 'production' }) => CashfreeInstance;
 }
 
@@ -43,7 +43,7 @@ interface PendingOrderState {
 
 let cashfreeScriptPromise: Promise<boolean> | null = null;
 
-function loadCashfreeCheckoutScript(): Promise<boolean> {
+export function loadCashfreeCheckoutScript(): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
   if ((window as CashfreeWindow).Cashfree) return Promise.resolve(true);
   if (cashfreeScriptPromise) return cashfreeScriptPromise;

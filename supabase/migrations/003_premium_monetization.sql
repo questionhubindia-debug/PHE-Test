@@ -38,7 +38,9 @@ create table if not exists public.payment_orders (
   final_amount_paise integer not null check (final_amount_paise >= 0),
   currency text not null default 'INR',
   coupon_code text,
-  gateway text not null check (gateway in ('razorpay', 'coupon_free', 'admin_grant')),
+  gateway text not null check (gateway in ('cashfree', 'razorpay', 'coupon_free', 'admin_grant')),
+  cashfree_order_id text unique,
+  cashfree_payment_id text unique,
   razorpay_order_id text unique,
   razorpay_payment_id text unique,
   status text not null default 'created' check (status in ('created', 'paid', 'failed', 'refunded')),
@@ -48,6 +50,7 @@ create table if not exists public.payment_orders (
 );
 
 create index if not exists idx_payment_orders_user on public.payment_orders (user_id, created_at desc);
+create index if not exists idx_payment_orders_cf_order on public.payment_orders (cashfree_order_id);
 create index if not exists idx_payment_orders_rzp_order on public.payment_orders (razorpay_order_id);
 
 -- 3. User Exam / All-Access Entitlements

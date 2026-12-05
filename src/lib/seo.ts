@@ -430,6 +430,12 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
     path: '/results',
     robots: 'noindex, nofollow',
   },
+  student_subscriptions: {
+    title: 'My Subscriptions – The Physical Education',
+    description: 'View your subscribed Physical Education mock tests, active batch pass, and payment history.',
+    path: '/subscriptions',
+    robots: 'noindex, nofollow',
+  },
   student_profile: {
     title: 'My Profile – The Physical Education',
     description: 'Manage your aspirant profile and exam preferences on The Physical Education.',

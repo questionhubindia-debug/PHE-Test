@@ -62,6 +62,11 @@ const StudentResultsPage = lazy(() =>
 const StudentProfilePage = lazy(() =>
   import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentProfilePage }))
 );
+const StudentSubscriptionsPage = lazy(() =>
+  import('./components/student/StudentSubscriptionsPage.tsx').then((m) => ({
+    default: m.StudentSubscriptionsPage,
+  }))
+);
 const AboutUsPage = lazy(() =>
   import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.AboutUsPage }))
 );
@@ -109,6 +114,7 @@ type RouteKind =
   | 'student_dashboard'
   | 'student_exam'
   | 'student_results'
+  | 'student_subscriptions'
   | 'student_profile'
   | 'admin'
   | 'not_found';
@@ -154,6 +160,7 @@ function parseLocation(fullUrl: string): ParsedRoute {
   if (rawPath === '/reset-password') return { pathname: rawPath, search, kind: 'reset_password' };
   if (rawPath === '/dashboard') return { pathname: rawPath, search, kind: 'student_dashboard' };
   if (rawPath === '/results') return { pathname: rawPath, search, kind: 'student_results' };
+  if (rawPath === '/subscriptions') return { pathname: rawPath, search, kind: 'student_subscriptions' };
   if (rawPath === '/profile') return { pathname: rawPath, search, kind: 'student_profile' };
   if (rawPath === '/admin' || rawPath.startsWith('/admin/')) {
     return { pathname: rawPath, search, kind: 'admin' };
@@ -220,6 +227,14 @@ function parseLocation(fullUrl: string): ParsedRoute {
       search,
       kind: 'student_results',
       canonicalRedirect: `/results${qs}`,
+    };
+  }
+  if (rawPath === '/student/subscriptions') {
+    return {
+      pathname: '/subscriptions',
+      search,
+      kind: 'student_subscriptions',
+      canonicalRedirect: `/subscriptions${qs}`,
     };
   }
   if (rawPath === '/student/profile') {
@@ -449,6 +464,7 @@ export default function App() {
     route.kind === 'mock_test_instructions' ||
     route.kind === 'student_exam' ||
     route.kind === 'student_results' ||
+    route.kind === 'student_subscriptions' ||
     route.kind === 'student_profile';
 
   useEffect(() => {
@@ -885,11 +901,20 @@ export default function App() {
             />
           )}
 
+          {route.kind === 'student_subscriptions' && user && (
+            <StudentSubscriptionsPage
+              user={user}
+              onNavigate={(p) => navigate(p)}
+              onNotify={notify}
+            />
+          )}
+
           {route.kind === 'student_profile' && user && (
             <StudentProfilePage
               onUserUpdated={(updated) => setUser(updated)}
               onSignOut={handleSignOut}
               onNotify={notify}
+              onNavigate={(p) => navigate(p)}
             />
           )}
         </Suspense>

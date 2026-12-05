@@ -378,6 +378,7 @@ export function registerHotApiRoutes(app: Express): void {
         res.status(400).json({ error: 'exam_id is required.' });
         return;
       }
+      await premiumStore.ensureUserHydrated(req.user!.user_id);
       const access = premiumStore.checkExamAccess(req.user, exam_id.trim(), true);
       if (!access.allowed) {
         res.status(402).json({
@@ -431,6 +432,7 @@ export function registerHotApiRoutes(app: Express): void {
           throw err;
         }
       }
+      await premiumStore.ensureUserHydrated(req.user!.user_id);
       const access = premiumStore.checkExamAccess(req.user, session.exam.exam_id, session.exam.is_published);
       if (!access.allowed) {
         res.status(402).json({

@@ -224,9 +224,110 @@ class PremiumStore {
   private locks = new Map<string, Promise<unknown>>();
   private couponAttempts = new Map<string, number[]>();
   private cfSyncTimestamps = new Map<string, number>();
+  private hydratedUsers = new Map<string, number>();
+  private inFlightHydrations = new Map<string, Promise<void>>();
 
   constructor() {
     this.state = this.load();
+  }
+
+  public async ensureUserHydrated(userId: string | null | undefined, force = false): Promise<void> {
+    if (!userId || !isSupabaseConfigured()) return;
+    const now = Date.now();
+    if (!force) {
+      const last = this.hydratedUsers.get(userId) ?? 0;
+      if (now - last < 45_000) return;
+    }
+
+    const existing = this.inFlightHydrations.get(userId);
+    if (existing) {
+      await existing;
+      return;
+    }
+
+    const work = (async () => {
+      try {
+        const remote = await supabaseStore.getUserAppSubscriptions(userId);
+        if (!remote) {
+          this.hydratedUsers.set(userId, Date.now());
+          return;
+        }
+
+        let mutated = false;
+        const remoteEnts = remote.entitlements as UserEntitlementRecord[];
+        for (const rEnt of remoteEnts) {
+          if (!rEnt?.entitlement_id || rEnt.user_id !== userId) continue;
+          const idx = this.state.entitlements.findIndex(
+            (e) => e.entitlement_id === rEnt.entitlement_id
+          );
+          if (idx === -1) {
+            this.state.entitlements.unshift(rEnt);
+            mutated = true;
+          } else if (rEnt.is_revoked && !this.state.entitlements[idx].is_revoked) {
+            this.state.entitlements[idx].is_revoked = true;
+            mutated = true;
+          }
+        }
+
+        const remoteOrders = remote.orders as PaymentOrderRecord[];
+        for (const rOrd of remoteOrders) {
+          if (!rOrd?.order_id || rOrd.user_id !== userId) continue;
+          const idx = this.state.orders.findIndex((o) => o.order_id === rOrd.order_id);
+          if (idx === -1) {
+            this.state.orders.unshift(rOrd);
+            mutated = true;
+          } else if (rOrd.status === 'paid' && this.state.orders[idx].status !== 'paid') {
+            this.state.orders[idx] = { ...this.state.orders[idx], ...rOrd };
+            mutated = true;
+          }
+        }
+
+        const remoteRedemptions = remote.redemptions as CouponRedemptionRecord[];
+        for (const rRed of remoteRedemptions) {
+          if (!rRed?.redemption_id || rRed.user_id !== userId) continue;
+          if (!this.state.redemptions.some((r) => r.redemption_id === rRed.redemption_id)) {
+            this.state.redemptions.unshift(rRed);
+            mutated = true;
+          }
+        }
+
+        if (mutated) {
+          this.save();
+        }
+        this.hydratedUsers.set(userId, Date.now());
+        if (this.hydratedUsers.size > 500) {
+          const oldest = this.hydratedUsers.keys().next().value;
+          if (oldest !== undefined) this.hydratedUsers.delete(oldest);
+        }
+      } catch {
+        // Ignore non-fatal hydration errors
+      }
+    })().finally(() => {
+      this.inFlightHydrations.delete(userId);
+    });
+
+    this.inFlightHydrations.set(userId, work);
+    await work;
+  }
+
+  private async persistUserSubscriptions(userId: string): Promise<void> {
+    if (!userId || !isSupabaseConfigured()) return;
+    this.hydratedUsers.set(userId, Date.now());
+    const userEntitlements = this.state.entitlements
+      .filter((e) => e.user_id === userId)
+      .slice(0, 100);
+    const userOrders = this.state.orders
+      .filter((o) => o.user_id === userId)
+      .slice(0, 60);
+    const userRedemptions = this.state.redemptions
+      .filter((r) => r.user_id === userId)
+      .slice(0, 60);
+
+    await supabaseStore.saveUserAppSubscriptions(userId, {
+      entitlements: userEntitlements,
+      orders: userOrders,
+      redemptions: userRedemptions,
+    });
   }
 
   private load(): PremiumPersistedState {
@@ -619,6 +720,7 @@ class PremiumStore {
       this.state.entitlements.unshift(entitlement);
       this.state.redemptions.unshift(redemption);
       this.save();
+      await this.persistUserSubscriptions(input.user.user_id);
 
       return { order, entitlement, validation: result };
     });
@@ -790,6 +892,7 @@ class PremiumStore {
 
     this.state.orders.unshift(order);
     this.save();
+    await this.persistUserSubscriptions(input.user.user_id);
 
     return {
       order,
@@ -1231,6 +1334,7 @@ class PremiumStore {
     }
 
     this.save();
+    await this.persistUserSubscriptions(order.user_id);
     return { order, entitlement };
   }
 
@@ -1408,6 +1512,7 @@ class PremiumStore {
 
     this.state.entitlements.unshift(entitlement);
     this.save();
+    await this.persistUserSubscriptions(profile.user_id);
     return entitlement;
   }
 
@@ -1418,6 +1523,7 @@ class PremiumStore {
     }
     ent.is_revoked = true;
     this.save();
+    void this.persistUserSubscriptions(ent.user_id);
     return ent;
   }
 }

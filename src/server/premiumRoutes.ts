@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import type { ExamCatalogItem, Profile } from '../types/database.ts';
-import type { StudentEntitlementsPayload } from '../types/student.ts';
+import type { StudentEntitlementsPayload, SubscribedTestItem } from '../types/student.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { getAppOrigin, type AuthenticatedRequest } from './authMiddleware.ts';
 import { invalidateCatalogCaches } from './cache.ts';
@@ -10,6 +10,7 @@ import {
   premiumStore,
 } from './premiumStore.ts';
 import { cbtStore } from './store.ts';
+import { deriveTestType, toExamSlug } from './studentRoutes.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 type MiddlewareFn = (req: AuthenticatedRequest, res: Response, next: NextFunction) => void;
@@ -95,6 +96,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.get('/api/student/entitlements', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      await premiumStore.ensureUserHydrated(user.user_id);
       if (getCashfreeCredentials().configured) {
         await premiumStore.syncPendingCashfreeOrdersForUser(user, false);
       }
@@ -107,11 +109,49 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
       const activeEnts = premiumStore.getActiveEntitlementsForUser(user.user_id);
       const orders = premiumStore.listStudentOrders(user.user_id);
 
+      const allAccessEnt = activeEnts.find((e) => e.scope === 'all_access') ?? null;
+      const singleEntByExam = new Map<string, (typeof activeEnts)[number]>();
+      for (const ent of activeEnts) {
+        if (ent.scope === 'single_test' && ent.exam_id && !singleEntByExam.has(ent.exam_id)) {
+          singleEntByExam.set(ent.exam_id, ent);
+        }
+      }
+
+      const subscribedTests: SubscribedTestItem[] = [];
+      for (const exam of published) {
+        const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
+        const directEnt = singleEntByExam.get(exam.exam_id);
+        const viaBatch = Boolean(allAccessEnt && meta.is_paid && meta.included_in_pass !== false);
+        if (!directEnt && !viaBatch) continue;
+        const chosenEnt = directEnt ?? allAccessEnt!;
+        const source: SubscribedTestItem['access_source'] = directEnt
+          ? (directEnt.source === 'coupon' || directEnt.source === 'admin_grant'
+              ? directEnt.source
+              : 'purchased')
+          : 'all_access_pass';
+        subscribedTests.push({
+          exam_id: exam.exam_id,
+          slug: toExamSlug(exam.exam_name),
+          exam_name: exam.exam_name,
+          category_name: exam.category_name || 'Physical Education',
+          test_type: deriveTestType(exam),
+          question_count: exam.question_count,
+          duration_minutes: exam.duration_minutes,
+          total_marks: exam.total_marks,
+          language: meta.language,
+          access_source: source,
+          granted_at: chosenEnt.granted_at,
+          expires_at: chosenEnt.expires_at,
+          coupon_code: chosenEnt.coupon_code,
+        });
+      }
+
       const payload: StudentEntitlementsPayload = {
         has_all_access_pass: hasAllAccessPass,
         unlocked_exam_ids: Array.from(examIds),
         payments_configured: getCashfreeCredentials().configured,
         pass_config: premiumStore.getPassSummary(paidTestsCount),
+        subscribed_tests: subscribedTests,
         entitlements: activeEnts.map((e) => ({
           entitlement_id: e.entitlement_id,
           scope: e.scope,
@@ -146,6 +186,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/coupons/validate', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      await premiumStore.ensureUserHydrated(user.user_id);
       premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
       const { code, scope, exam_id } = req.body ?? {};
       if (typeof code !== 'string' || !code.trim()) {
@@ -173,6 +214,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/coupons/redeem', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      await premiumStore.ensureUserHydrated(user.user_id);
       premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
       const { code, scope, exam_id } = req.body ?? {};
       if (typeof code !== 'string' || !code.trim()) {
@@ -212,6 +254,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/payments/create-order', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      await premiumStore.ensureUserHydrated(user.user_id);
       const { scope, exam_id, coupon_code, customer_phone } = req.body ?? {};
       const published = await fetchPublishedExamsSafe();
       const target = resolveCheckoutTarget(published, scope, exam_id);
@@ -220,6 +263,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         user,
         scope: target.scope,
         examId: target.exam?.exam_id ?? null,
+        examSlug: target.exam ? toExamSlug(target.exam.exam_name) : null,
         examName: target.exam?.exam_name ?? null,
         baseAmountInr: target.baseAmountInr,
         couponCode: typeof coupon_code === 'string' ? coupon_code : null,
@@ -248,6 +292,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/payments/verify', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      await premiumStore.ensureUserHydrated(user.user_id);
       const { order_id, cashfree_order_id } = req.body ?? {};
       if (typeof cashfree_order_id !== 'string' || !cashfree_order_id.trim()) {
         res.status(400).json({ error: 'cashfree_order_id is required to verify payment.' });
@@ -291,6 +336,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/payments/check-status', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      await premiumStore.ensureUserHydrated(user.user_id);
       const { order_id, cashfree_order_id } = req.body ?? {};
       if (typeof cashfree_order_id !== 'string' || !cashfree_order_id.trim()) {
         res.status(400).json({ error: 'cashfree_order_id is required.' });
@@ -325,6 +371,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/payments/sync', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
+      await premiumStore.ensureUserHydrated(user.user_id, true);
       const cfOrderId =
         typeof req.body?.cashfree_order_id === 'string' ? req.body.cashfree_order_id.trim() : '';
       let extraSynced = 0;

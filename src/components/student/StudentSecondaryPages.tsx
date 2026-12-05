@@ -402,10 +402,12 @@ export function StudentProfilePage({
   onUserUpdated,
   onSignOut,
   onNotify,
+  onNavigate,
 }: {
   onUserUpdated: (user: Profile) => void;
   onSignOut: () => void;
   onNotify: (msg: string) => void;
+  onNavigate?: (path: string) => void;
 }) {
   const [data, setData] = useState<StudentProfilePayload | null>(null);
   const [entitlementsData, setEntitlementsData] = useState<StudentEntitlementsPayload | null>(null);
@@ -624,9 +626,21 @@ export function StudentProfilePage({
                       : 'Active single-test unlocks, coupon redemptions, and payment receipts.'}
                   </p>
                 </div>
-                {entitlementsData.has_all_access_pass && (
-                  <StatusBadge tone="success">All-Access Pass Active</StatusBadge>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {entitlementsData.has_all_access_pass && (
+                    <StatusBadge tone="success">All-Access Pass Active</StatusBadge>
+                  )}
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/subscriptions')}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-3 py-1.5 text-xs font-semibold text-[#8A1C7C] hover:bg-[#8A1C7C] hover:text-white cursor-pointer"
+                    >
+                      Manage Subscriptions
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {entitlementsData.entitlements.length === 0 ? (

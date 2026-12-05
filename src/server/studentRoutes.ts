@@ -45,7 +45,7 @@ function isSchemaMissingError(err: unknown): boolean {
   return msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('pgrst205');
 }
 
-function deriveTestType(exam: ExamCatalogItem): StudentTestType {
+export function deriveTestType(exam: ExamCatalogItem): StudentTestType {
   const name = exam.exam_name.toLowerCase();
   if (
     name.includes('topic') ||
@@ -436,6 +436,7 @@ export function registerStudentPlatformRoutes(
         isSupabaseConfigured()
           ? fetchGlobalAttemptCounts([])
           : Promise.resolve<Map<string, number> | null>(null),
+        premiumStore.ensureUserHydrated(user.user_id),
       ]);
 
       const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id)));
@@ -695,6 +696,7 @@ export function registerStudentPlatformRoutes(
       if (req.user) {
         const nowMs = Date.now();
         const user = req.user;
+        await premiumStore.ensureUserHydrated(user.user_id);
         const enriched: StudentTestsListPayload = {
           ...basePayload,
           items: basePayload.items.map((item) => ({
@@ -731,6 +733,7 @@ export function registerStudentPlatformRoutes(
           ? fetchGlobalAttemptCounts([])
           : Promise.resolve<Map<string, number> | null>(null),
         req.user ? fetchUserAttemptsSafe(req.user.user_id) : Promise.resolve<AttemptHistoryItem[]>([]),
+        req.user ? premiumStore.ensureUserHydrated(req.user.user_id) : Promise.resolve(),
       ]);
       const exam = findExamByIdOrSlug(publishedExams, testId);
 
@@ -864,6 +867,7 @@ export function registerStudentPlatformRoutes(
         pending = (async () => {
           const nowMs = Date.now();
           const publishedExams = await fetchPublishedExamsSafe();
+          await premiumStore.ensureUserHydrated(user.user_id);
           const exam = findExamByIdOrSlug(publishedExams, testId);
           if (!exam) {
             throw new Error('This test is not published or is no longer available.');

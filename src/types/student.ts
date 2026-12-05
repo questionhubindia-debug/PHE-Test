@@ -103,11 +103,28 @@ export interface CouponValidationResult {
   is_free_unlock: boolean;
 }
 
+export interface SubscribedTestItem {
+  exam_id: string;
+  slug: string;
+  exam_name: string;
+  category_name: string;
+  test_type: StudentTestType;
+  question_count: number;
+  duration_minutes: number;
+  total_marks: number;
+  language: string;
+  access_source: 'purchased' | 'coupon' | 'all_access_pass' | 'admin_grant';
+  granted_at: string;
+  expires_at: string | null;
+  coupon_code: string | null;
+}
+
 export interface StudentEntitlementsPayload {
   has_all_access_pass: boolean;
   unlocked_exam_ids: string[];
   payments_configured: boolean;
   pass_config: AllAccessPassSummary;
+  subscribed_tests: SubscribedTestItem[];
   entitlements: Array<{
     entitlement_id: string;
     scope: 'single_test' | 'all_access';

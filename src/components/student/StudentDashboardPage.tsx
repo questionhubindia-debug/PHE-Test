@@ -8,6 +8,7 @@ import {
   Clock,
   Compass,
   FileText,
+  Layers,
   Play,
   Sparkles,
   TrendingUp,
@@ -109,14 +110,24 @@ export function StudentDashboardPage({
             : 'Track your Physical Education mock test progress, resume active exams, and review finalized scores.'
         }
         action={
-          <button
-            type="button"
-            onClick={() => onNavigate('/mock-tests')}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#6E1463]"
-          >
-            Explore Tests
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('/subscriptions')}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] cursor-pointer"
+            >
+              <Layers className="h-4 w-4 text-[#8A1C7C]" />
+              My Subscriptions
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/mock-tests')}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#6E1463] cursor-pointer"
+            >
+              Explore Tests
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         }
       />
 

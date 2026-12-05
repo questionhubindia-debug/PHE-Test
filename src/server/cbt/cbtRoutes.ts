@@ -253,7 +253,10 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const raw = await fetchRawSessionSafe(attemptId, user.user_id, user.role === 'admin');
+        const [raw] = await Promise.all([
+          fetchRawSessionSafe(attemptId, user.user_id, user.role === 'admin'),
+          premiumStore.ensureUserHydrated(user.user_id),
+        ]);
         const access = premiumStore.checkExamAccess(user, raw.exam.exam_id, raw.exam.is_published);
         if (!access.allowed) {
           res.status(402).json({

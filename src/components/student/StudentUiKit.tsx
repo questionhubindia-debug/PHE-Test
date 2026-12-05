@@ -14,6 +14,7 @@ import {
   EyeOff,
   FileText,
   HelpCircle,
+  Layers,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -180,6 +181,7 @@ export function StudentHeader({
     ...(user
       ? [
           { label: 'Dashboard', path: '/dashboard' },
+          { label: 'Subscriptions', path: '/subscriptions' },
           { label: 'My Results', path: '/results' },
           { label: 'My Profile', path: '/profile' },
         ]
@@ -370,6 +372,7 @@ export function StudentHeader({
 const STUDENT_NAV_ITEMS = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, exact: true },
   { label: 'Mock Tests', path: '/mock-tests', icon: FileText, exact: false },
+  { label: 'Subscriptions', path: '/subscriptions', icon: Layers, exact: false },
   { label: 'Practice Questions', path: '/practice-questions', icon: BookOpen, exact: false },
   { label: 'My Results', path: '/results', icon: BarChart3, exact: false },
   { label: 'My Profile', path: '/profile', icon: UserIcon, exact: false },
@@ -697,6 +700,11 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
               <li>
                 <CrawlLink href="/dashboard" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Student Dashboard
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/subscriptions" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  My Subscriptions
                 </CrawlLink>
               </li>
               <li>
