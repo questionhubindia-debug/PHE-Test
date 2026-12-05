@@ -2,10 +2,10 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import type { ExamCatalogItem, Profile } from '../types/database.ts';
 import type { StudentEntitlementsPayload } from '../types/student.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
-import type { AuthenticatedRequest } from './authMiddleware.ts';
+import { getAppOrigin, type AuthenticatedRequest } from './authMiddleware.ts';
 import { invalidateCatalogCaches } from './cache.ts';
 import {
-  getRazorpayCredentials,
+  getCashfreeCredentials,
   PremiumHttpError,
   premiumStore,
 } from './premiumStore.ts';
@@ -95,8 +95,8 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.get('/api/student/entitlements', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      if (getRazorpayCredentials().configured) {
-        await premiumStore.syncRecentRazorpayOrdersForUser(user, false);
+      if (getCashfreeCredentials().configured) {
+        await premiumStore.syncPendingCashfreeOrdersForUser(user, false);
       }
       const published = await fetchPublishedExamsSafe();
       const paidTestsCount = published.filter((e) => {
@@ -110,7 +110,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
       const payload: StudentEntitlementsPayload = {
         has_all_access_pass: hasAllAccessPass,
         unlocked_exam_ids: Array.from(examIds),
-        payments_configured: getRazorpayCredentials().configured,
+        payments_configured: getCashfreeCredentials().configured,
         pass_config: premiumStore.getPassSummary(paidTestsCount),
         entitlements: activeEnts.map((e) => ({
           entitlement_id: e.entitlement_id,
@@ -208,100 +208,99 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
     }
   });
 
-  // 4. Create server-authoritative Razorpay checkout order
+  // 4. Create server-authoritative Cashfree PG v3 checkout order
   app.post('/api/student/payments/create-order', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      const { scope, exam_id, coupon_code } = req.body ?? {};
+      const { scope, exam_id, coupon_code, customer_phone } = req.body ?? {};
       const published = await fetchPublishedExamsSafe();
       const target = resolveCheckoutTarget(published, scope, exam_id);
 
-      const { order, razorpay_key_id } = await premiumStore.createRazorpayOrder({
+      const { order, payment_session_id, cashfree_mode } = await premiumStore.createCashfreeOrder({
         user,
         scope: target.scope,
         examId: target.exam?.exam_id ?? null,
         examName: target.exam?.exam_name ?? null,
         baseAmountInr: target.baseAmountInr,
         couponCode: typeof coupon_code === 'string' ? coupon_code : null,
+        customerPhone: typeof customer_phone === 'string' ? customer_phone : null,
+        appOrigin: getAppOrigin(req),
       });
 
       res.status(201).json({
         order_id: order.order_id,
-        razorpay_order_id: order.razorpay_order_id,
-        razorpay_key_id,
+        cashfree_order_id: order.cashfree_order_id!,
+        payment_session_id,
+        cashfree_mode,
         amount_paise: order.final_amount_paise,
         currency: order.currency,
         scope: order.scope,
         exam_id: order.exam_id,
         exam_name: order.exam_name,
         coupon_code: order.coupon_code,
-        prefill: {
-          name: user.full_name,
-          email: user.email,
-        },
       });
     } catch (err) {
-      sendError(res, err, 'Unable to initialize payment order.');
+      sendError(res, err, 'Unable to initialize Cashfree payment order.');
     }
   });
 
-  // 5. Verify Razorpay cryptographic signature & capture entitlement
+  // 5. Server-to-server Cashfree order verification & entitlement unlock
   app.post('/api/student/payments/verify', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      const { order_id, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body ?? {};
-      if (
-        typeof razorpay_order_id !== 'string' ||
-        typeof razorpay_payment_id !== 'string' ||
-        typeof razorpay_signature !== 'string' ||
-        !razorpay_order_id.trim() ||
-        !razorpay_payment_id.trim() ||
-        !razorpay_signature.trim()
-      ) {
-        res.status(400).json({ error: 'Complete Razorpay payment verification fields are required.' });
+      const { order_id, cashfree_order_id } = req.body ?? {};
+      if (typeof cashfree_order_id !== 'string' || !cashfree_order_id.trim()) {
+        res.status(400).json({ error: 'cashfree_order_id is required to verify payment.' });
         return;
       }
 
-      const { order, entitlement } = await premiumStore.verifyAndCaptureRazorpayPayment({
-        userId: user.user_id,
-        userEmail: user.email,
-        userName: user.full_name,
-        orderId: typeof order_id === 'string' && order_id.trim() ? order_id.trim() : razorpay_order_id,
-        razorpayOrderId: razorpay_order_id.trim(),
-        razorpayPaymentId: razorpay_payment_id.trim(),
-        razorpaySignature: razorpay_signature.trim(),
+      const result = await premiumStore.verifyAndCheckCashfreeOrder({
+        user,
+        orderId: typeof order_id === 'string' && order_id.trim() ? order_id.trim() : null,
+        cashfreeOrderId: cashfree_order_id.trim(),
       });
+
+      if (!result.paid || !result.entitlement) {
+        res.status(402).json({
+          verified: false,
+          paid: false,
+          status: result.status,
+          error: 'Payment is not marked as PAID on Cashfree yet. If you just paid, click Verify Payment Status in a few seconds.',
+        });
+        return;
+      }
 
       res.json({
         verified: true,
-        order_id: order.order_id,
-        entitlement_id: entitlement.entitlement_id,
-        scope: entitlement.scope,
-        exam_id: entitlement.exam_id,
+        paid: true,
+        order_id: result.order?.order_id ?? order_id ?? cashfree_order_id,
+        entitlement_id: result.entitlement.entitlement_id,
+        scope: result.entitlement.scope,
+        exam_id: result.entitlement.exam_id,
         message:
-          entitlement.scope === 'all_access'
+          result.entitlement.scope === 'all_access'
             ? 'Payment verified! All-Access Pass is now active on your account.'
-            : `${order.exam_name ?? 'Mock test'} unlocked! You can start the exam right away.`,
+            : `${result.order?.exam_name ?? 'Mock test'} unlocked! You can start the exam right away.`,
       });
     } catch (err) {
       sendError(res, err, 'Payment verification failed.');
     }
   });
 
-  // 5b. Poll / check specific Razorpay order status directly via Razorpay API (resolves UPI QR lag)
+  // 5b. Poll / check specific Cashfree order status directly via Cashfree PG API
   app.post('/api/student/payments/check-status', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      const { order_id, razorpay_order_id } = req.body ?? {};
-      if (typeof razorpay_order_id !== 'string' || !razorpay_order_id.trim()) {
-        res.status(400).json({ error: 'razorpay_order_id is required.' });
+      const { order_id, cashfree_order_id } = req.body ?? {};
+      if (typeof cashfree_order_id !== 'string' || !cashfree_order_id.trim()) {
+        res.status(400).json({ error: 'cashfree_order_id is required.' });
         return;
       }
 
-      const result = await premiumStore.checkAndSyncRazorpayOrder({
+      const result = await premiumStore.verifyAndCheckCashfreeOrder({
         user,
         orderId: typeof order_id === 'string' && order_id.trim() ? order_id.trim() : null,
-        razorpayOrderId: razorpay_order_id.trim(),
+        cashfreeOrderId: cashfree_order_id.trim(),
       });
 
       res.json({
@@ -315,39 +314,49 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
           ? result.entitlement?.scope === 'all_access'
             ? 'Payment confirmed! All-Access Pass is now active.'
             : `${result.order?.exam_name ?? 'Mock test'} unlocked! You can start the exam right away.`
-          : 'Payment not confirmed yet on Razorpay.',
+          : 'Payment not confirmed yet on Cashfree.',
       });
     } catch (err) {
       sendError(res, err, 'Unable to check payment status.');
     }
   });
 
-  // 5c. Sync all recent paid Razorpay orders belonging to this signed-in student
+  // 5c. Sync pending Cashfree orders belonging to this signed-in student
   app.post('/api/student/payments/sync', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      const { synced_count } = await premiumStore.syncRecentRazorpayOrdersForUser(user, true);
+      const cfOrderId =
+        typeof req.body?.cashfree_order_id === 'string' ? req.body.cashfree_order_id.trim() : '';
+      let extraSynced = 0;
+      if (cfOrderId) {
+        const direct = await premiumStore
+          .verifyAndCheckCashfreeOrder({ user, cashfreeOrderId: cfOrderId })
+          .catch(() => ({ paid: false }));
+        if (direct.paid) extraSynced = 1;
+      }
+      const { synced_count } = await premiumStore.syncPendingCashfreeOrdersForUser(user, true);
       const { hasAllAccessPass, examIds } = premiumStore.getUnlockedExamIdSet(user.user_id);
       res.json({
-        synced_count,
+        synced_count: Math.max(synced_count, extraSynced),
         has_all_access_pass: hasAllAccessPass,
         unlocked_exam_ids: Array.from(examIds),
       });
     } catch (err) {
-      sendError(res, err, 'Unable to sync Razorpay payments.');
+      sendError(res, err, 'Unable to sync Cashfree payments.');
     }
   });
 
-  // 6. Server-to-Server Razorpay Webhook (constant-time HMAC on raw body)
-  app.post('/api/webhooks/razorpay', async (req: AuthenticatedRequest, res: Response) => {
+  // 6. Server-to-Server Cashfree Webhook (constant-time Base64 HMAC on timestamp + raw body)
+  app.post('/api/webhooks/cashfree', async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const sig = String(req.headers['x-razorpay-signature'] || '');
-      if (!sig) {
-        res.status(400).json({ error: 'Missing X-Razorpay-Signature header.' });
+      const sig = String(req.headers['x-webhook-signature'] || '');
+      const ts = String(req.headers['x-webhook-timestamp'] || '');
+      if (!sig || !ts) {
+        res.status(400).json({ error: 'Missing Cashfree webhook signature headers.' });
         return;
       }
       const rawBuf = req.rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}), 'utf8');
-      const result = await premiumStore.handleRazorpayWebhook(rawBuf, sig);
+      const result = await premiumStore.handleCashfreeWebhook(rawBuf, sig, ts);
       res.json({ ok: true, ...result });
     } catch (err) {
       sendError(res, err, 'Webhook processing error.');
@@ -356,12 +365,12 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
 }
 
 export function registerAdminPremiumRoutes(app: Express, requireAdmin: MiddlewareFn): void {
-  // List coupons, pass config, orders, entitlements, and Razorpay readiness
+  // List coupons, pass config, orders, entitlements, and Cashfree readiness
   app.get('/api/admin/premium/overview', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
       const { orders, entitlements, redemptions } = premiumStore.listAllOrdersAndEntitlements();
       res.json({
-        payments_configured: getRazorpayCredentials().configured,
+        payments_configured: getCashfreeCredentials().configured,
         pass_config: premiumStore.getPassConfig(),
         coupons: premiumStore.listCoupons(),
         orders,

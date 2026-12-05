@@ -30,7 +30,19 @@ async function studentRequest<T>(path: string, options: RequestInit = {}): Promi
     headers,
   });
 
-  const payload = await response.json().catch(() => ({}));
+  let payload: Record<string, unknown> = {};
+  const rawText = await response.text().catch(() => '');
+  if (rawText) {
+    try {
+      payload = JSON.parse(rawText) as Record<string, unknown>;
+    } catch {
+      if (response.ok) {
+        throw new Error(
+          `Expected JSON from ${path} but received non-JSON content (HTTP ${response.status}). Ensure the backend API is deployed and reachable.`
+        );
+      }
+    }
+  }
   if (!response.ok) {
     throw new Error(
       typeof payload?.error === 'string' ? payload.error : `Request failed (${response.status})`
@@ -215,7 +227,7 @@ export const studentApi = {
       body: JSON.stringify(body),
     }),
 
-  // Premium Unlock, Coupons & Razorpay Payments
+  // Premium Unlock, Coupons & Cashfree Payments
   getEntitlements: () =>
     cachedStudentGet<StudentEntitlementsPayload>('/api/student/entitlements', 15_000),
 
@@ -254,31 +266,28 @@ export const studentApi = {
     scope: 'single_test' | 'all_access';
     exam_id?: string | null;
     coupon_code?: string | null;
+    customer_phone?: string | null;
   }) =>
     studentRequest<{
       order_id: string;
-      razorpay_order_id: string;
-      razorpay_key_id: string;
+      cashfree_order_id: string;
+      payment_session_id: string;
+      cashfree_mode: 'sandbox' | 'production';
       amount_paise: number;
       currency: string;
       scope: 'single_test' | 'all_access';
       exam_id: string | null;
       exam_name: string | null;
       coupon_code: string | null;
-      prefill: { name: string; email: string };
     }>('/api/student/payments/create-order', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
 
-  verifyPayment: async (body: {
-    order_id: string;
-    razorpay_order_id: string;
-    razorpay_payment_id: string;
-    razorpay_signature: string;
-  }) => {
+  verifyPayment: async (body: { order_id?: string | null; cashfree_order_id: string }) => {
     const res = await studentRequest<{
       verified: boolean;
+      paid: boolean;
       order_id: string;
       entitlement_id: string;
       scope: 'single_test' | 'all_access';
@@ -292,7 +301,7 @@ export const studentApi = {
     return res;
   },
 
-  checkPaymentStatus: async (body: { order_id?: string | null; razorpay_order_id: string }) => {
+  checkPaymentStatus: async (body: { order_id?: string | null; cashfree_order_id: string }) => {
     const res = await studentRequest<{
       paid: boolean;
       status: string;
@@ -311,13 +320,14 @@ export const studentApi = {
     return res;
   },
 
-  syncPayments: async () => {
+  syncPayments: async (cashfreeOrderId?: string | null) => {
     const res = await studentRequest<{
       synced_count: number;
       has_all_access_pass: boolean;
       unlocked_exam_ids: string[];
     }>('/api/student/payments/sync', {
       method: 'POST',
+      body: JSON.stringify(cashfreeOrderId ? { cashfree_order_id: cashfreeOrderId } : {}),
     });
     if (res.synced_count > 0) {
       clearStudentReadCache(true);

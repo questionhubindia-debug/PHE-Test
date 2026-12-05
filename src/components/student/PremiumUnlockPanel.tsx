@@ -17,60 +17,61 @@ import type {
   StudentTestDetailPayload,
 } from '../../types/student.ts';
 
-interface RazorpaySuccessResponse {
-  razorpay_payment_id: string;
-  razorpay_order_id: string;
-  razorpay_signature: string;
+interface CashfreeCheckoutResult {
+  error?: { message?: string };
+  redirect?: boolean;
+  paymentDetails?: { paymentMessage?: string };
 }
 
-interface RazorpayInstance {
-  open: () => void;
-  close?: () => void;
-  on: (event: string, cb: (res: { error?: { description?: string } }) => void) => void;
+interface CashfreeInstance {
+  checkout: (options: {
+    paymentSessionId: string;
+    redirectTarget?: '_self' | '_blank' | '_modal';
+  }) => Promise<CashfreeCheckoutResult>;
 }
 
-interface RazorpayWindow extends Window {
-  Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+interface CashfreeWindow extends Window {
+  Cashfree?: (config: { mode: 'sandbox' | 'production' }) => CashfreeInstance;
 }
 
 interface PendingOrderState {
   order_id: string;
-  razorpay_order_id: string;
+  cashfree_order_id: string;
   scope: 'single_test' | 'all_access';
   exam_id: string | null;
 }
 
-let razorpayScriptPromise: Promise<boolean> | null = null;
+let cashfreeScriptPromise: Promise<boolean> | null = null;
 
-function loadRazorpayCheckoutScript(): Promise<boolean> {
+function loadCashfreeCheckoutScript(): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
-  if ((window as RazorpayWindow).Razorpay) return Promise.resolve(true);
-  if (razorpayScriptPromise) return razorpayScriptPromise;
+  if ((window as CashfreeWindow).Cashfree) return Promise.resolve(true);
+  if (cashfreeScriptPromise) return cashfreeScriptPromise;
 
-  razorpayScriptPromise = new Promise<boolean>((resolve) => {
+  cashfreeScriptPromise = new Promise<boolean>((resolve) => {
     const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+      'script[src="https://sdk.cashfree.com/js/v3/cashfree.js"]'
     );
     if (existing) {
-      existing.addEventListener('load', () => resolve(Boolean((window as RazorpayWindow).Razorpay)));
+      existing.addEventListener('load', () => resolve(Boolean((window as CashfreeWindow).Cashfree)));
       existing.addEventListener('error', () => resolve(false));
       return;
     }
     const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
     script.async = true;
-    script.onload = () => resolve(Boolean((window as RazorpayWindow).Razorpay));
+    script.onload = () => resolve(Boolean((window as CashfreeWindow).Cashfree));
     script.onerror = () => {
-      razorpayScriptPromise = null;
+      cashfreeScriptPromise = null;
       resolve(false);
     };
     document.body.appendChild(script);
   });
-  return razorpayScriptPromise;
+  return cashfreeScriptPromise;
 }
 
 function getPendingStorageKey(userId: string, examId: string): string {
-  return `tpe_pending_rzp_${userId}_${examId}`;
+  return `tpe_pending_cf_${userId}_${examId}`;
 }
 
 export function PremiumUnlockPanel({
@@ -100,7 +101,6 @@ export function PremiumUnlockPanel({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const pollTimerRef = useRef<number | null>(null);
-  const rzpInstanceRef = useRef<RazorpayInstance | null>(null);
   const completedRef = useRef(false);
 
   const baseAmountInr =
@@ -128,20 +128,106 @@ export function PremiumUnlockPanel({
     }
   }
 
+  async function handleVerifyOrSyncPayment(explicitOrder?: PendingOrderState | null, silent = false) {
+    if (!user || completedRef.current) return false;
+    if (!silent) {
+      setCheckingStatus(true);
+      setErrorMsg(null);
+    }
+
+    try {
+      const targetOrder = explicitOrder ?? pendingOrder;
+      if (targetOrder?.cashfree_order_id) {
+        const res = await studentApi.checkPaymentStatus({
+          order_id: targetOrder.order_id,
+          cashfree_order_id: targetOrder.cashfree_order_id,
+        });
+        if (res.paid) {
+          completedRef.current = true;
+          stopPolling();
+          clearPendingStorage();
+          setProcessing(false);
+          setSuccessMsg(res.message);
+          onUnlocked();
+          return true;
+        }
+      }
+
+      if (!silent) {
+        const syncRes = await studentApi.syncPayments(targetOrder?.cashfree_order_id);
+        if (
+          syncRes.has_all_access_pass ||
+          syncRes.unlocked_exam_ids.includes(test.exam_id) ||
+          syncRes.synced_count > 0
+        ) {
+          completedRef.current = true;
+          stopPolling();
+          clearPendingStorage();
+          setProcessing(false);
+          setSuccessMsg('Payment confirmed! Mock test unlocked.');
+          onUnlocked();
+          return true;
+        }
+        setErrorMsg(
+          'Payment is not confirmed yet on Cashfree. If you just completed payment, wait 5 seconds and click Verify Payment Status again.'
+        );
+      }
+      return false;
+    } catch (err) {
+      if (!silent) {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to check payment status.');
+      }
+      return false;
+    } finally {
+      if (!silent) {
+        setCheckingStatus(false);
+      }
+    }
+  }
+
   useEffect(() => {
     if (!user) return;
+
+    let returnedOrderId: string | null = null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const cfParam = params.get('cf_order_id');
+      if (cfParam && /^[A-Za-z0-9_-]{4,64}$/.test(cfParam.trim())) {
+        returnedOrderId = cfParam.trim();
+        params.delete('cf_order_id');
+        const nextSearch = params.toString();
+        const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    } catch {
+      // Ignore URL parsing issues
+    }
+
+    if (returnedOrderId) {
+      const returnPending: PendingOrderState = {
+        order_id: '',
+        cashfree_order_id: returnedOrderId,
+        scope: 'single_test',
+        exam_id: test.exam_id,
+      };
+      setPendingOrder(returnPending);
+      void handleVerifyOrSyncPayment(returnPending, false);
+      return;
+    }
+
     try {
       const raw = window.sessionStorage.getItem(getPendingStorageKey(user.user_id, test.exam_id));
       if (raw) {
         const parsed = JSON.parse(raw) as PendingOrderState;
-        if (parsed?.razorpay_order_id) {
+        if (parsed?.cashfree_order_id) {
           setPendingOrder(parsed);
         }
       }
     } catch {
       // Ignore parse errors
     }
-  }, [user, test.exam_id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.user_id, test.exam_id]);
 
   useEffect(() => {
     return () => {
@@ -149,7 +235,6 @@ export function PremiumUnlockPanel({
     };
   }, []);
 
-  // Re-clear applied coupon if user switches plan scope so server re-validates cleanly
   useEffect(() => {
     setAppliedCoupon(null);
     setErrorMsg(null);
@@ -211,69 +296,7 @@ export function PremiumUnlockPanel({
     }
   }
 
-  async function handleVerifyOrSyncPayment(explicitOrder?: PendingOrderState | null, silent = false) {
-    if (!user || completedRef.current) return false;
-    if (!silent) {
-      setCheckingStatus(true);
-      setErrorMsg(null);
-    }
-
-    try {
-      const targetOrder = explicitOrder ?? pendingOrder;
-      if (targetOrder?.razorpay_order_id) {
-        const res = await studentApi.checkPaymentStatus({
-          order_id: targetOrder.order_id,
-          razorpay_order_id: targetOrder.razorpay_order_id,
-        });
-        if (res.paid) {
-          completedRef.current = true;
-          stopPolling();
-          try {
-            rzpInstanceRef.current?.close?.();
-          } catch {
-            // Modal may already be closed
-          }
-          clearPendingStorage();
-          setProcessing(false);
-          setSuccessMsg(res.message);
-          onUnlocked();
-          return true;
-        }
-      }
-
-      if (!silent) {
-        const syncRes = await studentApi.syncPayments();
-        if (
-          syncRes.has_all_access_pass ||
-          syncRes.unlocked_exam_ids.includes(test.exam_id) ||
-          syncRes.synced_count > 0
-        ) {
-          completedRef.current = true;
-          stopPolling();
-          clearPendingStorage();
-          setProcessing(false);
-          setSuccessMsg('Payment confirmed! Mock test unlocked.');
-          onUnlocked();
-          return true;
-        }
-        setErrorMsg(
-          'Payment is not confirmed yet on Razorpay. If you just completed UPI payment, wait 5 seconds and click Verify Payment Status again.'
-        );
-      }
-      return false;
-    } catch (err) {
-      if (!silent) {
-        setErrorMsg(err instanceof Error ? err.message : 'Unable to check payment status.');
-      }
-      return false;
-    } finally {
-      if (!silent) {
-        setCheckingStatus(false);
-      }
-    }
-  }
-
-  async function handlePayWithRazorpay() {
+  async function handlePayWithCashfree() {
     if (processing) return;
     if (!user) {
       onNavigate(
@@ -289,10 +312,10 @@ export function PremiumUnlockPanel({
     setSuccessMsg(null);
 
     try {
-      const sdkLoaded = await loadRazorpayCheckoutScript();
-      const RazorpayCtor = (window as RazorpayWindow).Razorpay;
-      if (!sdkLoaded || !RazorpayCtor) {
-        throw new Error('Unable to load Razorpay Checkout. Please check your connection and retry.');
+      const sdkLoaded = await loadCashfreeCheckoutScript();
+      const CashfreeCtor = (window as CashfreeWindow).Cashfree;
+      if (!sdkLoaded || !CashfreeCtor) {
+        throw new Error('Unable to load Cashfree Checkout SDK. Please check your connection and retry.');
       }
 
       const order = await studentApi.createPaymentOrder({
@@ -301,9 +324,19 @@ export function PremiumUnlockPanel({
         coupon_code: appliedCoupon?.code ?? null,
       });
 
+      if (!order?.payment_session_id || !order?.cashfree_order_id) {
+        const legacyGateway =
+          order && typeof order === 'object' && 'razorpay_order_id' in (order as Record<string, unknown>);
+        throw new Error(
+          legacyGateway
+            ? 'The deployed backend is still returning an older Razorpay response instead of Cashfree. Push/redeploy the latest code to your live host (Vercel) or test on the AI Studio Dev preview.'
+            : 'Cashfree payment session could not be initialized. Please refresh the page or ensure the latest backend is deployed.'
+        );
+      }
+
       const pending: PendingOrderState = {
         order_id: order.order_id,
-        razorpay_order_id: order.razorpay_order_id,
+        cashfree_order_id: order.cashfree_order_id,
         scope: order.scope,
         exam_id: order.exam_id,
       };
@@ -317,8 +350,7 @@ export function PremiumUnlockPanel({
         // Ignore storage errors
       }
 
-      // Poll Razorpay order status from server every 3s while checkout modal is open
-      // (catches desktop UPI QR scans promptly even if checkout.js QR popup lags)
+      // Poll Cashfree order status from server every 3s while modal is open
       let pollCount = 0;
       pollTimerRef.current = window.setInterval(() => {
         pollCount += 1;
@@ -329,70 +361,33 @@ export function PremiumUnlockPanel({
         void handleVerifyOrSyncPayment(pending, true);
       }, 3000);
 
-      const rzp = new RazorpayCtor({
-        key: order.razorpay_key_id,
-        amount: order.amount_paise,
-        currency: order.currency,
-        name: 'The Physical Education',
-        description:
-          order.scope === 'all_access'
-            ? allAccessPass.name
-            : `${test.exam_name} — CBT Mock Access`,
-        order_id: order.razorpay_order_id,
-        prefill: {
-          name: order.prefill.name,
-          email: order.prefill.email,
-        },
-        theme: {
-          color: '#8A1C7C',
-        },
-        modal: {
-          ondismiss: () => {
-            stopPolling();
-            setProcessing(false);
-            // Run one final server-side check in case user scanned QR and then closed modal
-            void handleVerifyOrSyncPayment(pending, true);
-          },
-        },
-        handler: async (response: RazorpaySuccessResponse) => {
-          if (completedRef.current) return;
-          stopPolling();
-          try {
-            const verified = await studentApi.verifyPayment({
-              order_id: order.order_id,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            completedRef.current = true;
-            clearPendingStorage();
-            setSuccessMsg(verified.message);
-            onUnlocked();
-          } catch (verifyErr) {
-            setErrorMsg(
-              verifyErr instanceof Error
-                ? verifyErr.message
-                : 'Payment verification failed. Click Verify Payment Status below to sync.'
-            );
-          } finally {
-            setProcessing(false);
-          }
-        },
+      const cashfree = CashfreeCtor({ mode: order.cashfree_mode });
+      const checkoutResult = await cashfree.checkout({
+        paymentSessionId: order.payment_session_id,
+        redirectTarget: '_modal',
       });
 
-      rzpInstanceRef.current = rzp;
+      if (completedRef.current) {
+        return;
+      }
 
-      rzp.on('payment.failed', (failure) => {
-        stopPolling();
-        setProcessing(false);
-        setErrorMsg(failure?.error?.description || 'Payment was not completed. Please try again.');
-      });
+      stopPolling();
 
-      rzp.open();
+      if (checkoutResult?.redirect) {
+        // Redirecting externally; return_url handler will verify on return
+        return;
+      }
+
+      // Verify directly with Cashfree backend whether modal finished or was closed after UPI QR
+      const confirmed = await handleVerifyOrSyncPayment(pending, !checkoutResult?.paymentDetails);
+      if (!confirmed && checkoutResult?.error?.message) {
+        setErrorMsg(checkoutResult.error.message);
+      }
+      setProcessing(false);
     } catch (err) {
       stopPolling();
       setProcessing(false);
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to start Razorpay checkout.');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to start Cashfree checkout.');
     }
   }
 
@@ -569,7 +564,7 @@ export function PremiumUnlockPanel({
           <button
             type="button"
             disabled={processing || !paymentsConfigured}
-            onClick={() => void handlePayWithRazorpay()}
+            onClick={() => void handlePayWithCashfree()}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6E1463] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <CreditCard className="h-4 w-4" />
@@ -585,7 +580,7 @@ export function PremiumUnlockPanel({
             >
               <RefreshCw className={`h-3.5 w-3.5 ${checkingStatus ? 'animate-spin' : ''}`} />
               {checkingStatus
-                ? 'Checking Razorpay Status…'
+                ? 'Checking Cashfree Status…'
                 : pendingOrder
                   ? "I've Completed Payment — Verify Status"
                   : 'Already Paid? Verify Payment Status'}
@@ -595,7 +590,9 @@ export function PremiumUnlockPanel({
           {!paymentsConfigured && (
             <div className="space-y-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-center">
               <p className="text-[11px] leading-relaxed text-[#92400E]">
-                Razorpay keys are not active on this server URL yet (set <code className="font-semibold">RAZORPAY_KEY_ID</code> &amp; <code className="font-semibold">RAZORPAY_KEY_SECRET</code> on this deployment, or use a valid 100% coupon above).
+                Cashfree keys are not active on this server URL yet (set{' '}
+                <code className="font-semibold">CASHFREE_APP_ID</code> &amp;{' '}
+                <code className="font-semibold">CASHFREE_SECRET_KEY</code> on this deployment, or use a valid 100% coupon above).
               </p>
               <button
                 type="button"
@@ -613,7 +610,7 @@ export function PremiumUnlockPanel({
       <div className="flex items-start gap-2 text-[11px] leading-relaxed text-[#6B7280]">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#15803D]" />
         <span>
-          Pricing, coupon discounts, and payment confirmation are verified directly with Razorpay on the server before unlocking.
+          Pricing, coupon discounts, and payment confirmation are verified directly with Cashfree on the server before unlocking.
         </span>
       </div>
     </div>

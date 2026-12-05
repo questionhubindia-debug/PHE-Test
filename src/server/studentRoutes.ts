@@ -16,7 +16,7 @@ import type {
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { getOrSetCached } from './cache.ts';
 import { decorateAndSanitizeSession } from './cbt/cbtRoutes.ts';
-import { getRazorpayCredentials, PremiumHttpError, premiumStore } from './premiumStore.ts';
+import { getCashfreeCredentials, PremiumHttpError, premiumStore } from './premiumStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -755,8 +755,8 @@ export function registerStudentPlatformRoutes(
       }
 
       let access = premiumStore.checkExamAccess(req.user, exam.exam_id, exam.is_published, nowMs);
-      if (req.user && !access.allowed && access.isPaid && getRazorpayCredentials().configured) {
-        const synced = await premiumStore.syncRecentRazorpayOrdersForUser(req.user, false);
+      if (req.user && !access.allowed && access.isPaid && getCashfreeCredentials().configured) {
+        const synced = await premiumStore.syncPendingCashfreeOrdersForUser(req.user, false);
         if (synced.synced_count > 0) {
           access = premiumStore.checkExamAccess(req.user, exam.exam_id, exam.is_published, nowMs);
         }
@@ -829,7 +829,7 @@ export function registerStudentPlatformRoutes(
         eligibility_message: eligibilityMessage,
         has_access: access.allowed,
         access_source: access.source,
-        payments_configured: getRazorpayCredentials().configured,
+        payments_configured: getCashfreeCredentials().configured,
         all_access_pass: premiumStore.getPassSummary(paidTestsCount),
         student_attempts_used: studentAttemptsUsed,
         active_attempt_id: activeAttemptId,

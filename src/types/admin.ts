@@ -174,7 +174,9 @@ export interface PaymentOrderRecord {
   final_amount_paise: number;
   currency: 'INR';
   coupon_code: string | null;
-  gateway: 'razorpay' | 'coupon_free' | 'admin_grant';
+  gateway: 'cashfree' | 'razorpay' | 'coupon_free' | 'admin_grant';
+  cashfree_order_id?: string | null;
+  cashfree_payment_id?: string | null;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
   status: 'created' | 'paid' | 'failed' | 'refunded';

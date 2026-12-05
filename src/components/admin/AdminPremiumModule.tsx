@@ -216,7 +216,7 @@ export function AdminPremiumModule({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
-            <span>Razorpay Gateway</span>
+            <span>Cashfree Gateway</span>
             <CreditCard className="h-4 w-4 text-[#8A1C7C]" />
           </div>
           <div className="mt-2 text-base font-bold text-[#1A1D3D]">
@@ -224,8 +224,8 @@ export function AdminPremiumModule({
           </div>
           <div className="mt-1 text-xs text-[#5F6368]">
             {overview.payments_configured
-              ? 'Server HMAC signature verification active'
-              : 'Add RAZORPAY_KEY_ID & SECRET in env'}
+              ? 'Server Cashfree API & webhook verification active'
+              : 'Add CASHFREE_APP_ID & CASHFREE_SECRET_KEY in env'}
           </div>
         </div>
 

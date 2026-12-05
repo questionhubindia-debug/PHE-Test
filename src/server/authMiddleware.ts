@@ -240,7 +240,7 @@ export function createBaseExpressApp(): Express {
       limit: '16mb',
       verify: (req, _res, buf) => {
         const incoming = req as AuthenticatedRequest;
-        if (incoming.originalUrl?.startsWith('/api/webhooks/razorpay')) {
+        if (incoming.originalUrl?.startsWith('/api/webhooks/')) {
           incoming.rawBody = buf;
         }
       },

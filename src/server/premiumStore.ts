@@ -90,9 +90,9 @@ function buildDefaultState(): PremiumPersistedState {
   };
 }
 
-function timingSafeHexEquals(expectedHex: string, providedHex: string): boolean {
-  const cleanExpected = expectedHex.trim().toLowerCase();
-  const cleanProvided = providedHex.trim().toLowerCase();
+function timingSafeStringEquals(expected: string, provided: string): boolean {
+  const cleanExpected = expected.trim();
+  const cleanProvided = provided.trim();
   if (!cleanExpected || !cleanProvided || cleanExpected.length !== cleanProvided.length) {
     return false;
   }
@@ -110,21 +110,102 @@ export function normalizeCouponCode(raw: string): string {
     .slice(0, 32);
 }
 
-export function getRazorpayCredentials(): {
+export type CashfreeMode = 'sandbox' | 'production';
+
+const CASHFREE_API_VERSION = '2023-08-01';
+
+export function getCashfreeCredentials(): {
   configured: boolean;
-  keyId: string;
-  keySecret: string;
+  appId: string;
+  secretKey: string;
   webhookSecret: string;
+  mode: CashfreeMode;
+  apiBaseUrl: string;
 } {
-  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
-  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
-  const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+  const appId = (process.env.CASHFREE_APP_ID || '').trim();
+  const secretKey = (process.env.CASHFREE_SECRET_KEY || '').trim();
+  const webhookSecret = (process.env.CASHFREE_WEBHOOK_SECRET || secretKey).trim();
+  const rawEnv = (process.env.CASHFREE_ENV || '').trim().toLowerCase();
+  const inferredSandbox =
+    rawEnv === 'sandbox' ||
+    rawEnv === 'test' ||
+    (!rawEnv && (/^TEST/i.test(appId) || /_test_/i.test(secretKey)));
+  const mode: CashfreeMode = inferredSandbox ? 'sandbox' : 'production';
+  const apiBaseUrl =
+    mode === 'sandbox' ? 'https://sandbox.cashfree.com/pg' : 'https://api.cashfree.com/pg';
   return {
-    configured: Boolean(keyId && keySecret),
-    keyId,
-    keySecret,
+    configured: Boolean(appId && secretKey),
+    appId,
+    secretKey,
     webhookSecret,
+    mode,
+    apiBaseUrl,
   };
+}
+
+function assertCashfreeModeMatchesKeys(creds: {
+  appId: string;
+  secretKey: string;
+  mode: CashfreeMode;
+}): void {
+  const hasTestAppId = /^TEST/i.test(creds.appId);
+  const hasTestSecret = /_test_/i.test(creds.secretKey);
+  const hasProdSecret = /_prod_/i.test(creds.secretKey);
+
+  if (creds.mode === 'sandbox') {
+    if (hasTestAppId && hasProdSecret && !hasTestSecret) {
+      throw new PremiumHttpError(
+        400,
+        'CASHFREE_ENV_MISMATCH',
+        'Your CASHFREE_APP_ID is updated to a Test key (TEST...), but CASHFREE_SECRET_KEY is still a Production key (_prod_). Copy the Test Secret Key (_test_...) from Cashfree Test Mode → API Keys into AI Studio Secrets.'
+      );
+    }
+    if (!hasTestAppId && hasTestSecret) {
+      throw new PremiumHttpError(
+        400,
+        'CASHFREE_ENV_MISMATCH',
+        'Your CASHFREE_SECRET_KEY is a Test key (_test_), but CASHFREE_APP_ID is still a Production App ID. Copy the Test App ID (TEST...) from Cashfree Test Mode → API Keys into AI Studio Secrets.'
+      );
+    }
+    if (hasProdSecret || !hasTestAppId) {
+      throw new PremiumHttpError(
+        400,
+        'CASHFREE_ENV_MISMATCH',
+        'Cashfree is set to Sandbox mode (CASHFREE_ENV=sandbox), but your configured API keys are still Production keys. Switch Cashfree Dashboard to Test mode → Developers → API Keys and set both your Test App ID (TEST...) and Test Secret Key (_test_...), or set CASHFREE_ENV=production on a whitelisted domain.'
+      );
+    }
+  }
+
+  if (creds.mode === 'production' && (hasTestAppId || (hasTestSecret && !hasProdSecret))) {
+    throw new PremiumHttpError(
+      400,
+      'CASHFREE_ENV_MISMATCH',
+      'Cashfree is set to Production mode (CASHFREE_ENV=production), but one or both configured API keys are Sandbox/Test keys (TEST... / _test_). Set CASHFREE_ENV=sandbox for testing or switch both keys to Production API keys.'
+    );
+  }
+}
+
+function buildCashfreeHeaders(
+  creds: { appId: string; secretKey: string },
+  withJson = false
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'x-client-id': creds.appId,
+    'x-client-secret': creds.secretKey,
+    'x-api-version': CASHFREE_API_VERSION,
+  };
+  if (withJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return headers;
+}
+
+function assertSafeCashfreeOrderId(raw: string): string {
+  const cleaned = raw.trim();
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(cleaned)) {
+    throw new PremiumHttpError(400, 'INVALID_ORDER_ID', 'Invalid Cashfree order ID format.');
+  }
+  return cleaned;
 }
 
 export class PremiumHttpError extends Error {
@@ -142,7 +223,7 @@ class PremiumStore {
   private state: PremiumPersistedState;
   private locks = new Map<string, Promise<unknown>>();
   private couponAttempts = new Map<string, number[]>();
-  private rzpSyncTimestamps = new Map<string, number>();
+  private cfSyncTimestamps = new Map<string, number>();
 
   constructor() {
     this.state = this.load();
@@ -469,7 +550,7 @@ class PremiumStore {
         throw new PremiumHttpError(
           400,
           'PAYMENT_REQUIRED_AFTER_DISCOUNT',
-          `This coupon reduces the price to ₹${result.final_amount_inr}. Complete payment via Razorpay to unlock.`
+          `This coupon reduces the price to ₹${result.final_amount_inr}. Complete payment via Cashfree to unlock.`
         );
       }
 
@@ -488,6 +569,8 @@ class PremiumStore {
         currency: 'INR',
         coupon_code: coupon.code,
         gateway: 'coupon_free',
+        cashfree_order_id: null,
+        cashfree_payment_id: null,
         razorpay_order_id: null,
         razorpay_payment_id: null,
         status: 'paid',
@@ -541,27 +624,32 @@ class PremiumStore {
     });
   }
 
-  // ---- Razorpay Order Creation & Cryptographic Payment Verification ----
+  // ---- Cashfree PG v3 Order Creation, Polling & Webhook Verification ----
 
-  public async createRazorpayOrder(input: {
+  public async createCashfreeOrder(input: {
     user: Profile;
     scope: 'single_test' | 'all_access';
     examId: string | null;
+    examSlug?: string | null;
     examName: string | null;
     baseAmountInr: number;
     couponCode?: string | null;
+    customerPhone?: string | null;
+    appOrigin: string;
   }): Promise<{
     order: PaymentOrderRecord;
-    razorpay_key_id: string;
+    payment_session_id: string;
+    cashfree_mode: CashfreeMode;
   }> {
-    const creds = getRazorpayCredentials();
+    const creds = getCashfreeCredentials();
     if (!creds.configured) {
       throw new PremiumHttpError(
         503,
         'PAYMENT_GATEWAY_NOT_CONFIGURED',
-        'Online payment gateway (Razorpay) keys are not configured yet. Use a valid coupon code to unlock or ask Admin to set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.'
+        'Online payment gateway (Cashfree) keys are not configured yet. Use a valid coupon code to unlock or ask Admin to set CASHFREE_APP_ID and CASHFREE_SECRET_KEY.'
       );
     }
+    assertCashfreeModeMatchesKeys(creds);
 
     if (input.scope === 'all_access' && this.hasAllAccessPass(input.user.user_id)) {
       throw new PremiumHttpError(409, 'ALREADY_UNLOCKED', 'You already own the All-Access Pass.');
@@ -600,41 +688,79 @@ class PremiumStore {
     const finalInr = Math.max(1, baseInr - discountInr);
     const finalPaise = finalInr * 100;
     const internalOrderId = crypto.randomUUID();
-    const receipt = `tpe_${internalOrderId.replace(/-/g, '').slice(0, 28)}`;
+    const cfOrderId = `tpe_${internalOrderId.replace(/-/g, '').slice(0, 28)}`;
 
-    const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
-    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+    const safeCustomerId =
+      input.user.user_id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 45) || 'student_user';
+    const rawPhone = (input.customerPhone || '').replace(/\D/g, '');
+    const safePhone = /^[6-9]\d{9}$/.test(rawPhone) ? rawPhone : '9999999999';
+
+    const cleanOrigin = input.appOrigin.replace(/\/+$/, '');
+    const returnTarget =
+      input.scope === 'single_test' && (input.examSlug || input.examId)
+        ? `${cleanOrigin}/mock-tests/${encodeURIComponent(input.examSlug || input.examId!)}?cf_order_id={order_id}`
+        : `${cleanOrigin}/mock-tests?cf_order_id={order_id}`;
+
+    const orderMeta: Record<string, string> = {};
+    if (cleanOrigin.startsWith('https://') || creds.mode === 'sandbox') {
+      orderMeta.return_url = returnTarget;
+    }
+    if (cleanOrigin.startsWith('https://')) {
+      orderMeta.notify_url = `${cleanOrigin}/api/webhooks/cashfree`;
+    }
+
+    const orderTags: Record<string, string> = {
+      internal_order_id: internalOrderId,
+      user_id: input.user.user_id,
+      scope: input.scope,
+    };
+    if (input.scope === 'single_test' && input.examId) {
+      orderTags.exam_id = input.examId;
+    }
+    if (appliedCoupon) {
+      orderTags.coupon_code = appliedCoupon;
+    }
+    if (input.examName) {
+      const safeName = input.examName
+        .replace(/[^A-Za-z0-9 _.-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 90);
+      if (safeName) {
+        orderTags.exam_name = safeName;
+      }
+    }
+
+    const cfRes = await fetch(`${creds.apiBaseUrl}/orders`, {
       method: 'POST',
-      headers: {
-        Authorization: authHeader,
-        'Content-Type': 'application/json',
-      },
+      headers: buildCashfreeHeaders(creds, true),
       body: JSON.stringify({
-        amount: finalPaise,
-        currency: 'INR',
-        receipt,
-        notes: {
-          internal_order_id: internalOrderId,
-          user_id: input.user.user_id,
-          user_email: input.user.email.slice(0, 200),
-          scope: input.scope,
-          exam_id: input.examId || '',
-          exam_name: (input.examName || '').slice(0, 200),
-          coupon_code: appliedCoupon || '',
+        order_id: cfOrderId,
+        order_amount: finalInr,
+        order_currency: 'INR',
+        customer_details: {
+          customer_id: safeCustomerId,
+          customer_name: (input.user.full_name || 'Student').trim().slice(0, 100) || 'Student',
+          customer_email: input.user.email,
+          customer_phone: safePhone,
         },
+        ...(Object.keys(orderMeta).length > 0 ? { order_meta: orderMeta } : {}),
+        order_tags: orderTags,
       }),
     });
 
-    const rzpBody = (await rzpRes.json().catch(() => ({}))) as {
-      id?: string;
-      amount?: number;
-      error?: { description?: string };
+    const cfBody = (await cfRes.json().catch(() => ({}))) as {
+      order_id?: string;
+      cf_order_id?: string | number;
+      payment_session_id?: string;
+      message?: string;
     };
-    if (!rzpRes.ok || !rzpBody.id) {
+
+    if (!cfRes.ok || !cfBody.payment_session_id) {
       throw new PremiumHttpError(
         502,
-        'RAZORPAY_ORDER_FAILED',
-        rzpBody.error?.description || 'Unable to create Razorpay payment order right now.'
+        'CASHFREE_ORDER_FAILED',
+        cfBody.message || 'Unable to create Cashfree payment order right now.'
       );
     }
 
@@ -651,8 +777,10 @@ class PremiumStore {
       final_amount_paise: finalPaise,
       currency: 'INR',
       coupon_code: appliedCoupon,
-      gateway: 'razorpay',
-      razorpay_order_id: rzpBody.id,
+      gateway: 'cashfree',
+      cashfree_order_id: cfBody.order_id || cfOrderId,
+      cashfree_payment_id: null,
+      razorpay_order_id: null,
       razorpay_payment_id: null,
       status: 'created',
       failure_reason: null,
@@ -663,52 +791,66 @@ class PremiumStore {
     this.state.orders.unshift(order);
     this.save();
 
-    return { order, razorpay_key_id: creds.keyId };
+    return {
+      order,
+      payment_session_id: cfBody.payment_session_id,
+      cashfree_mode: creds.mode,
+    };
   }
 
-  private async reconstructOrderFromRazorpay(
-    razorpayOrderId: string,
+  private async reconstructOrderFromCashfree(
+    cashfreeOrderId: string,
     user: { user_id: string; email: string; full_name: string }
   ): Promise<PaymentOrderRecord | null> {
-    const creds = getRazorpayCredentials();
-    if (!creds.configured || !razorpayOrderId) return null;
-    const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
-    const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`, {
+    const creds = getCashfreeCredentials();
+    if (!creds.configured || !cashfreeOrderId) return null;
+    const safeOrderId = assertSafeCashfreeOrderId(cashfreeOrderId);
+
+    const res = await fetch(`${creds.apiBaseUrl}/orders/${encodeURIComponent(safeOrderId)}`, {
       method: 'GET',
-      headers: { Authorization: authHeader },
+      headers: buildCashfreeHeaders(creds),
     });
     if (!res.ok) return null;
-    const rzpOrder = (await res.json().catch(() => null)) as {
-      id?: string;
-      amount?: number;
-      amount_paid?: number;
-      currency?: string;
-      status?: string;
-      notes?: Record<string, string>;
-      created_at?: number;
-    } | null;
-    if (!rzpOrder?.id) return null;
 
-    const notes = rzpOrder.notes ?? {};
-    const noteUserId = (notes.user_id || '').trim();
-    const noteEmail = (notes.user_email || '').trim().toLowerCase();
+    const cfOrd = (await res.json().catch(() => null)) as {
+      order_id?: string;
+      order_amount?: number;
+      order_currency?: string;
+      order_status?: string;
+      created_at?: string;
+      customer_details?: {
+        customer_id?: string;
+        customer_email?: string;
+      };
+      order_tags?: Record<string, string> | null;
+    } | null;
+
+    if (!cfOrd?.order_id) return null;
+
+    const tags = cfOrd.order_tags ?? {};
+    const tagUserId = (tags.user_id || '').trim();
+    const tagEmail = (tags.user_email || '').trim().toLowerCase();
+    const custEmail = (cfOrd.customer_details?.customer_email || '').trim().toLowerCase();
+    const cleanUserId = user.user_id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 45);
+    const custId = (cfOrd.customer_details?.customer_id || '').trim();
+
     const belongsToUser =
-      (noteUserId && noteUserId === user.user_id) ||
-      (noteEmail && noteEmail === user.email.toLowerCase());
+      (tagUserId && tagUserId === user.user_id) ||
+      (tagEmail && tagEmail === user.email.toLowerCase()) ||
+      (custEmail && custEmail === user.email.toLowerCase()) ||
+      (custId && custId === cleanUserId);
+
     if (!belongsToUser) {
       return null;
     }
 
     const scope: 'single_test' | 'all_access' =
-      notes.scope === 'all_access' ? 'all_access' : 'single_test';
-    const examId = scope === 'single_test' && notes.exam_id ? notes.exam_id : null;
-    const amountPaise = Math.max(100, Number(rzpOrder.amount ?? 100));
-    const createdAtIso = rzpOrder.created_at
-      ? new Date(rzpOrder.created_at * 1000).toISOString()
-      : new Date().toISOString();
+      tags.scope === 'all_access' ? 'all_access' : 'single_test';
+    const examId = scope === 'single_test' && tags.exam_id ? tags.exam_id : null;
+    const amountPaise = Math.max(100, Math.round(Number(cfOrd.order_amount ?? 1) * 100));
 
     const reconstructed: PaymentOrderRecord = {
-      order_id: notes.internal_order_id || crypto.randomUUID(),
+      order_id: tags.internal_order_id || crypto.randomUUID(),
       user_id: user.user_id,
       user_email: user.email,
       user_name: user.full_name,
@@ -717,23 +859,25 @@ class PremiumStore {
       exam_name:
         scope === 'all_access'
           ? this.state.pass_config.name
-          : notes.exam_name || 'Premium Mock Test',
+          : tags.exam_name || 'Premium Mock Test',
       base_amount_paise: amountPaise,
       discount_paise: 0,
       final_amount_paise: amountPaise,
       currency: 'INR',
-      coupon_code: notes.coupon_code || null,
-      gateway: 'razorpay',
-      razorpay_order_id: rzpOrder.id,
+      coupon_code: tags.coupon_code || null,
+      gateway: 'cashfree',
+      cashfree_order_id: cfOrd.order_id,
+      cashfree_payment_id: null,
+      razorpay_order_id: null,
       razorpay_payment_id: null,
       status: 'created',
       failure_reason: null,
-      created_at: createdAtIso,
+      created_at: cfOrd.created_at || new Date().toISOString(),
       paid_at: null,
     };
 
     const existing = this.state.orders.find(
-      (o) => o.order_id === reconstructed.order_id || o.razorpay_order_id === rzpOrder.id
+      (o) => o.order_id === reconstructed.order_id || o.cashfree_order_id === cfOrd.order_id
     );
     if (existing) return existing;
 
@@ -742,124 +886,32 @@ class PremiumStore {
     return reconstructed;
   }
 
-  public async verifyAndCaptureRazorpayPayment(input: {
-    userId: string;
-    userEmail?: string;
-    userName?: string;
-    orderId: string;
-    razorpayOrderId: string;
-    razorpayPaymentId: string;
-    razorpaySignature: string;
-  }): Promise<{ order: PaymentOrderRecord; entitlement: UserEntitlementRecord }> {
-    const creds = getRazorpayCredentials();
-    if (!creds.configured) {
-      throw new PremiumHttpError(503, 'PAYMENT_GATEWAY_NOT_CONFIGURED', 'Razorpay credentials are not configured.');
-    }
-
-    return this.runWithLock(`order:${input.razorpayOrderId || input.orderId}`, async () => {
-      let order = this.state.orders.find(
-        (o) => o.order_id === input.orderId || o.razorpay_order_id === input.razorpayOrderId
-      );
-      if (!order && input.razorpayOrderId && input.userEmail) {
-        order =
-          (await this.reconstructOrderFromRazorpay(input.razorpayOrderId, {
-            user_id: input.userId,
-            email: input.userEmail,
-            full_name: input.userName || 'Student',
-          })) ?? undefined;
-      }
-      if (!order) {
-        throw new PremiumHttpError(404, 'ORDER_NOT_FOUND', 'Payment order not found.');
-      }
-      if (order.user_id !== input.userId) {
-        throw new PremiumHttpError(403, 'FORBIDDEN_ORDER', 'This payment order belongs to a different account.');
-      }
-      if (order.razorpay_order_id !== input.razorpayOrderId) {
-        throw new PremiumHttpError(400, 'ORDER_MISMATCH', 'Razorpay order ID mismatch.');
-      }
-
-      const expectedSig = crypto
-        .createHmac('sha256', creds.keySecret)
-        .update(`${input.razorpayOrderId}|${input.razorpayPaymentId}`)
-        .digest('hex');
-
-      if (!timingSafeHexEquals(expectedSig, input.razorpaySignature)) {
-        order.status = 'failed';
-        order.failure_reason = 'Invalid cryptographic payment signature';
-        this.save();
-        throw new PremiumHttpError(400, 'INVALID_SIGNATURE', 'Payment signature verification failed.');
-      }
-
-      // Idempotent return if webhook, polling, or retry already completed this order
-      if (order.status === 'paid') {
-        const existingEnt = this.state.entitlements.find(
-          (e) => e.order_id === order!.order_id && !e.is_revoked
-        );
-        if (existingEnt) {
-          return { order, entitlement: existingEnt };
-        }
-      }
-
-      // Server-to-server verification against Razorpay Payments API to confirm amount & captured/authorized status
-      const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
-      const payRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(input.razorpayPaymentId)}`, {
-        method: 'GET',
-        headers: { Authorization: authHeader },
-      });
-      if (payRes.ok) {
-        const payData = (await payRes.json().catch(() => ({}))) as {
-          status?: string;
-          amount?: number;
-          currency?: string;
-          order_id?: string;
-        };
-        if (payData.order_id && payData.order_id !== input.razorpayOrderId) {
-          throw new PremiumHttpError(400, 'PAYMENT_ORDER_MISMATCH', 'Payment does not match order.');
-        }
-        if (typeof payData.amount === 'number' && payData.amount !== order.final_amount_paise) {
-          throw new PremiumHttpError(400, 'AMOUNT_TAMPER_DETECTED', 'Paid amount does not match expected total.');
-        }
-        if (payData.currency && payData.currency !== 'INR') {
-          throw new PremiumHttpError(400, 'CURRENCY_MISMATCH', 'Invalid payment currency.');
-        }
-        if (payData.status && !['captured', 'authorized'].includes(payData.status)) {
-          throw new PremiumHttpError(400, 'PAYMENT_NOT_CAPTURED', `Payment status is ${payData.status}.`);
-        }
-      }
-
-      return this.finalizePaidOrderInternal(order, input.razorpayPaymentId);
-    });
-  }
-
-  public async checkAndSyncRazorpayOrder(input: {
+  public async verifyAndCheckCashfreeOrder(input: {
     user: Profile;
     orderId?: string | null;
-    razorpayOrderId: string;
+    cashfreeOrderId: string;
   }): Promise<{
     paid: boolean;
     status: string;
     order?: PaymentOrderRecord;
     entitlement?: UserEntitlementRecord;
   }> {
-    const creds = getRazorpayCredentials();
+    const creds = getCashfreeCredentials();
     if (!creds.configured) {
       return { paid: false, status: 'gateway_unconfigured' };
     }
-    const rzpOrderId = input.razorpayOrderId.trim();
-    if (!rzpOrderId) {
-      throw new PremiumHttpError(400, 'ORDER_ID_REQUIRED', 'razorpay_order_id is required.');
-    }
 
-    return this.runWithLock(`order:${rzpOrderId}`, async () => {
+    const cfOrderId = assertSafeCashfreeOrderId(input.cashfreeOrderId);
+
+    return this.runWithLock(`order:${cfOrderId}`, async () => {
       let order = this.state.orders.find(
         (o) =>
           (input.orderId && o.order_id === input.orderId) ||
-          o.razorpay_order_id === rzpOrderId
+          o.cashfree_order_id === cfOrderId
       );
 
       if (!order) {
-        order =
-          (await this.reconstructOrderFromRazorpay(rzpOrderId, input.user)) ?? undefined;
+        order = (await this.reconstructOrderFromCashfree(cfOrderId, input.user)) ?? undefined;
       }
 
       if (!order) {
@@ -872,265 +924,255 @@ class PremiumStore {
       if (order.status === 'paid') {
         const finalized = await this.finalizePaidOrderInternal(
           order,
-          order.razorpay_payment_id || `rzp_paid_${rzpOrderId}`
+          order.cashfree_payment_id || `cf_paid_${cfOrderId}`
         );
         return { paid: true, status: 'paid', ...finalized };
       }
 
-      const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
+      // 1. Server-to-server order verification with Cashfree PG Orders API
+      const orderRes = await fetch(`${creds.apiBaseUrl}/orders/${encodeURIComponent(cfOrderId)}`, {
+        method: 'GET',
+        headers: buildCashfreeHeaders(creds),
+      });
 
-      // 1. Check /v1/orders/{id}/payments directly on Razorpay (works immediately for UPI QR even if checkout.js misses callback)
+      if (!orderRes.ok) {
+        return { paid: false, status: order.status, order };
+      }
+
+      const cfOrd = (await orderRes.json().catch(() => null)) as {
+        order_id?: string;
+        order_status?: string;
+        order_amount?: number;
+        order_currency?: string;
+      } | null;
+
+      if (!cfOrd) {
+        return { paid: false, status: order.status, order };
+      }
+
+      // 2. Fetch payment attempts for exact cf_payment_id and SUCCESS confirmation
+      let cfPaymentId: string | null = null;
+      let hasSuccessfulPayment = false;
       const paymentsRes = await fetch(
-        `https://api.razorpay.com/v1/orders/${encodeURIComponent(rzpOrderId)}/payments`,
+        `${creds.apiBaseUrl}/orders/${encodeURIComponent(cfOrderId)}/payments`,
         {
           method: 'GET',
-          headers: { Authorization: authHeader },
+          headers: buildCashfreeHeaders(creds),
         }
       );
 
       if (paymentsRes.ok) {
-        const paymentsBody = (await paymentsRes.json().catch(() => ({}))) as {
-          items?: Array<{
-            id?: string;
-            status?: string;
-            amount?: number;
-            currency?: string;
-          }>;
-        };
-        const items = Array.isArray(paymentsBody.items) ? paymentsBody.items : [];
-        const capturedPay = items.find(
-          (p) =>
-            p.status === 'captured' &&
-            Number(p.amount) === order!.final_amount_paise &&
-            (!p.currency || p.currency === 'INR')
-        );
-        if (capturedPay?.id) {
-          const finalized = await this.finalizePaidOrderInternal(order, capturedPay.id);
-          return { paid: true, status: 'paid', ...finalized };
-        }
-
-        const authorizedPay = items.find(
-          (p) =>
-            p.status === 'authorized' &&
-            Number(p.amount) === order!.final_amount_paise &&
-            (!p.currency || p.currency === 'INR')
-        );
-        if (authorizedPay?.id) {
-          // Attempt auto-capture on Razorpay; if already captured or capture succeeds, unlock!
-          const capRes = await fetch(
-            `https://api.razorpay.com/v1/payments/${encodeURIComponent(authorizedPay.id)}/capture`,
-            {
-              method: 'POST',
-              headers: {
-                Authorization: authHeader,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                amount: order.final_amount_paise,
-                currency: 'INR',
-              }),
-            }
+        const paymentsList = (await paymentsRes.json().catch(() => [])) as Array<{
+          cf_payment_id?: string | number;
+          payment_status?: string;
+          payment_amount?: number;
+          payment_currency?: string;
+        }>;
+        if (Array.isArray(paymentsList)) {
+          const successPay = paymentsList.find(
+            (p) =>
+              String(p.payment_status || '').toUpperCase() === 'SUCCESS' &&
+              Math.round(Number(p.payment_amount ?? 0) * 100) === order!.final_amount_paise &&
+              (!p.payment_currency || p.payment_currency === 'INR')
           );
-          let capturedNow = capRes.ok;
-          if (!capturedNow) {
-            const recheckRes = await fetch(
-              `https://api.razorpay.com/v1/payments/${encodeURIComponent(authorizedPay.id)}`,
-              {
-                method: 'GET',
-                headers: { Authorization: authHeader },
-              }
-            );
-            if (recheckRes.ok) {
-              const recheckBody = (await recheckRes.json().catch(() => null)) as {
-                status?: string;
-                amount?: number;
-                currency?: string;
-              } | null;
-              capturedNow =
-                recheckBody?.status === 'captured' &&
-                Number(recheckBody.amount) === order.final_amount_paise &&
-                (!recheckBody.currency || recheckBody.currency === 'INR');
-            }
-          }
-          if (capturedNow) {
-            const finalized = await this.finalizePaidOrderInternal(order, authorizedPay.id);
-            return { paid: true, status: 'paid', ...finalized };
+          if (successPay) {
+            hasSuccessfulPayment = true;
+            cfPaymentId = successPay.cf_payment_id ? String(successPay.cf_payment_id) : null;
           }
         }
       }
 
-      // 2. Fallback: check /v1/orders/{id} status directly
-      const orderRes = await fetch(
-        `https://api.razorpay.com/v1/orders/${encodeURIComponent(rzpOrderId)}`,
-        {
-          method: 'GET',
-          headers: { Authorization: authHeader },
-        }
-      );
-      if (orderRes.ok) {
-        const rzpOrd = (await orderRes.json().catch(() => null)) as {
-          status?: string;
-          amount?: number;
-          amount_paid?: number;
-        } | null;
-        if (
-          rzpOrd?.status === 'paid' &&
-          Number(rzpOrd.amount_paid ?? 0) >= order.final_amount_paise
-        ) {
-          const finalized = await this.finalizePaidOrderInternal(order, `rzp_paid_${rzpOrderId}`);
-          return { paid: true, status: 'paid', ...finalized };
-        }
+      const orderAmountPaise = Math.round(Number(cfOrd.order_amount ?? 0) * 100);
+      const isOrderPaid =
+        String(cfOrd.order_status || '').toUpperCase() === 'PAID' &&
+        (!cfOrd.order_currency || cfOrd.order_currency === 'INR') &&
+        orderAmountPaise === order.final_amount_paise;
+
+      if (isOrderPaid || hasSuccessfulPayment) {
+        const finalized = await this.finalizePaidOrderInternal(
+          order,
+          cfPaymentId || `cf_paid_${cfOrderId}`
+        );
+        return { paid: true, status: 'paid', ...finalized };
       }
 
-      return { paid: false, status: order.status, order };
+      const normalizedStatus = String(cfOrd.order_status || 'ACTIVE').toUpperCase();
+      if (normalizedStatus === 'EXPIRED' || normalizedStatus === 'TERMINATED') {
+        order.status = 'failed';
+        order.failure_reason = `Cashfree order status: ${normalizedStatus}`;
+        this.save();
+        return { paid: false, status: 'failed', order };
+      }
+
+      return { paid: false, status: normalizedStatus.toLowerCase(), order };
     });
   }
 
-  public async syncRecentRazorpayOrdersForUser(
+  public async syncPendingCashfreeOrdersForUser(
     user: Profile,
     force = false
   ): Promise<{ synced_count: number }> {
-    const creds = getRazorpayCredentials();
+    const creds = getCashfreeCredentials();
     if (!creds.configured) return { synced_count: 0 };
 
     const now = Date.now();
-    const lastSync = this.rzpSyncTimestamps.get(user.user_id) ?? 0;
-    const minCooldownMs = force ? 2500 : 12000;
+    const lastSync = this.cfSyncTimestamps.get(user.user_id) ?? 0;
+    const minCooldownMs = force ? 2500 : 10000;
     if (now - lastSync < minCooldownMs) {
       return { synced_count: 0 };
     }
-    this.rzpSyncTimestamps.set(user.user_id, now);
-    if (this.rzpSyncTimestamps.size > 500) {
-      const oldest = this.rzpSyncTimestamps.keys().next().value;
-      if (oldest !== undefined) this.rzpSyncTimestamps.delete(oldest);
+    this.cfSyncTimestamps.set(user.user_id, now);
+    if (this.cfSyncTimestamps.size > 500) {
+      const oldest = this.cfSyncTimestamps.keys().next().value;
+      if (oldest !== undefined) this.cfSyncTimestamps.delete(oldest);
     }
 
-    try {
-      const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
-      const res = await fetch('https://api.razorpay.com/v1/orders?count=25', {
-        method: 'GET',
-        headers: { Authorization: authHeader },
-      });
-      if (!res.ok) return { synced_count: 0 };
+    const dayAgoMs = Date.now() - 86_400_000;
+    const pendingOrders = this.state.orders
+      .filter(
+        (o) =>
+          o.user_id === user.user_id &&
+          o.gateway === 'cashfree' &&
+          o.status === 'created' &&
+          Boolean(o.cashfree_order_id) &&
+          Date.parse(o.created_at) >= dayAgoMs
+      )
+      .slice(0, 5);
 
-      const body = (await res.json().catch(() => ({}))) as {
-        items?: Array<{
-          id?: string;
-          status?: string;
-          amount?: number;
-          amount_paid?: number;
-          attempts?: number;
-          created_at?: number;
-          notes?: Record<string, string>;
-        }>;
-      };
-      const items = Array.isArray(body.items) ? body.items : [];
-      let syncedCount = 0;
-      let attemptedChecks = 0;
-      const dayAgoSec = Math.floor(Date.now() / 1000) - 86_400;
-
-      for (const rzpOrd of items) {
-        if (!rzpOrd.id) continue;
-        const notes = rzpOrd.notes ?? {};
-        const noteUserId = (notes.user_id || '').trim();
-        const noteEmail = (notes.user_email || '').trim().toLowerCase();
-        const belongsToUser =
-          (noteUserId && noteUserId === user.user_id) ||
-          (noteEmail && noteEmail === user.email.toLowerCase());
-        if (!belongsToUser) continue;
-
-        const isPaidOnRzp =
-          rzpOrd.status === 'paid' ||
-          (Number(rzpOrd.amount_paid ?? 0) > 0 &&
-            Number(rzpOrd.amount_paid ?? 0) >= Number(rzpOrd.amount ?? 0));
-        const isRecentAttempted =
-          !isPaidOnRzp &&
-          rzpOrd.status === 'attempted' &&
-          Number(rzpOrd.attempts ?? 0) > 0 &&
-          Number(rzpOrd.created_at ?? 0) >= dayAgoSec &&
-          attemptedChecks < 3;
-
-        if (!isPaidOnRzp && !isRecentAttempted) continue;
-        if (isRecentAttempted) attemptedChecks += 1;
-
-        const alreadyUnlocked = this.state.orders.some(
-          (o) =>
-            o.razorpay_order_id === rzpOrd.id &&
-            o.status === 'paid' &&
-            this.state.entitlements.some((e) => e.order_id === o.order_id && !e.is_revoked)
-        );
-        if (alreadyUnlocked) continue;
-
-        const checked = await this.checkAndSyncRazorpayOrder({
-          user,
-          razorpayOrderId: rzpOrd.id,
-        }).catch(() => ({ paid: false }));
-        if (checked.paid) {
-          syncedCount += 1;
-        }
+    let syncedCount = 0;
+    for (const pending of pendingOrders) {
+      if (!pending.cashfree_order_id) continue;
+      const checked = await this.verifyAndCheckCashfreeOrder({
+        user,
+        orderId: pending.order_id,
+        cashfreeOrderId: pending.cashfree_order_id,
+      }).catch(() => ({ paid: false }));
+      if (checked.paid) {
+        syncedCount += 1;
       }
-
-      return { synced_count: syncedCount };
-    } catch {
-      return { synced_count: 0 };
     }
+
+    return { synced_count: syncedCount };
   }
 
-  public async handleRazorpayWebhook(rawBody: Buffer, signatureHeader: string): Promise<{ handled: boolean; reason?: string }> {
-    const creds = getRazorpayCredentials();
-    const webhookSecret = creds.webhookSecret || creds.keySecret;
+  public async handleCashfreeWebhook(
+    rawBody: Buffer,
+    signatureHeader: string,
+    timestampHeader: string
+  ): Promise<{ handled: boolean; reason?: string }> {
+    const creds = getCashfreeCredentials();
+    const webhookSecret = creds.webhookSecret;
     if (!webhookSecret) {
-      return { handled: false, reason: 'Webhook secret not configured' };
+      return { handled: false, reason: 'Cashfree webhook secret not configured' };
     }
-    const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
-    if (!timingSafeHexEquals(expected, signatureHeader)) {
-      throw new PremiumHttpError(401, 'INVALID_WEBHOOK_SIGNATURE', 'Invalid Razorpay webhook signature.');
+
+    const cleanSig = signatureHeader.trim();
+    const cleanTs = timestampHeader.trim();
+    if (!cleanSig || !cleanTs || !/^\d{10,16}$/.test(cleanTs)) {
+      throw new PremiumHttpError(401, 'INVALID_WEBHOOK_HEADERS', 'Missing or invalid Cashfree webhook headers.');
+    }
+
+    const tsNum = Number(cleanTs);
+    const tsMs = tsNum > 1e12 ? tsNum : tsNum * 1000;
+    if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > 900_000) {
+      throw new PremiumHttpError(401, 'STALE_WEBHOOK_TIMESTAMP', 'Webhook timestamp expired or out of window.');
+    }
+
+    const signedPayload = `${cleanTs}${rawBody.toString('utf8')}`;
+    const expectedBase64 = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(signedPayload)
+      .digest('base64');
+
+    if (!timingSafeStringEquals(expectedBase64, cleanSig)) {
+      throw new PremiumHttpError(401, 'INVALID_WEBHOOK_SIGNATURE', 'Invalid Cashfree webhook signature.');
     }
 
     const event = JSON.parse(rawBody.toString('utf8')) as {
-      event?: string;
-      payload?: {
-        payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string; status?: string } };
-        order?: { entity?: { id?: string; amount_paid?: number } };
+      type?: string;
+      data?: {
+        order?: {
+          order_id?: string;
+          order_amount?: number;
+          order_currency?: string;
+          order_tags?: Record<string, string> | null;
+        };
+        payment?: {
+          cf_payment_id?: string | number;
+          payment_status?: string;
+          payment_amount?: number;
+          payment_currency?: string;
+        };
+        customer_details?: {
+          customer_id?: string;
+          customer_email?: string;
+          customer_name?: string;
+        };
       };
     };
 
-    if (event.event !== 'payment.captured' && event.event !== 'order.paid') {
-      return { handled: false, reason: `Ignored event ${event.event}` };
+    const paymentStatus = String(event.data?.payment?.payment_status || '').toUpperCase();
+    const isSuccessEvent =
+      event.type === 'PAYMENT_SUCCESS_WEBHOOK' || paymentStatus === 'SUCCESS';
+
+    if (!isSuccessEvent) {
+      return { handled: false, reason: `Ignored event ${event.type || paymentStatus}` };
     }
 
-    const paymentEntity = event.payload?.payment?.entity;
-    const rzpOrderId = paymentEntity?.order_id || event.payload?.order?.entity?.id;
-    const rzpPaymentId = paymentEntity?.id;
-    if (!rzpOrderId) {
-      return { handled: false, reason: 'Missing order_id in webhook payload' };
+    const rawOrderId = event.data?.order?.order_id;
+    if (!rawOrderId) {
+      return { handled: false, reason: 'Missing order_id in Cashfree webhook payload' };
     }
 
-    const order = this.state.orders.find((o) => o.razorpay_order_id === rzpOrderId);
+    const cfOrderId = assertSafeCashfreeOrderId(rawOrderId);
+    const cfPaymentId = event.data?.payment?.cf_payment_id
+      ? String(event.data.payment.cf_payment_id)
+      : `cf_webhook_${cfOrderId}`;
+
+    let order = this.state.orders.find((o) => o.cashfree_order_id === cfOrderId);
+    if (!order && creds.configured) {
+      const tags = event.data?.order?.order_tags ?? {};
+      const cust = event.data?.customer_details;
+      const fallbackUserId = (tags.user_id || '').trim();
+      const fallbackEmail = (tags.user_email || cust?.customer_email || '').trim();
+      if (fallbackUserId && fallbackEmail) {
+        order =
+          (await this.reconstructOrderFromCashfree(cfOrderId, {
+            user_id: fallbackUserId,
+            email: fallbackEmail,
+            full_name: cust?.customer_name || 'Student',
+          })) ?? undefined;
+      }
+    }
+
     if (!order) {
       return { handled: false, reason: 'Order not found locally' };
     }
 
-    if (
-      typeof paymentEntity?.amount === 'number' &&
-      paymentEntity.amount !== order.final_amount_paise
-    ) {
+    const paidPaise = Math.round(
+      Number(event.data?.payment?.payment_amount ?? event.data?.order?.order_amount ?? 0) * 100
+    );
+    if (paidPaise !== order.final_amount_paise) {
       return { handled: false, reason: 'Webhook amount mismatch' };
     }
 
-    await this.runWithLock(`order:${order.order_id}`, async () => {
-      await this.finalizePaidOrderInternal(order, rzpPaymentId || order.razorpay_payment_id || 'webhook_paid');
+    await this.runWithLock(`order:${cfOrderId}`, async () => {
+      await this.finalizePaidOrderInternal(order!, cfPaymentId);
     });
     return { handled: true };
   }
 
   private async finalizePaidOrderInternal(
     order: PaymentOrderRecord,
-    razorpayPaymentId: string
+    gatewayPaymentId: string
   ): Promise<{ order: PaymentOrderRecord; entitlement: UserEntitlementRecord }> {
     const now = new Date().toISOString();
     order.status = 'paid';
-    order.razorpay_payment_id = razorpayPaymentId;
+    if (order.gateway === 'cashfree') {
+      order.cashfree_payment_id = gatewayPaymentId;
+    } else {
+      order.razorpay_payment_id = gatewayPaymentId;
+    }
     order.paid_at = order.paid_at || now;
     order.failure_reason = null;
 
