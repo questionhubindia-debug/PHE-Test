@@ -199,7 +199,12 @@ export function PeAdminView({
         })}
       </div>
 
-      {activeTab === 'dashboard' && <AdminDashboardModule onNavigateTab={setActiveTab} />}
+      {activeTab === 'dashboard' && (
+        <AdminDashboardModule
+          onNavigateTab={setActiveTab}
+          onRequireAdminAuth={onRequireAdminAuth}
+        />
+      )}
 
       {activeTab === 'json_upload' && (
         <AdminJsonUploadModule

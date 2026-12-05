@@ -100,6 +100,18 @@ export function constantTimeStringEquals(a: string, b: string): boolean {
   return crypto.timingSafeEqual(digestA, digestB);
 }
 
+export const PASSCODE_ADMIN_USER_ID = '00000000-0000-4000-8000-000000000001';
+
+export function buildPasscodeAdminProfile(): Profile {
+  return {
+    user_id: PASSCODE_ADMIN_USER_ID,
+    full_name: 'Exam Administrator',
+    email: 'admin@thephysicaleducation.in',
+    role: 'admin',
+    created_at: '2026-01-01T00:00:00.000Z',
+  };
+}
+
 export interface SessionTokenPayload {
   sub: string;
   role: 'student' | 'admin';
@@ -326,6 +338,9 @@ class CbtStore {
   // ---- Auth & Profiles (Table 1: profiles) ----
 
   public getProfileById(userId: string): Profile | null {
+    if (userId === PASSCODE_ADMIN_USER_ID && Boolean(process.env.ADMIN_PASSCODE?.trim())) {
+      return buildPasscodeAdminProfile();
+    }
     return this.state.db.profiles.find((p) => p.user_id === userId) ?? null;
   }
 
@@ -451,22 +466,22 @@ class CbtStore {
     if (!constantTimeStringEquals(passcode, envPasscode)) {
       return null;
     }
-    let adminProfile = this.state.db.profiles.find((p) => p.role === 'admin');
+    let adminProfile = this.state.db.profiles.find((p) => p.user_id === PASSCODE_ADMIN_USER_ID);
     if (!adminProfile) {
-      adminProfile = {
-        user_id: crypto.randomUUID(),
-        full_name: 'Exam Administrator',
-        email: 'admin@thephysicaleducation.in',
-        role: 'admin',
-        created_at: new Date().toISOString(),
-      };
+      adminProfile = buildPasscodeAdminProfile();
+      // Remove legacy random-UUID passcode admin rows so sessions stay deterministic across serverless functions
+      this.state.db.profiles = this.state.db.profiles.filter(
+        (p) =>
+          !(
+            p.role === 'admin' &&
+            p.user_id !== this.state.claimed_admin_user_id &&
+            (p.email === 'admin@thephysicaleducation.in' || p.email === 'admin@kinesiscbt.edu')
+          )
+      );
       this.state.db.profiles.push(adminProfile);
       this.persist();
-    } else if (adminProfile.email === 'admin@kinesiscbt.edu') {
-      adminProfile.email = 'admin@thephysicaleducation.in';
-      this.persist();
     }
-    return adminProfile;
+    return { ...adminProfile };
   }
 
   // ---- Categories & Exam Catalog (Tables 2, 3, 4, 8) ----

@@ -3,7 +3,13 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import type { Profile } from '../types/database.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { getCachedTokenProfile, setCachedTokenProfile } from './cache.ts';
-import { cbtStore, signSessionToken, verifySessionToken } from './store.ts';
+import {
+  buildPasscodeAdminProfile,
+  cbtStore,
+  PASSCODE_ADMIN_USER_ID,
+  signSessionToken,
+  verifySessionToken,
+} from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 export interface AuthenticatedRequest extends Request {
@@ -95,6 +101,15 @@ async function resolveProfileFromToken(token: string): Promise<Profile | null> {
   // 2. Local HMAC session token (2-part: payload.sig) — verified locally in <0.1ms with zero Supabase Auth network call
   const payload = verifySessionToken(token);
   if (payload) {
+    if (
+      payload.sub === PASSCODE_ADMIN_USER_ID &&
+      payload.role === 'admin' &&
+      Boolean(process.env.ADMIN_PASSCODE?.trim())
+    ) {
+      const adminProfile = buildPasscodeAdminProfile();
+      setCachedTokenProfile(token, adminProfile, LOCAL_TOKEN_CACHE_TTL_MS);
+      return adminProfile;
+    }
     const profile = isSupabaseConfigured()
       ? (await supabaseStore.getProfileById(payload.sub)) ?? cbtStore.getProfileById(payload.sub)
       : cbtStore.getProfileById(payload.sub);

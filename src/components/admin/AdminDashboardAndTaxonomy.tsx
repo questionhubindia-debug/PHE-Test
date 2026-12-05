@@ -7,9 +7,13 @@ export type AdminModuleTab = 'dashboard' | 'json_upload' | 'catalog' | 'premium'
 
 interface AdminDashboardModuleProps {
   onNavigateTab: (tab: AdminModuleTab) => void;
+  onRequireAdminAuth?: () => void;
 }
 
-export function AdminDashboardModule({ onNavigateTab }: AdminDashboardModuleProps) {
+export function AdminDashboardModule({
+  onNavigateTab,
+  onRequireAdminAuth,
+}: AdminDashboardModuleProps) {
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +44,19 @@ export function AdminDashboardModule({ onNavigateTab }: AdminDashboardModuleProp
   }
 
   if (error || !summary) {
+    const isAuthErr = Boolean(error && /authentication|privileges|sign in/i.test(error));
     return (
-      <div className="rounded-xl border border-[#FECACA] bg-white p-6 text-xs text-[#B91C1C]">
-        {error || 'Unable to load dashboard summary.'}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-white p-6 text-xs text-[#B91C1C]">
+        <span>{error || 'Unable to load dashboard summary.'}</span>
+        {isAuthErr && onRequireAdminAuth && (
+          <button
+            type="button"
+            onClick={onRequireAdminAuth}
+            className="rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] cursor-pointer"
+          >
+            Re-authenticate Admin
+          </button>
+        )}
       </div>
     );
   }
