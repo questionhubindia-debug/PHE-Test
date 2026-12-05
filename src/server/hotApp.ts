@@ -273,6 +273,7 @@ export function registerHotApiRoutes(app: Express): void {
 
   app.get('/api/categories', async (_req: Request, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const categories = isSupabaseConfigured()
         ? await supabaseStore.listCategories()
         : cbtStore.listCategories();

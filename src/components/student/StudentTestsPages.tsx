@@ -36,19 +36,30 @@ import {
  * 1. TEST SERIES LISTING (/student/tests)
  * ============================================================================ */
 
+function normalizeSegmentSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export function StudentTestSeriesPage({
   initialSearch = '',
+  initialCategory = 'all',
   initialSort = 'latest',
   onNavigate,
 }: {
   initialSearch?: string;
+  initialCategory?: string;
   initialSort?: 'latest' | 'popular' | 'duration';
   onNavigate: (path: string) => void;
 }) {
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [typeFilter, setTypeFilter] = useState<'all' | 'full_length' | 'topic_wise'>('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState(
+    initialCategory && initialCategory !== 'all' ? initialCategory : 'all'
+  );
   const [subjectFilter, setSubjectFilter] = useState('all');
   const [sort, setSort] = useState<'latest' | 'popular' | 'duration'>(initialSort);
   const [page, setPage] = useState(1);
@@ -59,12 +70,28 @@ export function StudentTestSeriesPage({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setCategoryFilter(initialCategory && initialCategory !== 'all' ? initialCategory : 'all');
+    setPage(1);
+  }, [initialCategory]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
       setPage(1);
     }, 250);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
+
+  // Resolve slug-based segment filter (e.g., ?segment=up-tgt) to exact category_id
+  const resolvedCategoryId = (() => {
+    if (categoryFilter === 'all') return 'all';
+    const cats = data?.categories ?? [];
+    if (cats.some((c) => c.category_id === categoryFilter)) return categoryFilter;
+    const slugMatch = cats.find(
+      (c) => normalizeSegmentSlug(c.category_name) === normalizeSegmentSlug(categoryFilter)
+    );
+    return slugMatch?.category_id ?? categoryFilter;
+  })();
 
   const loadTests = useCallback(async () => {
     setLoading(true);
@@ -73,7 +100,7 @@ export function StudentTestSeriesPage({
       const payload = await studentApi.getTests({
         search: debouncedSearch,
         type: typeFilter,
-        category: categoryFilter,
+        category: resolvedCategoryId,
         subject: subjectFilter,
         sort,
         page,
@@ -85,16 +112,23 @@ export function StudentTestSeriesPage({
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, typeFilter, categoryFilter, subjectFilter, sort, page]);
+  }, [debouncedSearch, typeFilter, resolvedCategoryId, subjectFilter, sort, page]);
 
   useEffect(() => {
     void loadTests();
   }, [loadTests]);
 
+  const activeCategoryObj = (data?.categories ?? []).find(
+    (c) => c.category_id === resolvedCategoryId
+  );
+  const isUpTgtSegment =
+    Boolean(activeCategoryObj && activeCategoryObj.category_name.toLowerCase().includes('up tgt')) ||
+    normalizeSegmentSlug(categoryFilter) === 'up-tgt';
+
   const hasActiveFilters =
     Boolean(debouncedSearch) ||
     typeFilter !== 'all' ||
-    categoryFilter !== 'all' ||
+    resolvedCategoryId !== 'all' ||
     subjectFilter !== 'all';
 
   function resetFilters() {
@@ -110,10 +144,102 @@ export function StudentTestSeriesPage({
   return (
     <div className="space-y-6">
       <PageHeading
-        eyebrow="Published Catalog"
+        eyebrow="Exam Segments & Folders"
         title="Test Series"
-        description="Browse published full-length mock tests and topic-wise Physical Education drills."
+        description="Switch cleanly between the focused UP TGT (+3 / -1) exam folder and the unified Mock Tests bank."
       />
+
+      {/* Focused Exam Folder / Segment Tabs */}
+      {data && data.categories.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => {
+              setCategoryFilter('all');
+              setPage(1);
+            }}
+            className={`flex items-center justify-between rounded-2xl border p-4 text-left transition cursor-pointer ${
+              resolvedCategoryId === 'all'
+                ? 'border-[#8A1C7C] bg-[#FDF2FA] shadow-xs'
+                : 'border-[#E5E7EB] bg-white hover:border-[#D6A6CF]'
+            }`}
+          >
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
+                Complete Catalog
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-[#1A1D3D]">All Tests</div>
+              <div className="mt-0.5 text-xs text-[#5F6368]">UP TGT &amp; Mock Tests combined</div>
+            </div>
+            <Layers className="h-5 w-5 shrink-0 text-[#8A1C7C]" />
+          </button>
+
+          {data.categories.map((cat) => {
+            const active = resolvedCategoryId === cat.category_id;
+            const isUpTgt = cat.category_name.toLowerCase().includes('up tgt');
+            return (
+              <button
+                key={cat.category_id}
+                type="button"
+                onClick={() => {
+                  setCategoryFilter(cat.category_id);
+                  setPage(1);
+                }}
+                className={`flex items-center justify-between rounded-2xl border p-4 text-left transition cursor-pointer ${
+                  active
+                    ? isUpTgt
+                      ? 'border-[#8A1C7C] bg-gradient-to-br from-[#FDF2FA] to-white shadow-xs'
+                      : 'border-[#2563EB] bg-[#EFF6FF]/60 shadow-xs'
+                    : 'border-[#E5E7EB] bg-white hover:border-[#D6A6CF]'
+                }`}
+              >
+                <div>
+                  <div
+                    className={`text-[11px] font-bold uppercase tracking-[0.08em] ${
+                      isUpTgt ? 'text-[#8A1C7C]' : 'text-[#2563EB]'
+                    }`}
+                  >
+                    {isUpTgt ? 'Primary Focus · +3 / -1' : 'Consolidated Folder'}
+                  </div>
+                  <div className="mt-0.5 text-sm font-bold text-[#1A1D3D]">{cat.category_name}</div>
+                  <div className="mt-0.5 text-xs text-[#5F6368]">
+                    {isUpTgt
+                      ? '+3 marks correct · -1 negative marking'
+                      : 'All bilingual PE mock tests'}
+                  </div>
+                </div>
+                <Award
+                  className={`h-5 w-5 shrink-0 ${isUpTgt ? 'text-[#8A1C7C]' : 'text-[#2563EB]'}`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Focused UP TGT Segment Callout */}
+      {isUpTgtSegment && (
+        <div className="rounded-2xl border border-[#F3D1EC] bg-gradient-to-r from-[#1A1D3D] via-[#4C1566] to-[#8A1C7C] p-5 text-white">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#FACC15]">
+                UP TGT Physical Education · Focused Segment
+              </div>
+              <h2 className="mt-1 text-lg font-bold tracking-[-0.02em]">
+                UP TGT Examination Series (+3 Marks / -1 Negative Marking)
+              </h2>
+              <p className="mt-1 text-xs text-white/85">
+                Every paper in this folder follows the UP TGT scoring pattern: +3 marks for each correct response and -1 negative mark for each wrong answer.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold">
+              <span className="text-[#4ADE80] tabular-nums">+3 Correct</span>
+              <span className="text-white/40">|</span>
+              <span className="text-[#FCA5A5] tabular-nums">-1 Wrong</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Filter & Search Bar */}
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
@@ -122,7 +248,7 @@ export function StudentTestSeriesPage({
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { id: 'all', label: 'All Tests' },
+                { id: 'all', label: 'All Formats' },
                 { id: 'full_length', label: 'Full-Length' },
                 { id: 'topic_wise', label: 'Topic-Wise' },
               ] as const
@@ -175,15 +301,15 @@ export function StudentTestSeriesPage({
           }`}
         >
           <select
-            aria-label="Filter by exam category"
-            value={categoryFilter}
+            aria-label="Filter by exam folder"
+            value={resolvedCategoryId}
             onChange={(e) => {
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
             className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-medium text-[#111318] outline-none focus:border-[#2563EB]"
           >
-            <option value="all">All Categories</option>
+            <option value="all">All Folders</option>
             {(data?.categories ?? []).map((cat) => (
               <option key={cat.category_id} value={cat.category_id}>
                 {cat.category_name}
@@ -249,11 +375,19 @@ export function StudentTestSeriesPage({
         <ErrorState message={error} onRetry={() => void loadTests()} />
       ) : !data || data.items.length === 0 ? (
         <EmptyState
-          title={hasActiveFilters ? 'No matching tests found' : 'No published tests available yet'}
+          title={
+            isUpTgtSegment && !debouncedSearch
+              ? 'UP TGT Folder Ready for Papers'
+              : hasActiveFilters
+                ? 'No matching tests found'
+                : 'No published tests available yet'
+          }
           description={
-            hasActiveFilters
-              ? 'Try clearing your search term or switching category and subject filters.'
-              : 'Published PE mock examinations will appear here once released.'
+            isUpTgtSegment && !debouncedSearch
+              ? 'New UP TGT mock tests (+3 marks / -1 negative marking) uploaded via Admin will appear in this folder. You can also explore all existing bilingual papers in the Mock Tests folder.'
+              : hasActiveFilters
+                ? 'Try clearing your search term or switching category and subject filters.'
+                : 'Published PE mock examinations will appear here once released.'
           }
           action={
             hasActiveFilters ? (
@@ -262,7 +396,7 @@ export function StudentTestSeriesPage({
                 onClick={resetFilters}
                 className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463]"
               >
-                Reset All Filters
+                {isUpTgtSegment ? 'View Mock Tests Folder' : 'Reset All Filters'}
               </button>
             ) : undefined
           }

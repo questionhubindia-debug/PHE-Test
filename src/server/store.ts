@@ -35,6 +35,7 @@ import {
   DEPRECATED_SEED_QUESTION_IDS,
   DEPRECATED_SEED_SECTION_IDS,
   IDS,
+  LEGACY_CATEGORY_IDS,
   QUESTION_STIMULI,
 } from './seedData.ts';
 
@@ -238,6 +239,35 @@ class CbtStore {
       this.state.db.questions,
       (q) => !deprecatedQuestions.has(q.question_id)
     );
+
+    const legacyCatSet = new Set<string>(LEGACY_CATEGORY_IDS);
+    const hasLegacyCategories = this.state.db.exam_categories.some(
+      (c) =>
+        legacyCatSet.has(c.category_id) ||
+        (c.category_id === IDS.categories.mockTests && c.category_name === 'Physical Education')
+    );
+
+    if (hasLegacyCategories) {
+      const mockCat = this.state.db.exam_categories.find(
+        (c) => c.category_id === IDS.categories.mockTests
+      );
+      const mockSeed = seed.exam_categories.find((c) => c.category_id === IDS.categories.mockTests);
+      if (mockCat && mockSeed) {
+        mockCat.category_name = mockSeed.category_name;
+        mockCat.description = mockSeed.description;
+      } else if (mockSeed) {
+        this.state.db.exam_categories.push(mockSeed);
+      }
+      for (const exam of this.state.db.exams) {
+        if (legacyCatSet.has(exam.category_id)) {
+          exam.category_id = IDS.categories.mockTests;
+        }
+      }
+      this.state.db.exam_categories = this.state.db.exam_categories.filter(
+        (c) => !legacyCatSet.has(c.category_id)
+      );
+      changed = true;
+    }
 
     const existingCategoryIds = new Set(this.state.db.exam_categories.map((c) => c.category_id));
     for (const cat of seed.exam_categories) {
@@ -487,7 +517,102 @@ class CbtStore {
   // ---- Categories & Exam Catalog (Tables 2, 3, 4, 8) ----
 
   public listCategories(): ExamCategory[] {
-    return [...this.state.db.exam_categories];
+    return [...this.state.db.exam_categories].sort((a, b) =>
+      a.category_name.localeCompare(b.category_name)
+    );
+  }
+
+  public createCategory(name: string, description: string): ExamCategory {
+    const cleanName = name.trim().slice(0, 120);
+    if (cleanName.length < 2) {
+      throw new Error('Category name must be at least 2 characters.');
+    }
+    const exists = this.state.db.exam_categories.some(
+      (c) => c.category_name.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (exists) {
+      throw new Error(`Category "${cleanName}" already exists.`);
+    }
+    const category: ExamCategory = {
+      category_id: crypto.randomUUID(),
+      category_name: cleanName,
+      description: description.trim().slice(0, 400),
+    };
+    this.state.db.exam_categories.push(category);
+    this.persist();
+    return category;
+  }
+
+  public updateCategory(
+    categoryId: string,
+    patch: { category_name?: string; description?: string }
+  ): ExamCategory {
+    const cat = this.state.db.exam_categories.find((c) => c.category_id === categoryId);
+    if (!cat) throw new Error('Category not found.');
+    if (typeof patch.category_name === 'string') {
+      const cleanName = patch.category_name.trim().slice(0, 120);
+      if (cleanName.length < 2) {
+        throw new Error('Category name must be at least 2 characters.');
+      }
+      const dup = this.state.db.exam_categories.some(
+        (c) =>
+          c.category_id !== categoryId &&
+          c.category_name.toLowerCase() === cleanName.toLowerCase()
+      );
+      if (dup) throw new Error(`Category "${cleanName}" already exists.`);
+      cat.category_name = cleanName;
+    }
+    if (typeof patch.description === 'string') {
+      cat.description = patch.description.trim().slice(0, 400);
+    }
+    this.persist();
+    return { ...cat };
+  }
+
+  public deleteCategory(
+    categoryId: string,
+    reassignToCategoryId?: string | null
+  ): { reassigned_exams: number } {
+    const exists = this.state.db.exam_categories.some((c) => c.category_id === categoryId);
+    if (!exists) throw new Error('Category not found.');
+    const linked = this.state.db.exams.filter((e) => e.category_id === categoryId);
+    let reassigned = 0;
+    if (linked.length > 0) {
+      const targetId = (reassignToCategoryId || '').trim();
+      if (!targetId || targetId === categoryId) {
+        throw new Error(
+          `This category has ${linked.length} mock test(s). Select another category to move them into before deleting.`
+        );
+      }
+      const targetExists = this.state.db.exam_categories.some((c) => c.category_id === targetId);
+      if (!targetExists) {
+        throw new Error('Selected destination category does not exist.');
+      }
+      for (const exam of linked) {
+        exam.category_id = targetId;
+        reassigned += 1;
+      }
+    }
+    this.state.db.exam_categories = this.state.db.exam_categories.filter(
+      (c) => c.category_id !== categoryId
+    );
+    this.persist();
+    return { reassigned_exams: reassigned };
+  }
+
+  public bulkUpdateExamsCategory(examIds: string[], categoryId: string): number {
+    const targetExists = this.state.db.exam_categories.some((c) => c.category_id === categoryId);
+    if (!targetExists) throw new Error('Selected category does not exist.');
+    const idSet = new Set(examIds);
+    let updated = 0;
+    for (const exam of this.state.db.exams) {
+      if (idSet.has(exam.exam_id)) {
+        exam.category_id = categoryId;
+        updated += 1;
+      }
+    }
+    if (updated > 0) this.persist();
+    return updated;
   }
 
   public buildExamCatalogItem(exam: Exam): ExamCatalogItem {
@@ -1181,8 +1306,8 @@ class CbtStore {
       }
       this.state.db.exam_question_map = this.state.db.exam_question_map.filter((m) => m.exam_id !== examId);
       const uniqueIds = Array.from(new Set(input.question_ids));
-      const marks = input.marks && input.marks > 0 ? input.marks : 1;
-      const negMarks = input.negative_marks !== undefined && input.negative_marks >= 0 ? input.negative_marks : 0.25;
+      const marks = input.marks && input.marks > 0 ? input.marks : 3;
+      const negMarks = input.negative_marks !== undefined && input.negative_marks >= 0 ? input.negative_marks : 1;
       uniqueIds.forEach((qid, idx) => {
         this.state.db.exam_question_map.push({
           exam_id: examId,
@@ -1194,6 +1319,17 @@ class CbtStore {
         });
       });
       exam.total_marks = Number((uniqueIds.length * marks).toFixed(2));
+    } else if (input.marks !== undefined || input.negative_marks !== undefined) {
+      const mapped = this.state.db.exam_question_map.filter((m) => m.exam_id === examId);
+      let sumMarks = 0;
+      for (const m of mapped) {
+        if (input.marks !== undefined && input.marks > 0) m.marks = input.marks;
+        if (input.negative_marks !== undefined && input.negative_marks >= 0) {
+          m.negative_marks = input.negative_marks;
+        }
+        sumMarks += Number(m.marks);
+      }
+      exam.total_marks = Number(sumMarks.toFixed(2));
     }
 
     this.persist();

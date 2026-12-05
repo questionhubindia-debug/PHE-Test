@@ -96,7 +96,7 @@ export function buildPdfMockTests20Data(baseTimestamp = '2026-12-04T06:00:00.000
 
     exams.push({
       exam_id: examId,
-      category_id: rawTest.categoryId,
+      category_id: '22222222-2222-4222-8222-222222222201',
       exam_name: rawTest.examName,
       duration_minutes: rawTest.durationMinutes,
       total_marks: totalQuestions,

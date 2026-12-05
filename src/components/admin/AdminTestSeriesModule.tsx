@@ -18,6 +18,14 @@ export function AdminTestSeriesModule({
   const [approvedBank, setApprovedBank] = useState<EnrichedAdminQuestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+
+  // Bulk selection & actions state
+  const [selectedExamIds, setSelectedExamIds] = useState<Set<string>>(new Set());
+  const [bulkActionCategoryId, setBulkActionCategoryId] = useState(categories[0]?.category_id ?? '');
+  const [bulkActionPrice, setBulkActionPrice] = useState(49);
+  const [bulkActionMrp, setBulkActionMrp] = useState(149);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   // Builder modal state
   const [builderOpen, setBuilderOpen] = useState(false);
@@ -26,19 +34,24 @@ export function AdminTestSeriesModule({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const upTgtCategoryId =
+    categories.find((c) => c.category_name.toLowerCase().includes('up tgt'))?.category_id ??
+    categories[0]?.category_id ??
+    '';
+
   const [examName, setExamName] = useState('');
-  const [categoryId, setCategoryId] = useState(categories[0]?.category_id ?? '');
-  const [durationMinutes, setDurationMinutes] = useState(60);
-  const [language, setLanguage] = useState('English');
-  const [defaultMarks, setDefaultMarks] = useState(1);
-  const [negativeMarks, setNegativeMarks] = useState(0.25);
+  const [categoryId, setCategoryId] = useState(upTgtCategoryId);
+  const [durationMinutes, setDurationMinutes] = useState(120);
+  const [language, setLanguage] = useState('English & Hindi');
+  const [defaultMarks, setDefaultMarks] = useState(3);
+  const [negativeMarks, setNegativeMarks] = useState(1);
   const [unansweredScore, setUnansweredScore] = useState(0);
   const [attemptLimit, setAttemptLimit] = useState('');
   const [reviewPolicy, setReviewPolicy] = useState<'after_submit' | 'after_window' | 'never'>('after_submit');
   const [randomizeQuestions, setRandomizeQuestions] = useState(false);
   const [randomizeOptions, setRandomizeOptions] = useState(false);
   const [instructions, setInstructions] = useState(
-    'Each question carries 1 mark.\n0.25 marks will be deducted for each incorrect answer.\nThe test submits automatically when the timer reaches zero.'
+    'UP TGT Marking Scheme: Each question carries +3 marks.\n1 mark (-1) will be deducted for each incorrect answer.\nThe test submits automatically when the timer reaches zero.'
   );
   const [sectionsText, setSectionsText] = useState('Anatomy & Physiology, Sports Science');
   const [selectedQIds, setSelectedQIds] = useState<Set<string>>(new Set());
@@ -85,19 +98,28 @@ export function AdminTestSeriesModule({
     void loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!bulkActionCategoryId && upTgtCategoryId) {
+      setBulkActionCategoryId(upTgtCategoryId);
+    }
+  }, [upTgtCategoryId, bulkActionCategoryId]);
+
   function openNewBuilder() {
     setEditingTest(null);
     setExamName('');
-    setCategoryId(categories[0]?.category_id ?? '');
-    setDurationMinutes(60);
-    setLanguage('English');
-    setDefaultMarks(1);
-    setNegativeMarks(0.25);
+    setCategoryId(upTgtCategoryId);
+    setDurationMinutes(120);
+    setLanguage('English & Hindi');
+    setDefaultMarks(3);
+    setNegativeMarks(1);
     setUnansweredScore(0);
     setAttemptLimit('');
     setReviewPolicy('after_submit');
     setRandomizeQuestions(false);
     setRandomizeOptions(false);
+    setInstructions(
+      'UP TGT Marking Scheme: Each question carries +3 marks.\n1 mark (-1) will be deducted for each incorrect answer.\nThe test submits automatically when the timer reaches zero.'
+    );
     setSectionsText('Anatomy & Physiology, Sports Science');
     setSelectedQIds(new Set());
     setPublishNow(false);
@@ -236,10 +258,36 @@ export function AdminTestSeriesModule({
     }
   }
 
+  async function handleBulkUpdate(
+    patch: Omit<Parameters<typeof adminApi.bulkUpdateTestSeries>[0], 'exam_ids'>,
+    successMsg: string
+  ) {
+    if (selectedExamIds.size === 0) return;
+    setBulkBusy(true);
+    try {
+      await adminApi.bulkUpdateTestSeries({
+        exam_ids: Array.from(selectedExamIds),
+        ...patch,
+      });
+      onNotify(successMsg);
+      setSelectedExamIds(new Set());
+      await loadData();
+      onCatalogChanged();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Bulk update failed.');
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   const visibleTests = tests.filter((t) => {
-    if (statusFilter === 'all') return true;
-    return t.meta.status === statusFilter;
+    if (statusFilter !== 'all' && t.meta.status !== statusFilter) return false;
+    if (categoryFilter !== 'all' && t.category_id !== categoryFilter) return false;
+    return true;
   });
+
+  const allVisibleSelected =
+    visibleTests.length > 0 && visibleTests.every((t) => selectedExamIds.has(t.exam_id));
 
   const uniqueTopics = Array.from(new Set(approvedBank.map((q) => q.topic)));
 
@@ -269,12 +317,143 @@ export function AdminTestSeriesModule({
               {st === 'all' ? 'All tests' : st[0].toUpperCase() + st.slice(1)}
             </button>
           ))}
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs text-[#1A1D3D]"
+            aria-label="Filter by category"
+          >
+            <option value="all">All categories</option>
+            {categories.map((c) => (
+              <option key={c.category_id} value={c.category_id}>
+                {c.category_name}
+              </option>
+            ))}
+          </select>
         </div>
+
+        {selectedExamIds.size > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/70 px-4 py-3 text-xs">
+            <strong className="text-[#8A1C7C] tabular-nums">
+              {selectedExamIds.size} selected
+            </strong>
+            <span className="text-[#D1D5DB]">|</span>
+            <select
+              value={bulkActionCategoryId}
+              onChange={(e) => setBulkActionCategoryId(e.target.value)}
+              className="rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs"
+            >
+              {categories.map((c) => (
+                <option key={c.category_id} value={c.category_id}>
+                  Move to: {c.category_name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={bulkBusy || !bulkActionCategoryId}
+              onClick={() =>
+                void handleBulkUpdate(
+                  { category_id: bulkActionCategoryId },
+                  `Moved ${selectedExamIds.size} test(s) to selected category`
+                )
+              }
+              className="small-outline"
+            >
+              Move Category
+            </button>
+            <span className="text-[#D1D5DB]">|</span>
+            <input
+              type="number"
+              min={1}
+              max={100000}
+              value={bulkActionPrice}
+              onChange={(e) => setBulkActionPrice(Number(e.target.value))}
+              className="w-16 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
+              title="Price INR"
+            />
+            <input
+              type="number"
+              min={1}
+              max={200000}
+              value={bulkActionMrp}
+              onChange={(e) => setBulkActionMrp(Number(e.target.value))}
+              className="w-16 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
+              title="MRP INR"
+            />
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() =>
+                void handleBulkUpdate(
+                  {
+                    is_paid: true,
+                    price_inr: Math.max(1, Math.round(bulkActionPrice)),
+                    mrp_inr: Math.max(1, Math.round(bulkActionMrp)),
+                    included_in_pass: true,
+                  },
+                  `Updated ${selectedExamIds.size} test(s) to Paid ₹${bulkActionPrice}`
+                )
+              }
+              className="small-outline"
+            >
+              Set Paid
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() =>
+                void handleBulkUpdate(
+                  { is_paid: false, price_inr: 0, mrp_inr: 0, included_in_pass: false },
+                  `Set ${selectedExamIds.size} test(s) to Free`
+                )
+              }
+              className="small-outline"
+            >
+              Set Free
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() =>
+                void handleBulkUpdate(
+                  { status: 'published' },
+                  `Published ${selectedExamIds.size} test(s)`
+                )
+              }
+              className="small-outline"
+              style={{ color: '#15803d', borderColor: '#bbf7d0' }}
+            >
+              Publish
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedExamIds(new Set())}
+              className="ml-auto text-xs font-medium text-[#5F6368] hover:text-[#111318] cursor-pointer"
+            >
+              Clear selection
+            </button>
+          </div>
+        )}
 
         <div className="table-wrap">
           <table className="pe-table">
             <thead>
               <tr>
+                <th style={{ width: 32 }}>
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    aria-label="Select all visible mock tests"
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedExamIds(new Set(visibleTests.map((t) => t.exam_id)));
+                      } else {
+                        setSelectedExamIds(new Set());
+                      }
+                    }}
+                  />
+                </th>
                 <th>TITLE &amp; CATEGORY</th>
                 <th>QUESTIONS</th>
                 <th>DURATION</th>
@@ -287,12 +466,27 @@ export function AdminTestSeriesModule({
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>Loading test series…</td></tr>
+                <tr><td colSpan={9} style={{ textAlign: 'center', padding: 24 }}>Loading test series…</td></tr>
               ) : visibleTests.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>No test series match this filter.</td></tr>
+                <tr><td colSpan={9} style={{ textAlign: 'center', padding: 24 }}>No test series match this filter.</td></tr>
               ) : (
                 visibleTests.map((t) => (
                   <tr key={t.exam_id}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selectedExamIds.has(t.exam_id)}
+                        aria-label={`Select ${t.exam_name}`}
+                        onChange={() => {
+                          setSelectedExamIds((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(t.exam_id)) next.delete(t.exam_id);
+                            else next.add(t.exam_id);
+                            return next;
+                          });
+                        }}
+                      />
+                    </td>
                     <td>
                       <strong>{t.exam_name}</strong>
                       <small>{t.category_name} · {t.total_marks} marks</small>

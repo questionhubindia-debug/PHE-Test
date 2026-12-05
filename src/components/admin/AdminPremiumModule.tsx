@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   CreditCard,
+  IndianRupee,
   Plus,
+  RotateCcw,
+  Save,
+  Search,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -11,10 +15,23 @@ import {
 } from 'lucide-react';
 import {
   adminApi,
+  type AdminCategoryItem,
   type AdminPremiumOverview,
   type AdminTestSeriesItem,
 } from '../../lib/adminApi.ts';
-import type { CouponDiscountType, CouponScope } from '../../types/admin.ts';
+import type {
+  AdminStudentRecord,
+  CouponDiscountType,
+  CouponScope,
+  UserEntitlementRecord,
+} from '../../types/admin.ts';
+
+interface RowPriceDraft {
+  is_paid: boolean;
+  price_inr: number;
+  mrp_inr: number;
+  included_in_pass: boolean;
+}
 
 export function AdminPremiumModule({
   onCatalogChanged,
@@ -25,8 +42,12 @@ export function AdminPremiumModule({
 }) {
   const [overview, setOverview] = useState<AdminPremiumOverview | null>(null);
   const [tests, setTests] = useState<AdminTestSeriesItem[]>([]);
+  const [students, setStudents] = useState<AdminStudentRecord[]>([]);
+  const [categories, setCategories] = useState<AdminCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeSubTab, setActiveSubTab] = useState<'coupons' | 'entitlements' | 'orders'>('coupons');
+  const [activeSubTab, setActiveSubTab] = useState<
+    'subscriptions' | 'pricing' | 'coupons' | 'orders'
+  >('subscriptions');
 
   // All-Access Pass state
   const [passName, setPassName] = useState('');
@@ -36,6 +57,20 @@ export function AdminPremiumModule({
   const [passValidityDays, setPassValidityDays] = useState('365');
   const [passActive, setPassActive] = useState(true);
   const [savingPass, setSavingPass] = useState(false);
+
+  // Bulk & Per-Test Pricing state
+  const [bulkScope, setBulkScope] = useState<'all_paid' | 'all_tests' | 'category'>('all_paid');
+  const [bulkCategoryId, setBulkCategoryId] = useState('');
+  const [bulkMode, setBulkMode] = useState<'paid' | 'free'>('paid');
+  const [bulkPrice, setBulkPrice] = useState(49);
+  const [bulkMrp, setBulkMrp] = useState(149);
+  const [bulkIncludedInPass, setBulkIncludedInPass] = useState(true);
+  const [applyingBulkPrice, setApplyingBulkPrice] = useState(false);
+
+  const [pricingSearch, setPricingSearch] = useState('');
+  const [pricingCategoryFilter, setPricingCategoryFilter] = useState('all');
+  const [rowDrafts, setRowDrafts] = useState<Record<string, RowPriceDraft>>({});
+  const [savingRowId, setSavingRowId] = useState<string | null>(null);
 
   // Create Coupon form state
   const [couponCode, setCouponCode] = useState('');
@@ -48,21 +83,48 @@ export function AdminPremiumModule({
   const [expiresAt, setExpiresAt] = useState('');
   const [creatingCoupon, setCreatingCoupon] = useState(false);
 
-  // Manual Grant form state
+  // User Subscriptions Grant & Filter state
+  const [selectedStudentId, setSelectedStudentId] = useState('');
   const [grantEmail, setGrantEmail] = useState('');
-  const [grantScope, setGrantScope] = useState<'single_test' | 'all_access'>('single_test');
-  const [grantExamId, setGrantExamId] = useState('');
+  const [grantScope, setGrantScope] = useState<'all_access' | 'single_test'>('all_access');
+  const [selectedGrantExamIds, setSelectedGrantExamIds] = useState<Set<string>>(new Set());
+  const [grantExamSearch, setGrantExamSearch] = useState('');
+  const [grantValidityPreset, setGrantValidityPreset] = useState<'lifetime' | '30' | '90' | '180' | '365' | 'custom'>('365');
+  const [grantCustomDays, setGrantCustomDays] = useState('60');
   const [granting, setGranting] = useState(false);
+
+  const [subSearch, setSubSearch] = useState('');
+  const [subStatusFilter, setSubStatusFilter] = useState<'all' | 'active' | 'revoked'>('all');
+  const [subScopeFilter, setSubScopeFilter] = useState<'all' | 'all_access' | 'single_test'>('all');
+  const [updatingEntId, setUpdatingEntId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, ts] = await Promise.all([
+      const [ov, ts, st, cats] = await Promise.all([
         adminApi.getPremiumOverview(),
         adminApi.listTestSeries(),
+        adminApi.listStudents(),
+        adminApi.listCategories(),
       ]);
       setOverview(ov);
       setTests(ts.tests);
+      setStudents(st.students.filter((s) => s.role === 'student'));
+      setCategories(cats.categories);
+      if (!bulkCategoryId && cats.categories[0]) {
+        setBulkCategoryId(cats.categories[0].category_id);
+      }
+
+      const drafts: Record<string, RowPriceDraft> = {};
+      for (const t of ts.tests) {
+        drafts[t.exam_id] = {
+          is_paid: Boolean(t.meta.is_paid),
+          price_inr: Number(t.meta.price_inr ?? 1) || 1,
+          mrp_inr: Number(t.meta.mrp_inr ?? 99) || 99,
+          included_in_pass: t.meta.included_in_pass !== false,
+        };
+      }
+      setRowDrafts(drafts);
 
       setPassName(ov.pass_config.name);
       setPassTagline(ov.pass_config.tagline);
@@ -72,17 +134,12 @@ export function AdminPremiumModule({
         ov.pass_config.validity_days !== null ? String(ov.pass_config.validity_days) : ''
       );
       setPassActive(ov.pass_config.is_active);
-
-      const firstPaid = ts.tests.find((t) => t.meta.is_paid) ?? ts.tests[0];
-      if (firstPaid && !grantExamId) {
-        setGrantExamId(firstPaid.exam_id);
-      }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to load monetization overview.');
+      onNotify(err instanceof Error ? err.message : 'Unable to load subscriptions & pricing.');
     } finally {
       setLoading(false);
     }
-  }, [grantExamId, onNotify]);
+  }, [bulkCategoryId, onNotify]);
 
   useEffect(() => {
     void loadData();
@@ -100,13 +157,69 @@ export function AdminPremiumModule({
         validity_days: passValidityDays.trim() ? Number(passValidityDays) : null,
         is_active: passActive,
       });
-      onNotify('All-Access Pass pricing updated');
+      onNotify('All-Access Course / Batch Pass pricing updated');
       onCatalogChanged();
       await loadData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Unable to save pass pricing.');
     } finally {
       setSavingPass(false);
+    }
+  }
+
+  async function handleBulkPricingApply(e: FormEvent) {
+    e.preventDefault();
+    const targetExams = tests.filter((t) => {
+      if (bulkScope === 'all_paid') return Boolean(t.meta.is_paid);
+      if (bulkScope === 'category') return t.category_id === bulkCategoryId;
+      return true;
+    });
+    if (targetExams.length === 0) {
+      onNotify('No mock tests match the selected bulk pricing target.');
+      return;
+    }
+    setApplyingBulkPrice(true);
+    try {
+      const res = await adminApi.bulkUpdateTestSeries({
+        exam_ids: targetExams.map((t) => t.exam_id),
+        is_paid: bulkMode === 'paid',
+        price_inr: bulkMode === 'paid' ? Math.max(1, Math.round(Number(bulkPrice))) : 0,
+        mrp_inr: bulkMode === 'paid' ? Math.max(1, Math.round(Number(bulkMrp))) : 0,
+        included_in_pass: bulkMode === 'paid' ? bulkIncludedInPass : false,
+      });
+      onNotify(
+        bulkMode === 'paid'
+          ? `Updated ${res.updated_count} test(s) to ₹${bulkPrice} (MRP ₹${bulkMrp})`
+          : `Set ${res.updated_count} test(s) to Free`
+      );
+      onCatalogChanged();
+      await loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Bulk pricing update failed.');
+    } finally {
+      setApplyingBulkPrice(false);
+    }
+  }
+
+  async function handleSaveRowPrice(test: AdminTestSeriesItem) {
+    const draft = rowDrafts[test.exam_id];
+    if (!draft) return;
+    setSavingRowId(test.exam_id);
+    try {
+      await adminApi.updateTestSeries(test.exam_id, {
+        is_paid: draft.is_paid,
+        is_free_mock: !draft.is_paid,
+        price_inr: draft.is_paid ? Math.max(1, Math.round(Number(draft.price_inr))) : 0,
+        mrp_inr: draft.is_paid ? Math.max(1, Math.round(Number(draft.mrp_inr))) : 0,
+        included_in_pass: draft.included_in_pass,
+      });
+      onNotify(`Saved pricing for "${test.exam_name}"`);
+      onCatalogChanged();
+      await loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to save test price.');
+    } finally {
+      setSavingRowId(null);
     }
   }
 
@@ -158,37 +271,78 @@ export function AdminPremiumModule({
 
   async function handleGrantEntitlement(e: FormEvent) {
     e.preventDefault();
+    const chosenStudent = students.find((s) => s.user_id === selectedStudentId);
+    const emailToUse = (grantEmail.trim() || chosenStudent?.email || '').trim();
+    if (!chosenStudent && !emailToUse) {
+      onNotify('Select a registered student or enter their email address.');
+      return;
+    }
+    if (grantScope === 'single_test' && selectedGrantExamIds.size === 0) {
+      onNotify('Select at least one mock test to grant.');
+      return;
+    }
+
+    let validityDays: number | null = null;
+    if (grantValidityPreset === 'lifetime') {
+      validityDays = null;
+    } else if (grantValidityPreset === 'custom') {
+      const parsed = Math.round(Number(grantCustomDays));
+      if (!Number.isFinite(parsed) || parsed < 1) {
+        onNotify('Enter a valid number of days.');
+        return;
+      }
+      validityDays = parsed;
+    } else {
+      validityDays = Number(grantValidityPreset);
+    }
+
     setGranting(true);
     try {
-      await adminApi.grantEntitlement({
-        email: grantEmail.trim(),
+      const res = await adminApi.grantEntitlement({
+        user_id: chosenStudent?.user_id,
+        email: emailToUse || undefined,
         scope: grantScope,
-        exam_id: grantScope === 'single_test' ? grantExamId : null,
+        exam_ids: grantScope === 'single_test' ? Array.from(selectedGrantExamIds) : undefined,
+        validity_days: validityDays,
       });
+      const count = res.entitlements?.length ?? 1;
       setGrantEmail('');
-      onNotify('Access granted to student');
+      setSelectedStudentId('');
+      setSelectedGrantExamIds(new Set());
+      onNotify(
+        grantScope === 'all_access'
+          ? 'All-Access Batch Pass granted to student'
+          : `Granted ${count} mock test subscription(s)`
+      );
       await loadData();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to grant access.');
+      onNotify(err instanceof Error ? err.message : 'Unable to grant subscription.');
     } finally {
       setGranting(false);
     }
   }
 
-  async function handleRevokeEntitlement(id: string) {
+  async function handleUpdateSubscription(
+    ent: UserEntitlementRecord,
+    patch: { validity_days?: number | null; is_revoked?: boolean },
+    label: string
+  ) {
+    setUpdatingEntId(ent.entitlement_id);
     try {
-      await adminApi.revokeEntitlement(id);
-      onNotify('Student access revoked');
+      await adminApi.updateEntitlement(ent.entitlement_id, patch);
+      onNotify(label);
       await loadData();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to revoke access.');
+      onNotify(err instanceof Error ? err.message : 'Unable to update subscription.');
+    } finally {
+      setUpdatingEntId(null);
     }
   }
 
   if (loading && !overview) {
     return (
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-8 text-center text-xs text-[#5F6368]">
-        Loading coupons, pricing, and payment gateway status…
+        Loading user subscriptions, pricing, and payment gateway status…
       </div>
     );
   }
@@ -196,36 +350,86 @@ export function AdminPremiumModule({
   if (!overview) {
     return (
       <div className="rounded-xl border border-[#FECACA] bg-white p-6 text-xs text-[#B91C1C]">
-        Unable to load monetization controls.
+        Unable to load subscription and pricing controls.
       </div>
     );
   }
 
+  const nowMs = Date.now();
+  const isEntExpired = (e: UserEntitlementRecord) =>
+    Boolean(e.expires_at && !Number.isNaN(Date.parse(e.expires_at)) && Date.parse(e.expires_at) < nowMs);
+  const activeEntitlementsCount = overview.entitlements.filter(
+    (e) => !e.is_revoked && !isEntExpired(e)
+  ).length;
   const paidOrdersCount = overview.orders.filter((o) => o.status === 'paid').length;
   const totalRevenueInr = Math.round(
     overview.orders
       .filter((o) => o.status === 'paid')
       .reduce((sum, o) => sum + o.final_amount_paise, 0) / 100
   );
-  const activeEntitlementsCount = overview.entitlements.filter((e) => !e.is_revoked).length;
   const paidTestsCount = tests.filter((t) => t.meta.is_paid).length;
+
+  const filteredEntitlements = overview.entitlements.filter((ent) => {
+    if (subStatusFilter === 'active' && (ent.is_revoked || isEntExpired(ent))) return false;
+    if (subStatusFilter === 'revoked' && !ent.is_revoked) return false;
+    if (subScopeFilter !== 'all' && ent.scope !== subScopeFilter) return false;
+    if (subSearch.trim()) {
+      const q = subSearch.trim().toLowerCase();
+      return (
+        (ent.user_name || '').toLowerCase().includes(q) ||
+        (ent.user_email || '').toLowerCase().includes(q) ||
+        (ent.exam_name || '').toLowerCase().includes(q) ||
+        (ent.coupon_code || '').toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const filteredPricingTests = tests.filter((t) => {
+    if (pricingCategoryFilter !== 'all' && t.category_id !== pricingCategoryFilter) return false;
+    if (pricingSearch.trim()) {
+      const q = pricingSearch.trim().toLowerCase();
+      return (
+        t.exam_name.toLowerCase().includes(q) ||
+        t.category_name.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const grantableTests = tests.filter((t) => {
+    if (!grantExamSearch.trim()) return true;
+    const q = grantExamSearch.trim().toLowerCase();
+    return t.exam_name.toLowerCase().includes(q) || t.category_name.toLowerCase().includes(q);
+  });
 
   return (
     <div className="space-y-6">
-      {/* Top Gateway & Revenue KPIs */}
+      {/* Top 4 KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
-            <span>Cashfree Gateway</span>
-            <CreditCard className="h-4 w-4 text-[#8A1C7C]" />
+            <span>Active Subscriptions</span>
+            <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
           </div>
-          <div className="mt-2 text-base font-bold text-[#1A1D3D]">
-            {overview.payments_configured ? 'Live Ready' : 'Keys Pending'}
+          <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+            {activeEntitlementsCount}
           </div>
-          <div className="mt-1 text-xs text-[#5F6368]">
-            {overview.payments_configured
-              ? 'Server Cashfree API & webhook verification active'
-              : 'Add CASHFREE_APP_ID & CASHFREE_SECRET_KEY in env'}
+          <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
+            {overview.entitlements.length} total records across users
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
+            <span>All-Access Pass Price</span>
+            <IndianRupee className="h-4 w-4 text-[#8A1C7C]" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+            ₹{overview.pass_config.price_inr}
+          </div>
+          <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
+            MRP ₹{overview.pass_config.mrp_inr} · {overview.pass_config.is_active ? 'Active' : 'Disabled'}
           </div>
         </div>
 
@@ -242,19 +446,6 @@ export function AdminPremiumModule({
 
         <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
-            <span>Active Unlocks</span>
-            <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
-            {activeEntitlementsCount}
-          </div>
-          <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
-            {overview.redemptions.length} coupon redemptions
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
             <span>Collected Revenue</span>
             <Sparkles className="h-4 w-4 text-[#8A1C7C]" />
           </div>
@@ -262,106 +453,19 @@ export function AdminPremiumModule({
             ₹{totalRevenueInr}
           </div>
           <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
-            across {paidOrdersCount} completed order(s)
+            {paidOrdersCount} paid · Cashfree {overview.payments_configured ? 'Live' : 'Pending'}
           </div>
         </div>
       </div>
 
-      {/* All-Access Pass Pricing Card */}
-      <form
-        onSubmit={(e) => void handleSavePassConfig(e)}
-        className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-[#1A1D3D]">All-Access Pass Pricing</h2>
-            <p className="text-xs text-[#5F6368]">
-              Students can unlock all paid Physical Education mock tests together with one pass.
-            </p>
-          </div>
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1A1D3D] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={passActive}
-              onChange={(e) => setPassActive(e.target.checked)}
-            />
-            Pass Enabled
-          </label>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="block text-xs font-semibold text-slate-700 lg:col-span-2">
-            Pass Name
-            <input
-              type="text"
-              required
-              value={passName}
-              onChange={(e) => setPassName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-            />
-          </label>
-          <label className="block text-xs font-semibold text-slate-700">
-            Selling Price (₹)
-            <input
-              type="number"
-              min={1}
-              required
-              value={passPrice}
-              onChange={(e) => setPassPrice(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tabular-nums"
-            />
-          </label>
-          <label className="block text-xs font-semibold text-slate-700">
-            MRP (₹)
-            <input
-              type="number"
-              min={1}
-              required
-              value={passMrp}
-              onChange={(e) => setPassMrp(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tabular-nums"
-            />
-          </label>
-          <label className="block text-xs font-semibold text-slate-700">
-            Validity (Days)
-            <input
-              type="number"
-              min={1}
-              placeholder="Lifetime"
-              value={passValidityDays}
-              onChange={(e) => setPassValidityDays(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tabular-nums"
-            />
-          </label>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="block flex-1 text-xs font-semibold text-slate-700">
-            Tagline Shown on Checkout Card
-            <input
-              type="text"
-              value={passTagline}
-              onChange={(e) => setPassTagline(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={savingPass}
-            className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {savingPass ? 'Saving…' : 'Save Pass Config'}
-          </button>
-        </div>
-      </form>
-
-      {/* Sub-tabs for Coupons / Entitlements / Orders */}
+      {/* 4 Sub-tabs */}
       <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white p-1">
         {(
           [
+            { id: 'subscriptions', label: `User Subscriptions (${activeEntitlementsCount})` },
+            { id: 'pricing', label: `Course & Test Pricing (${tests.length})` },
             { id: 'coupons', label: `Coupon Codes (${overview.coupons.length})` },
-            { id: 'entitlements', label: `Student Unlocks (${activeEntitlementsCount})` },
-            { id: 'orders', label: `Orders & Redemptions (${overview.orders.length})` },
+            { id: 'orders', label: `Orders & Revenue (${overview.orders.length})` },
           ] as const
         ).map((tab) => (
           <button
@@ -379,7 +483,754 @@ export function AdminPremiumModule({
         ))}
       </div>
 
-      {/* Sub-Tab 1: Coupons */}
+      {/* Sub-Tab 1: User Subscriptions Management */}
+      {activeSubTab === 'subscriptions' && (
+        <div className="space-y-5">
+          <form
+            onSubmit={(e) => void handleGrantEntitlement(e)}
+            className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <UserPlus className="h-4 w-4 text-[#8A1C7C]" />
+              <div>
+                <h3 className="text-sm font-semibold text-[#1A1D3D]">
+                  Grant or Assign User Subscription
+                </h3>
+                <p className="text-xs text-[#5F6368]">
+                  Unlock the All-Access Batch Pass or specific mock tests for any registered student with custom validity.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="block text-xs font-semibold text-[#374151]">
+                Pick Registered Student
+                <select
+                  value={selectedStudentId}
+                  onChange={(e) => {
+                    setSelectedStudentId(e.target.value);
+                    const found = students.find((s) => s.user_id === e.target.value);
+                    if (found) setGrantEmail(found.email);
+                  }}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
+                >
+                  <option value="">— Select student ({students.length}) —</option>
+                  {students.map((s) => (
+                    <option key={s.user_id} value={s.user_id}>
+                      {s.full_name} ({s.email})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block text-xs font-semibold text-[#374151]">
+                Or Enter Student Email
+                <input
+                  type="email"
+                  value={grantEmail}
+                  onChange={(e) => {
+                    setGrantEmail(e.target.value);
+                    if (selectedStudentId) setSelectedStudentId('');
+                  }}
+                  placeholder="student@example.com"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </label>
+
+              <label className="block text-xs font-semibold text-[#374151]">
+                Subscription Plan
+                <select
+                  value={grantScope}
+                  onChange={(e) =>
+                    setGrantScope(e.target.value === 'all_access' ? 'all_access' : 'single_test')
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
+                >
+                  <option value="all_access">All-Access Batch Pass (All Paid Tests)</option>
+                  <option value="single_test">Specific Mock Test(s)</option>
+                </select>
+              </label>
+
+              <label className="block text-xs font-semibold text-[#374151]">
+                Validity Duration
+                <div className="mt-1 flex gap-1.5">
+                  <select
+                    value={grantValidityPreset}
+                    onChange={(e) =>
+                      setGrantValidityPreset(
+                        e.target.value as 'lifetime' | '30' | '90' | '180' | '365' | 'custom'
+                      )
+                    }
+                    className="flex-1 rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs"
+                  >
+                    <option value="365">1 Year (365d)</option>
+                    <option value="180">6 Months (180d)</option>
+                    <option value="90">3 Months (90d)</option>
+                    <option value="30">30 Days</option>
+                    <option value="lifetime">Lifetime</option>
+                    <option value="custom">Custom Days…</option>
+                  </select>
+                  {grantValidityPreset === 'custom' && (
+                    <input
+                      type="number"
+                      min={1}
+                      max={3650}
+                      value={grantCustomDays}
+                      onChange={(e) => setGrantCustomDays(e.target.value)}
+                      className="w-20 rounded-lg border border-[#D1D5DB] px-2 py-2 text-xs tabular-nums"
+                      placeholder="Days"
+                    />
+                  )}
+                </div>
+              </label>
+            </div>
+
+            {grantScope === 'single_test' && (
+              <div className="rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#1A1D3D] tabular-nums">
+                    Select Mock Tests to Grant ({selectedGrantExamIds.size} selected)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={grantExamSearch}
+                      onChange={(e) => setGrantExamSearch(e.target.value)}
+                      placeholder="Filter tests…"
+                      className="w-44 rounded-md border border-[#D1D5DB] bg-white px-2.5 py-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedGrantExamIds(new Set(grantableTests.map((t) => t.exam_id)))
+                      }
+                      className="text-[11px] font-semibold text-[#8A1C7C] hover:underline cursor-pointer"
+                    >
+                      Select all
+                    </button>
+                    {selectedGrantExamIds.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedGrantExamIds(new Set())}
+                        className="text-[11px] font-semibold text-[#5F6368] hover:underline cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="grid max-h-44 gap-1.5 overflow-y-auto sm:grid-cols-2 pr-1">
+                  {grantableTests.map((t) => {
+                    const checked = selectedGrantExamIds.has(t.exam_id);
+                    return (
+                      <label
+                        key={t.exam_id}
+                        className="flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs cursor-pointer hover:border-[#8A1C7C]"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            setSelectedGrantExamIds((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(t.exam_id)) next.delete(t.exam_id);
+                              else next.add(t.exam_id);
+                              return next;
+                            });
+                          }}
+                        />
+                        <span className="truncate text-[#1A1D3D] font-medium">{t.exam_name}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-[#5F6368] tabular-nums">
+                          {t.meta.is_paid ? `₹${t.meta.price_inr ?? 1}` : 'Free'}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={granting}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                {granting ? 'Granting…' : 'Grant Subscription'}
+              </button>
+            </div>
+          </form>
+
+          {/* Subscriptions Ledger */}
+          <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] px-5 py-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['all', 'active', 'revoked'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setSubStatusFilter(st)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                      subStatusFilter === st
+                        ? 'bg-[#FDF2FA] text-[#8A1C7C]'
+                        : 'text-[#5F6368] hover:text-[#1A1D3D]'
+                    }`}
+                  >
+                    {st === 'all' ? 'All' : st[0].toUpperCase() + st.slice(1)}
+                  </button>
+                ))}
+                <span className="mx-1 text-[#D1D5DB]">|</span>
+                {(
+                  [
+                    { id: 'all', label: 'All Scopes' },
+                    { id: 'all_access', label: 'Batch Pass' },
+                    { id: 'single_test', label: 'Single Tests' },
+                  ] as const
+                ).map((sc) => (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => setSubScopeFilter(sc.id)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                      subScopeFilter === sc.id
+                        ? 'bg-[#FDF2FA] text-[#8A1C7C]'
+                        : 'text-[#5F6368] hover:text-[#1A1D3D]'
+                    }`}
+                  >
+                    {sc.label}
+                  </button>
+                ))}
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#5F6368]" />
+                <input
+                  type="text"
+                  value={subSearch}
+                  onChange={(e) => setSubSearch(e.target.value)}
+                  placeholder="Search student or test…"
+                  className="w-56 rounded-lg border border-[#D1D5DB] pl-8 pr-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
+                  <tr>
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-4 py-3">Plan / Mock Test</th>
+                    <th className="px-4 py-3">Source</th>
+                    <th className="px-4 py-3">Expires</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Manage Subscription</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAECEF]">
+                  {filteredEntitlements.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#5F6368]">
+                        No matching user subscriptions found.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredEntitlements.map((ent) => {
+                      const expired = isEntExpired(ent);
+                      const busy = updatingEntId === ent.entitlement_id;
+                      return (
+                        <tr key={ent.entitlement_id} className="hover:bg-[#FAFAFC]">
+                          <td className="px-4 py-3">
+                            <div className="font-semibold text-[#1A1D3D]">
+                              {ent.user_name || 'Student'}
+                            </div>
+                            <div className="text-[11px] text-[#5F6368]">
+                              {ent.user_email || ent.user_id}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-[#1A1D3D]">
+                              {ent.scope === 'all_access'
+                                ? ent.exam_name || 'All-Access Batch Pass'
+                                : ent.exam_name || ent.exam_id || 'Single Mock'}
+                            </div>
+                            <div className="text-[11px] text-[#5F6368]">
+                              Granted {new Date(ent.granted_at).toLocaleDateString()}
+                              {ent.coupon_code ? ` · Coupon ${ent.coupon_code}` : ''}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-[#4B5563] capitalize">
+                            {ent.source.replace('_', ' ')}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums text-[#4B5563]">
+                            {ent.expires_at
+                              ? new Date(ent.expires_at).toLocaleDateString()
+                              : 'Lifetime'}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`text-xs font-semibold ${
+                                ent.is_revoked
+                                  ? 'text-[#B91C1C]'
+                                  : expired
+                                    ? 'text-[#B45309]'
+                                    : 'text-[#15803D]'
+                              }`}
+                            >
+                              {ent.is_revoked ? 'Revoked' : expired ? 'Expired' : 'Active'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                              {!ent.is_revoked ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleUpdateSubscription(
+                                        ent,
+                                        { validity_days: 30 },
+                                        'Validity set to 30 days from today'
+                                      )
+                                    }
+                                    className="rounded-md border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                                  >
+                                    30d
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleUpdateSubscription(
+                                        ent,
+                                        { validity_days: 365 },
+                                        'Validity set to 1 year from today'
+                                      )
+                                    }
+                                    className="rounded-md border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                                  >
+                                    1 Yr
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleUpdateSubscription(
+                                        ent,
+                                        { validity_days: null },
+                                        'Updated to Lifetime access'
+                                      )
+                                    }
+                                    className="rounded-md border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                                  >
+                                    Lifetime
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleUpdateSubscription(
+                                        ent,
+                                        { is_revoked: true },
+                                        'Student subscription revoked'
+                                      )
+                                    }
+                                    className="rounded-md border border-[#FECACA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                                  >
+                                    Revoke
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void handleUpdateSubscription(
+                                      ent,
+                                      { is_revoked: false },
+                                      'Student subscription restored'
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#15803D] hover:bg-[#DCFCE7] cursor-pointer"
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                  Restore
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-Tab 2: Course / Batch Pass & Per-Test Pricing */}
+      {activeSubTab === 'pricing' && (
+        <div className="space-y-6">
+          {/* All-Access Course / Batch Pass Config */}
+          <form
+            onSubmit={(e) => void handleSavePassConfig(e)}
+            className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-[#1A1D3D]">
+                  All-Access Course / Batch Pass Pricing
+                </h2>
+                <p className="text-xs text-[#5F6368]">
+                  Set the master course pass name, selling price, MRP, and validity shown to students at checkout.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1A1D3D] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={passActive}
+                  onChange={(e) => setPassActive(e.target.checked)}
+                />
+                Pass Enabled
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <label className="block text-xs font-semibold text-[#374151] lg:col-span-2">
+                Course / Pass Name
+                <input
+                  type="text"
+                  required
+                  value={passName}
+                  onChange={(e) => setPassName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Selling Price (₹)
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={passPrice}
+                  onChange={(e) => setPassPrice(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                MRP (₹)
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={passMrp}
+                  onChange={(e) => setPassMrp(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Validity (Days)
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Lifetime"
+                  value={passValidityDays}
+                  onChange={(e) => setPassValidityDays(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label className="block flex-1 text-xs font-semibold text-[#374151]">
+                Tagline Shown on Checkout Card
+                <input
+                  type="text"
+                  value={passTagline}
+                  onChange={(e) => setPassTagline(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={savingPass}
+                className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {savingPass ? 'Saving…' : 'Save Course Pass'}
+              </button>
+            </div>
+          </form>
+
+          {/* Bulk Pricing Tool */}
+          <form
+            onSubmit={(e) => void handleBulkPricingApply(e)}
+            className="rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/50 p-5 space-y-3"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-[#8A1C7C]">
+                Bulk Course &amp; Mock Test Price Setter
+              </h3>
+              <p className="text-xs text-[#5F6368]">
+                Update the selling price, MRP, or Free/Paid status across multiple mock tests in one step.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end">
+              <label className="block text-xs font-semibold text-[#374151]">
+                Apply To
+                <select
+                  value={bulkScope}
+                  onChange={(e) =>
+                    setBulkScope(e.target.value as 'all_paid' | 'all_tests' | 'category')
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs"
+                >
+                  <option value="all_paid">All Paid Tests ({paidTestsCount})</option>
+                  <option value="all_tests">Every Mock Test ({tests.length})</option>
+                  <option value="category">Specific Category…</option>
+                </select>
+              </label>
+
+              {bulkScope === 'category' && (
+                <label className="block text-xs font-semibold text-[#374151]">
+                  Category
+                  <select
+                    value={bulkCategoryId}
+                    onChange={(e) => setBulkCategoryId(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.category_id} value={c.category_id}>
+                        {c.category_name} ({c.exam_count})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label className="block text-xs font-semibold text-[#374151]">
+                Access Type
+                <select
+                  value={bulkMode}
+                  onChange={(e) => setBulkMode(e.target.value === 'free' ? 'free' : 'paid')}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs"
+                >
+                  <option value="paid">Paid</option>
+                  <option value="free">Free</option>
+                </select>
+              </label>
+
+              {bulkMode === 'paid' && (
+                <>
+                  <label className="block text-xs font-semibold text-[#374151]">
+                    Selling Price (₹)
+                    <input
+                      type="number"
+                      min={1}
+                      max={100000}
+                      value={bulkPrice}
+                      onChange={(e) => setBulkPrice(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs tabular-nums"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-[#374151]">
+                    MRP (₹)
+                    <input
+                      type="number"
+                      min={1}
+                      max={200000}
+                      value={bulkMrp}
+                      onChange={(e) => setBulkMrp(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs tabular-nums"
+                    />
+                  </label>
+                </>
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                {bulkMode === 'paid' && (
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#374151] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bulkIncludedInPass}
+                      onChange={(e) => setBulkIncludedInPass(e.target.checked)}
+                    />
+                    Include in Batch Pass
+                  </label>
+                )}
+                <button
+                  type="submit"
+                  disabled={applyingBulkPrice}
+                  className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                >
+                  {applyingBulkPrice ? 'Applying…' : 'Apply Bulk Price'}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* Per-Test Pricing Table */}
+          <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] px-5 py-4">
+              <div>
+                <h3 className="text-sm font-semibold text-[#1A1D3D]">
+                  Individual Mock Test Pricing ({filteredPricingTests.length})
+                </h3>
+                <p className="text-xs text-[#5F6368]">
+                  Edit Free/Paid status, selling price, MRP, or Batch Pass inclusion for any test.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={pricingCategoryFilter}
+                  onChange={(e) => setPricingCategoryFilter(e.target.value)}
+                  className="rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
+                >
+                  <option value="all">All Categories</option>
+                  {categories.map((c) => (
+                    <option key={c.category_id} value={c.category_id}>
+                      {c.category_name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={pricingSearch}
+                  onChange={(e) => setPricingSearch(e.target.value)}
+                  placeholder="Search test title…"
+                  className="w-48 rounded-lg border border-[#D1D5DB] px-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
+                  <tr>
+                    <th className="px-4 py-3">Mock Test</th>
+                    <th className="px-4 py-3">Access</th>
+                    <th className="px-4 py-3">Price (₹)</th>
+                    <th className="px-4 py-3">MRP (₹)</th>
+                    <th className="px-4 py-3">In Batch Pass</th>
+                    <th className="px-4 py-3 text-right">Save</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAECEF]">
+                  {filteredPricingTests.map((t) => {
+                    const draft = rowDrafts[t.exam_id] ?? {
+                      is_paid: Boolean(t.meta.is_paid),
+                      price_inr: Number(t.meta.price_inr ?? 1) || 1,
+                      mrp_inr: Number(t.meta.mrp_inr ?? 99) || 99,
+                      included_in_pass: t.meta.included_in_pass !== false,
+                    };
+                    const isDirty =
+                      draft.is_paid !== Boolean(t.meta.is_paid) ||
+                      (draft.is_paid &&
+                        (draft.price_inr !== Number(t.meta.price_inr ?? 1) ||
+                          draft.mrp_inr !== Number(t.meta.mrp_inr ?? 99))) ||
+                      draft.included_in_pass !== (t.meta.included_in_pass !== false);
+
+                    return (
+                      <tr key={t.exam_id} className="hover:bg-[#FAFAFC]">
+                        <td className="px-4 py-2.5">
+                          <div className="font-semibold text-[#1A1D3D]">{t.exam_name}</div>
+                          <div className="text-[11px] text-[#5F6368]">
+                            {t.category_name} · {t.question_count} Qs
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <select
+                            value={draft.is_paid ? 'paid' : 'free'}
+                            onChange={(e) => {
+                              const nextPaid = e.target.value === 'paid';
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: {
+                                  ...draft,
+                                  is_paid: nextPaid,
+                                  price_inr: nextPaid ? Math.max(1, draft.price_inr || 1) : 0,
+                                  mrp_inr: nextPaid ? Math.max(draft.price_inr || 1, draft.mrp_inr || 99) : 0,
+                                },
+                              }));
+                            }}
+                            className="rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs font-medium"
+                          >
+                            <option value="free">Free</option>
+                            <option value="paid">Paid</option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <input
+                            type="number"
+                            min={1}
+                            max={100000}
+                            disabled={!draft.is_paid}
+                            value={draft.is_paid ? draft.price_inr : 0}
+                            onChange={(e) =>
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: { ...draft, price_inr: Number(e.target.value) },
+                              }))
+                            }
+                            className="w-20 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF]"
+                          />
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <input
+                            type="number"
+                            min={1}
+                            max={200000}
+                            disabled={!draft.is_paid}
+                            value={draft.is_paid ? draft.mrp_inr : 0}
+                            onChange={(e) =>
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: { ...draft, mrp_inr: Number(e.target.value) },
+                              }))
+                            }
+                            className="w-20 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF]"
+                          />
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <input
+                            type="checkbox"
+                            disabled={!draft.is_paid}
+                            checked={draft.is_paid && draft.included_in_pass}
+                            onChange={(e) =>
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: { ...draft, included_in_pass: e.target.checked },
+                              }))
+                            }
+                          />
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            disabled={savingRowId === t.exam_id || !isDirty}
+                            onClick={() => void handleSaveRowPrice(t)}
+                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                              isDirty
+                                ? 'bg-[#8A1C7C] text-white hover:bg-[#6E1463]'
+                                : 'border border-[#E5E7EB] bg-[#F7F8FC] text-[#9CA3AF] cursor-default'
+                            }`}
+                          >
+                            <Save className="h-3 w-3" />
+                            {savingRowId === t.exam_id ? 'Saving…' : 'Save'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-Tab 3: Coupons */}
       {activeSubTab === 'coupons' && (
         <div className="space-y-4">
           <form
@@ -392,7 +1243,7 @@ export function AdminPremiumModule({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Coupon Code
                 <input
                   type="text"
@@ -400,21 +1251,21 @@ export function AdminPremiumModule({
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="e.g. LAUNCH100"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold uppercase"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs font-semibold uppercase"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Discount Type
                 <select
                   value={discountType}
                   onChange={(e) => setDiscountType(e.target.value as CouponDiscountType)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
                 >
                   <option value="percent">Percentage (%)</option>
                   <option value="flat">Flat INR (₹)</option>
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Discount Value ({discountType === 'percent' ? '%' : '₹'})
                 <input
                   type="number"
@@ -423,15 +1274,15 @@ export function AdminPremiumModule({
                   required
                   value={discountValue}
                   onChange={(e) => setDiscountValue(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tabular-nums"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Applicable Scope
                 <select
                   value={couponScope}
                   onChange={(e) => setCouponScope(e.target.value as CouponScope)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
                 >
                   <option value="any">Any (Single Test or Pass)</option>
                   <option value="single_test">Single Test Only</option>
@@ -441,17 +1292,17 @@ export function AdminPremiumModule({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Description
                 <input
                   type="text"
                   value={couponDesc}
                   onChange={(e) => setCouponDesc(e.target.value)}
                   placeholder="Optional promo description"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Max Global Uses
                 <input
                   type="number"
@@ -459,10 +1310,10 @@ export function AdminPremiumModule({
                   placeholder="Unlimited"
                   value={maxUses}
                   onChange={(e) => setMaxUses(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tabular-nums"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Per-Student Limit
                 <input
                   type="number"
@@ -470,16 +1321,16 @@ export function AdminPremiumModule({
                   required
                   value={perUserLimit}
                   onChange={(e) => setPerUserLimit(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tabular-nums"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-[#374151]">
                 Expiry Date (Optional)
                 <input
                   type="date"
                   value={expiresAt}
                   onChange={(e) => setExpiresAt(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
                 />
               </label>
             </div>
@@ -496,64 +1347,71 @@ export function AdminPremiumModule({
             </div>
           </form>
 
-          <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-            <div className="table-wrap">
-              <table className="pe-table">
-                <thead>
+          <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                   <tr>
-                    <th>CODE</th>
-                    <th>DISCOUNT</th>
-                    <th>SCOPE</th>
-                    <th>USAGE</th>
-                    <th>PER USER</th>
-                    <th>STATUS</th>
-                    <th>ACTIONS</th>
+                    <th className="px-4 py-3">Code</th>
+                    <th className="px-4 py-3">Discount</th>
+                    <th className="px-4 py-3">Scope</th>
+                    <th className="px-4 py-3">Usage</th>
+                    <th className="px-4 py-3">Per User</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-[#EAECEF]">
                   {overview.coupons.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>
+                      <td colSpan={7} className="px-4 py-8 text-center text-[#5F6368]">
                         No coupons configured yet.
                       </td>
                     </tr>
                   ) : (
                     overview.coupons.map((c) => (
-                      <tr key={c.coupon_id}>
-                        <td>
-                          <strong>{c.code}</strong>
-                          <small>{c.description || 'Promotional coupon'}</small>
+                      <tr key={c.coupon_id} className="hover:bg-[#FAFAFC]">
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-[#1A1D3D]">{c.code}</div>
+                          <div className="text-[11px] text-[#5F6368]">
+                            {c.description || 'Promotional coupon'}
+                          </div>
                         </td>
-                        <td className="tabular-nums">
+                        <td className="px-4 py-3 font-semibold tabular-nums text-[#1A1D3D]">
                           {c.discount_type === 'percent'
                             ? `${c.discount_value}% OFF`
                             : `₹${c.discount_value} OFF`}
                         </td>
-                        <td>{c.scope.replace('_', ' ')}</td>
-                        <td className="tabular-nums">
+                        <td className="px-4 py-3 text-[#4B5563] capitalize">
+                          {c.scope.replace('_', ' ')}
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-[#4B5563]">
                           {c.used_count} / {c.max_uses ?? '∞'}
                         </td>
-                        <td className="tabular-nums">{c.per_user_limit}</td>
-                        <td>
-                          <span className={`status ${c.is_active ? 'complete' : 'draft'}`}>
+                        <td className="px-4 py-3 tabular-nums text-[#4B5563]">
+                          {c.per_user_limit}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`font-semibold ${c.is_active ? 'text-[#15803D]' : 'text-[#5F6368]'}`}
+                          >
                             {c.is_active ? 'Active' : 'Paused'}
                           </span>
                         </td>
-                        <td>
-                          <div style={{ display: 'flex', gap: 6 }}>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              className="small-outline"
                               onClick={() => void handleToggleCoupon(c.coupon_id, c.is_active)}
+                              className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
                             >
                               {c.is_active ? 'Pause' : 'Activate'}
                             </button>
                             <button
                               type="button"
-                              className="small-outline"
-                              style={{ color: '#b91c1c', borderColor: '#fecaca' }}
                               onClick={() => void handleDeleteCoupon(c.coupon_id, c.code)}
                               aria-label={`Delete ${c.code}`}
+                              className="rounded-md border border-[#FECACA] bg-white p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -569,185 +1427,69 @@ export function AdminPremiumModule({
         </div>
       )}
 
-      {/* Sub-Tab 2: Manual Grant & Student Entitlements */}
-      {activeSubTab === 'entitlements' && (
-        <div className="space-y-4">
-          <form
-            onSubmit={(e) => void handleGrantEntitlement(e)}
-            className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4"
-          >
+      {/* Sub-Tab 4: Payment Orders */}
+      {activeSubTab === 'orders' && (
+        <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#EAECEF] px-5 py-4">
             <div className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-[#8A1C7C]" />
+              <CreditCard className="h-4 w-4 text-[#8A1C7C]" />
               <h3 className="text-sm font-semibold text-[#1A1D3D]">
-                Manually Grant Test or Pass Access
+                Orders &amp; Coupon Redemptions ({overview.orders.length})
               </h3>
             </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block text-xs font-semibold text-slate-700">
-                Registered Student Email
-                <input
-                  type="email"
-                  required
-                  value={grantEmail}
-                  onChange={(e) => setGrantEmail(e.target.value)}
-                  placeholder="student@example.com"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                />
-              </label>
-              <label className="block text-xs font-semibold text-slate-700">
-                Access Scope
-                <select
-                  value={grantScope}
-                  onChange={(e) =>
-                    setGrantScope(e.target.value === 'all_access' ? 'all_access' : 'single_test')
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                >
-                  <option value="single_test">Single Paid Mock Test</option>
-                  <option value="all_access">All-Access Pass (All Paid Tests)</option>
-                </select>
-              </label>
-              {grantScope === 'single_test' && (
-                <label className="block text-xs font-semibold text-slate-700">
-                  Mock Test
-                  <select
-                    value={grantExamId}
-                    onChange={(e) => setGrantExamId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                  >
-                    {tests.map((t) => (
-                      <option key={t.exam_id} value={t.exam_id}>
-                        {t.exam_name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={granting}
-                className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
-              >
-                {granting ? 'Granting…' : 'Grant Access'}
-              </button>
-            </div>
-          </form>
-
-          <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-            <div className="table-wrap">
-              <table className="pe-table">
-                <thead>
-                  <tr>
-                    <th>STUDENT</th>
-                    <th>SCOPE / TEST</th>
-                    <th>SOURCE</th>
-                    <th>COUPON</th>
-                    <th>GRANTED AT</th>
-                    <th>STATUS</th>
-                    <th>ACTION</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {overview.entitlements.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>
-                        No student entitlements recorded yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    overview.entitlements.map((ent) => (
-                      <tr key={ent.entitlement_id}>
-                        <td>
-                          <strong>{ent.user_name || 'Student'}</strong>
-                          <small>{ent.user_email || ent.user_id}</small>
-                        </td>
-                        <td>
-                          {ent.scope === 'all_access'
-                            ? 'All-Access Pass'
-                            : ent.exam_name || ent.exam_id || 'Single Mock'}
-                        </td>
-                        <td>{ent.source.replace('_', ' ')}</td>
-                        <td>{ent.coupon_code || '—'}</td>
-                        <td className="tabular-nums">
-                          {new Date(ent.granted_at).toLocaleDateString()}
-                        </td>
-                        <td>
-                          <span className={`status ${ent.is_revoked ? 'draft' : 'complete'}`}>
-                            {ent.is_revoked ? 'Revoked' : 'Active'}
-                          </span>
-                        </td>
-                        <td>
-                          {!ent.is_revoked && (
-                            <button
-                              type="button"
-                              className="small-outline"
-                              style={{ color: '#b91c1c', borderColor: '#fecaca' }}
-                              onClick={() => void handleRevokeEntitlement(ent.entitlement_id)}
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <span className="text-xs text-[#5F6368]">
+              Gateway: {overview.payments_configured ? 'Cashfree PG Production' : 'Keys Pending'}
+            </span>
           </div>
-        </div>
-      )}
-
-      {/* Sub-Tab 3: Payment Orders */}
-      {activeSubTab === 'orders' && (
-        <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-          <div className="table-wrap">
-            <table className="pe-table">
-              <thead>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                 <tr>
-                  <th>STUDENT</th>
-                  <th>ITEM</th>
-                  <th>GATEWAY</th>
-                  <th>COUPON</th>
-                  <th>FINAL (₹)</th>
-                  <th>STATUS</th>
-                  <th>DATE</th>
+                  <th className="px-4 py-3">Student</th>
+                  <th className="px-4 py-3">Item</th>
+                  <th className="px-4 py-3">Gateway</th>
+                  <th className="px-4 py-3">Coupon</th>
+                  <th className="px-4 py-3 text-right">Final (₹)</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Date</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#EAECEF]">
                 {overview.orders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>
+                    <td colSpan={7} className="px-4 py-8 text-center text-[#5F6368]">
                       No payment orders or coupon redemptions yet.
                     </td>
                   </tr>
                 ) : (
                   overview.orders.map((ord) => (
-                    <tr key={ord.order_id}>
-                      <td>
-                        <strong>{ord.user_name || 'Student'}</strong>
-                        <small>{ord.user_email}</small>
+                    <tr key={ord.order_id} className="hover:bg-[#FAFAFC]">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-[#1A1D3D]">
+                          {ord.user_name || 'Student'}
+                        </div>
+                        <div className="text-[11px] text-[#5F6368]">{ord.user_email}</div>
                       </td>
-                      <td>
+                      <td className="px-4 py-3 text-[#1A1D3D]">
                         {ord.scope === 'all_access'
-                          ? 'All-Access Pass'
+                          ? 'All-Access Batch Pass'
                           : ord.exam_name || ord.exam_id}
                       </td>
-                      <td>{ord.gateway}</td>
-                      <td>{ord.coupon_code || '—'}</td>
-                      <td className="tabular-nums font-semibold">
+                      <td className="px-4 py-3 text-[#4B5563]">{ord.gateway}</td>
+                      <td className="px-4 py-3 text-[#4B5563]">{ord.coupon_code || '—'}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold text-[#1A1D3D]">
                         ₹{Math.round(ord.final_amount_paise / 100)}
                       </td>
-                      <td>
-                        <span className={`status ${ord.status === 'paid' ? 'complete' : 'draft'}`}>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`font-semibold capitalize ${
+                            ord.status === 'paid' ? 'text-[#15803D]' : 'text-[#5F6368]'
+                          }`}
+                        >
                           {ord.status}
                         </span>
                       </td>
-                      <td className="tabular-nums">
+                      <td className="px-4 py-3 text-right tabular-nums text-[#5F6368]">
                         {new Date(ord.created_at).toLocaleDateString()}
                       </td>
                     </tr>

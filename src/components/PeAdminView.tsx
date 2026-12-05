@@ -3,14 +3,18 @@ import {
   ArrowRight,
   FileJson,
   FileSpreadsheet,
+  FolderTree,
   HelpCircle,
   Layers,
   LayoutDashboard,
   Lock,
   ShieldCheck,
+  SlidersHorizontal,
   Tag,
   Users,
 } from 'lucide-react';
+import { AdminCategoriesModule } from './admin/AdminCategoriesModule.tsx';
+import { AdminCustomizationModule } from './admin/AdminCustomizationModule.tsx';
 import { AdminDashboardModule, type AdminModuleTab } from './admin/AdminDashboardAndTaxonomy.tsx';
 import { AdminJsonUploadModule } from './admin/AdminJsonUploadModule.tsx';
 import { AdminStudentsModule } from './admin/AdminOperationsModules.tsx';
@@ -35,8 +39,10 @@ const ADMIN_TABS: Array<{
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
   { id: 'json_upload', label: 'Upload JSON', icon: FileJson },
   { id: 'catalog', label: 'Tests & Questions', icon: Layers },
-  { id: 'premium', label: 'Coupons & Pricing', icon: Tag },
-  { id: 'students', label: 'Students & Results', icon: Users },
+  { id: 'categories', label: 'Categories', icon: FolderTree },
+  { id: 'premium', label: 'Subscriptions & Pricing', icon: Tag },
+  { id: 'students', label: 'Students', icon: Users },
+  { id: 'settings', label: 'Customize', icon: SlidersHorizontal },
 ];
 
 export function PeAdminView({
@@ -253,11 +259,25 @@ export function PeAdminView({
         </div>
       )}
 
+      {activeTab === 'categories' && (
+        <AdminCategoriesModule
+          onCatalogChanged={onCatalogChanged}
+          onNotify={onNotify}
+        />
+      )}
+
       {activeTab === 'premium' && (
         <AdminPremiumModule onCatalogChanged={onCatalogChanged} onNotify={onNotify} />
       )}
 
       {activeTab === 'students' && <AdminStudentsModule onNotify={onNotify} />}
+
+      {activeTab === 'settings' && (
+        <AdminCustomizationModule
+          onCatalogChanged={onCatalogChanged}
+          onNotify={onNotify}
+        />
+      )}
     </section>
   );
 }

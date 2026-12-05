@@ -38,6 +38,8 @@ import {
   DEPRECATED_SEED_EXAM_IDS,
   DEPRECATED_SEED_QUESTION_IDS,
   DEPRECATED_SEED_SECTION_IDS,
+  IDS,
+  LEGACY_CATEGORY_IDS,
   QUESTION_STIMULI,
 } from './seedData.ts';
 import { validateSafeImageUrl } from './store.ts';
@@ -450,6 +452,14 @@ export class SupabaseCbtStore {
 
     // Upsert the 7 catalog/question tables (profiles/attempts require real auth.users UUIDs)
     await upsertChunked('exam_categories', seed.exam_categories, 'category_id');
+    await client
+      .from('exams')
+      .update({ category_id: IDS.categories.mockTests })
+      .in('category_id', [...LEGACY_CATEGORY_IDS]);
+    await client
+      .from('exam_categories')
+      .delete()
+      .in('category_id', [...LEGACY_CATEGORY_IDS]);
     await upsertChunked('exams', seed.exams, 'exam_id');
     await upsertChunked('exam_sections', seed.exam_sections, 'section_id');
     await upsertChunked('questions', seed.questions, 'question_id');
@@ -460,6 +470,45 @@ export class SupabaseCbtStore {
     invalidateCatalogCaches();
     const counts = await this.getTableRowCounts();
     return { seeded: true, counts };
+  }
+
+  public async organizeLegacyCatalogIntoUpTgtAndMockTests(): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const client = getAdminClient();
+    const seed = createSeedDatabase();
+    const { data: existingCats, error: catErr } = await client
+      .from('exam_categories')
+      .select('category_id, category_name');
+    if (catErr) return false;
+
+    const cats = (existingCats ?? []) as Array<{ category_id: string; category_name: string }>;
+    const legacySet = new Set<string>(LEGACY_CATEGORY_IDS);
+    const hasLegacy = cats.some((c) => legacySet.has(c.category_id));
+    const oldPeNamed = cats.some(
+      (c) => c.category_id === IDS.categories.mockTests && c.category_name === 'Physical Education'
+    );
+    const hasUpTgt = cats.some((c) => c.category_id === IDS.categories.upTgt);
+
+    if (!hasLegacy && !oldPeNamed && hasUpTgt) {
+      return false;
+    }
+
+    await client
+      .from('exam_categories')
+      .upsert(seed.exam_categories as never[], { onConflict: 'category_id' });
+
+    await client
+      .from('exams')
+      .update({ category_id: IDS.categories.mockTests })
+      .in('category_id', [...LEGACY_CATEGORY_IDS]);
+
+    await client
+      .from('exam_categories')
+      .delete()
+      .in('category_id', [...LEGACY_CATEGORY_IDS]);
+
+    invalidateCatalogCaches();
+    return true;
   }
 
   // ---- Auth & Profiles (Table 1) ----
@@ -709,6 +758,134 @@ export class SupabaseCbtStore {
       if (error) throw new Error(error.message);
       return (data ?? []) as ExamCategory[];
     });
+  }
+
+  public async createCategory(name: string, description: string): Promise<ExamCategory> {
+    const cleanName = name.trim().slice(0, 120);
+    if (cleanName.length < 2) {
+      throw new Error('Category name must be at least 2 characters.');
+    }
+    const client = getAdminClient();
+    const { data, error } = await client
+      .from('exam_categories')
+      .insert({
+        category_id: crypto.randomUUID(),
+        category_name: cleanName,
+        description: description.trim().slice(0, 400),
+      })
+      .select('*')
+      .single();
+    if (error || !data) {
+      if (error?.message?.toLowerCase().includes('duplicate') || error?.message?.toLowerCase().includes('unique')) {
+        throw new Error(`Category "${cleanName}" already exists.`);
+      }
+      throw new Error(error?.message || 'Unable to create category.');
+    }
+    invalidateCatalogCaches();
+    return data as ExamCategory;
+  }
+
+  public async updateCategory(
+    categoryId: string,
+    patch: { category_name?: string; description?: string }
+  ): Promise<ExamCategory> {
+    const client = getAdminClient();
+    const updateBody: Record<string, string> = {};
+    if (typeof patch.category_name === 'string') {
+      const cleanName = patch.category_name.trim().slice(0, 120);
+      if (cleanName.length < 2) {
+        throw new Error('Category name must be at least 2 characters.');
+      }
+      updateBody.category_name = cleanName;
+    }
+    if (typeof patch.description === 'string') {
+      updateBody.description = patch.description.trim().slice(0, 400);
+    }
+    if (Object.keys(updateBody).length === 0) {
+      throw new Error('Provide a category name or description to update.');
+    }
+    const { data, error } = await client
+      .from('exam_categories')
+      .update(updateBody)
+      .eq('category_id', categoryId)
+      .select('*')
+      .single();
+    if (error || !data) {
+      if (error?.message?.toLowerCase().includes('duplicate') || error?.message?.toLowerCase().includes('unique')) {
+        throw new Error('Another category with that name already exists.');
+      }
+      throw new Error(error?.message || 'Category not found.');
+    }
+    invalidateCatalogCaches();
+    return data as ExamCategory;
+  }
+
+  public async deleteCategory(
+    categoryId: string,
+    reassignToCategoryId?: string | null
+  ): Promise<{ reassigned_exams: number }> {
+    const client = getAdminClient();
+    const { data: linkedExams, error: examErr } = await client
+      .from('exams')
+      .select('exam_id')
+      .eq('category_id', categoryId);
+    if (examErr) throw new Error(examErr.message);
+
+    const linkedCount = (linkedExams ?? []).length;
+    let reassigned = 0;
+
+    if (linkedCount > 0) {
+      const targetId = (reassignToCategoryId || '').trim();
+      if (!targetId || targetId === categoryId) {
+        throw new Error(
+          `This category has ${linkedCount} mock test(s). Select another category to move them into before deleting.`
+        );
+      }
+      const { data: targetCat } = await client
+        .from('exam_categories')
+        .select('category_id')
+        .eq('category_id', targetId)
+        .maybeSingle();
+      if (!targetCat) {
+        throw new Error('Selected destination category does not exist.');
+      }
+      const { error: moveErr } = await client
+        .from('exams')
+        .update({ category_id: targetId })
+        .eq('category_id', categoryId);
+      if (moveErr) throw new Error(moveErr.message);
+      reassigned = linkedCount;
+    }
+
+    const { error: delErr } = await client
+      .from('exam_categories')
+      .delete()
+      .eq('category_id', categoryId);
+    if (delErr) throw new Error(delErr.message);
+
+    invalidateCatalogCaches();
+    return { reassigned_exams: reassigned };
+  }
+
+  public async bulkUpdateExamsCategory(examIds: string[], categoryId: string): Promise<number> {
+    if (examIds.length === 0) return 0;
+    const client = getAdminClient();
+    const { data: targetCat } = await client
+      .from('exam_categories')
+      .select('category_id')
+      .eq('category_id', categoryId)
+      .maybeSingle();
+    if (!targetCat) {
+      throw new Error('Selected category does not exist.');
+    }
+    const { data, error } = await client
+      .from('exams')
+      .update({ category_id: categoryId })
+      .in('exam_id', examIds)
+      .select('exam_id');
+    if (error) throw new Error(error.message);
+    invalidateCatalogCaches();
+    return (data ?? []).length;
   }
 
   private async buildExamCatalogItems(exams: Exam[]): Promise<ExamCatalogItem[]> {
@@ -1749,8 +1926,8 @@ export class SupabaseCbtStore {
 
       await client.from('exam_question_map').delete().eq('exam_id', examId);
       const uniqueIds = Array.from(new Set(input.question_ids));
-      const marks = input.marks && input.marks > 0 ? input.marks : 1;
-      const negMarks = input.negative_marks !== undefined && input.negative_marks >= 0 ? input.negative_marks : 0.25;
+      const marks = input.marks && input.marks > 0 ? input.marks : 3;
+      const negMarks = input.negative_marks !== undefined && input.negative_marks >= 0 ? input.negative_marks : 1;
 
       if (uniqueIds.length > 0) {
         const rows = uniqueIds.map((qid, idx) => ({
@@ -1767,6 +1944,25 @@ export class SupabaseCbtStore {
 
       const totalMarks = Number((uniqueIds.length * marks).toFixed(2));
       await client.from('exams').update({ total_marks: totalMarks }).eq('exam_id', examId);
+    } else if (input.marks !== undefined || input.negative_marks !== undefined) {
+      const mapPatch: Record<string, number> = {};
+      if (input.marks !== undefined && input.marks > 0) mapPatch.marks = Number(input.marks);
+      if (input.negative_marks !== undefined && input.negative_marks >= 0) {
+        mapPatch.negative_marks = Number(input.negative_marks);
+      }
+      if (Object.keys(mapPatch).length > 0) {
+        await client.from('exam_question_map').update(mapPatch).eq('exam_id', examId);
+        const { data: allMapRows } = await client
+          .from('exam_question_map')
+          .select('marks')
+          .eq('exam_id', examId);
+        const totalMarks = Number(
+          ((allMapRows ?? []) as Array<{ marks: number }>)
+            .reduce((sum, r) => sum + Number(r.marks), 0)
+            .toFixed(2)
+        );
+        await client.from('exams').update({ total_marks: totalMarks }).eq('exam_id', examId);
+      }
     }
 
     const { data: examRow, error: fetchErr } = await client
@@ -2086,6 +2282,104 @@ export class SupabaseCbtStore {
       });
     } catch {
       // Non-fatal fallback; local store remains available
+    }
+  }
+
+  public async listAllUsersAppSubscriptions(): Promise<
+    Array<{
+      user_id: string;
+      email: string;
+      full_name: string;
+      entitlements: unknown[];
+      orders: unknown[];
+      redemptions: unknown[];
+    }>
+  > {
+    if (!isSupabaseConfigured()) return [];
+    const results: Array<{
+      user_id: string;
+      email: string;
+      full_name: string;
+      entitlements: unknown[];
+      orders: unknown[];
+      redemptions: unknown[];
+    }> = [];
+    try {
+      const admin = getAdminClient();
+      for (let page = 1; page <= 5; page += 1) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error || !data?.users?.length) break;
+        for (const u of data.users) {
+          const appMeta = (u.app_metadata ?? {}) as Record<string, unknown>;
+          const raw = appMeta.tpe_subscriptions as
+            | { entitlements?: unknown[]; orders?: unknown[]; redemptions?: unknown[] }
+            | undefined;
+          if (!raw || typeof raw !== 'object') continue;
+          const userMeta = (u.user_metadata ?? {}) as Record<string, unknown>;
+          results.push({
+            user_id: u.id,
+            email: u.email ?? '',
+            full_name:
+              typeof userMeta.full_name === 'string' && userMeta.full_name.trim()
+                ? userMeta.full_name.trim()
+                : (u.email?.split('@')[0] ?? 'Student'),
+            entitlements: Array.isArray(raw.entitlements) ? raw.entitlements : [],
+            orders: Array.isArray(raw.orders) ? raw.orders : [],
+            redemptions: Array.isArray(raw.redemptions) ? raw.redemptions : [],
+          });
+        }
+        if (data.users.length < 1000) break;
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+    return results;
+  }
+
+  public async loadGlobalConfigBlob<T>(
+    key: 'admin-phase3-config.json' | 'premium-global-config.json'
+  ): Promise<T | null> {
+    if (!isSupabaseConfigured()) return null;
+    try {
+      const admin = getAdminClient();
+      const { data, error } = await admin.storage.from('tpe-platform-config').download(key);
+      if (error || !data) return null;
+      const text = await data.text();
+      if (!text.trim()) return null;
+      return JSON.parse(text) as T;
+    } catch {
+      return null;
+    }
+  }
+
+  public async saveGlobalConfigBlob(
+    key: 'admin-phase3-config.json' | 'premium-global-config.json',
+    payload: unknown
+  ): Promise<void> {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const admin = getAdminClient();
+      const bucket = 'tpe-platform-config';
+      const jsonBuffer = Buffer.from(JSON.stringify(payload), 'utf8');
+      const firstTry = await admin.storage.from(bucket).upload(key, jsonBuffer, {
+        contentType: 'application/json',
+        upsert: true,
+      });
+      if (firstTry.error) {
+        // Auto-create private bucket on first write if missing
+        await admin.storage
+          .createBucket(bucket, {
+            public: false,
+            allowedMimeTypes: ['application/json'],
+          })
+          .catch(() => {});
+        await admin.storage.from(bucket).upload(key, jsonBuffer, {
+          contentType: 'application/json',
+          upsert: true,
+        });
+      }
+    } catch {
+      // Non-fatal fallback; local file remains persisted
     }
   }
 }

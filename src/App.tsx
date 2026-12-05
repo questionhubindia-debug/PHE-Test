@@ -633,7 +633,10 @@ export default function App() {
               user={user}
               categories={categories}
               onRequireAdminAuth={() => setAdminAuthModalOpen(true)}
-              onCatalogChanged={() => void loadCategories()}
+              onCatalogChanged={() => {
+                clearStudentReadCache();
+                void loadCategories();
+              }}
               onNotify={notify}
             />
           </Suspense>
@@ -783,6 +786,7 @@ export default function App() {
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                   <StudentTestSeriesPage
                     initialSearch={route.search.get('search') || ''}
+                    initialCategory={route.search.get('segment') || route.search.get('category') || 'all'}
                     initialSort={safeSort}
                     onNavigate={(p) => navigate(p)}
                   />
@@ -853,6 +857,7 @@ export default function App() {
           {route.kind === 'mock_tests' && (
             <StudentTestSeriesPage
               initialSearch={route.search.get('search') || ''}
+              initialCategory={route.search.get('segment') || route.search.get('category') || 'all'}
               initialSort={safeSort}
               onNavigate={(p) => navigate(p)}
             />

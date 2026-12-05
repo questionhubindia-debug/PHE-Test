@@ -2,6 +2,7 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { invalidateCatalogCaches } from './cache.ts';
 import { normalizeJsonImportPayload } from './jsonImport.ts';
+import { premiumStore } from './premiumStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 import type {
@@ -260,6 +261,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
   // ---- 1. Admin Dashboard Summary ----
   app.get('/api/admin/dashboard', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const [questionsRaw, exams, profilesAndAttempts] = await Promise.all([
         listLiveQuestions(),
         isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
@@ -323,9 +325,128 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
     }
   });
 
+  // ---- 1b. Exam Categories Management (Full CRUD + Safe Merge/Reassign) ----
+  app.get('/api/admin/categories', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      await adminPhase3Store.ensureHydrated();
+      const [categories, exams] = await Promise.all([
+        isSupabaseConfigured() ? supabaseStore.listCategories() : Promise.resolve(cbtStore.listCategories()),
+        isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
+      ]);
+      const counts = new Map<string, number>();
+      for (const ex of exams) {
+        counts.set(ex.category_id, (counts.get(ex.category_id) ?? 0) + 1);
+      }
+      res.json({
+        categories: categories.map((c) => ({
+          ...c,
+          exam_count: counts.get(c.category_id) ?? 0,
+        })),
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load exam categories.' });
+    }
+  });
+
+  app.post('/api/admin/categories', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const category_name = typeof body.category_name === 'string' ? body.category_name.trim() : '';
+      const description = typeof body.description === 'string' ? body.description.trim() : '';
+      if (category_name.length < 2 || category_name.length > 120) {
+        res.status(400).json({ error: 'Category name must be between 2 and 120 characters.' });
+        return;
+      }
+      const created = isSupabaseConfigured()
+        ? await supabaseStore.createCategory(category_name, description)
+        : cbtStore.createCategory(category_name, description);
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'category.create',
+        resource_type: 'category',
+        resource_id: created.category_id,
+        metadata: { category_name: created.category_name },
+      });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
+      res.status(201).json({ category: { ...created, exam_count: 0 } });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create category.' });
+    }
+  });
+
+  app.patch('/api/admin/categories/:categoryId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const categoryId = String(req.params.categoryId);
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const patch: { category_name?: string; description?: string } = {};
+      if (typeof body.category_name === 'string') patch.category_name = body.category_name;
+      if (typeof body.description === 'string') patch.description = body.description;
+      if (patch.category_name === undefined && patch.description === undefined) {
+        res.status(400).json({ error: 'Provide a category name or description to update.' });
+        return;
+      }
+
+      const updated = isSupabaseConfigured()
+        ? await supabaseStore.updateCategory(categoryId, patch)
+        : cbtStore.updateCategory(categoryId, patch);
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'category.update',
+        resource_type: 'category',
+        resource_id: updated.category_id,
+        metadata: { category_name: updated.category_name },
+      });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
+      res.json({ category: updated });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update category.' });
+    }
+  });
+
+  app.delete('/api/admin/categories/:categoryId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const categoryId = String(req.params.categoryId);
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const reassignTo =
+        typeof req.query.reassign_to === 'string' && req.query.reassign_to.trim()
+          ? req.query.reassign_to.trim()
+          : typeof body.reassign_to === 'string' && body.reassign_to.trim()
+            ? body.reassign_to.trim()
+            : null;
+
+      const result = isSupabaseConfigured()
+        ? await supabaseStore.deleteCategory(categoryId, reassignTo)
+        : cbtStore.deleteCategory(categoryId, reassignTo);
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'category.delete',
+        resource_type: 'category',
+        resource_id: categoryId,
+        metadata: { reassigned_exams: result.reassigned_exams, reassign_to: reassignTo ?? '' },
+      });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
+      res.json({ deleted: true, category_id: categoryId, reassigned_exams: result.reassigned_exams });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to delete category.' });
+    }
+  });
+
   // ---- 2. Subjects & Topics Metadata ----
   app.get('/api/admin/subjects', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const questionsRaw = await listLiveQuestions();
       const enriched = questionsRaw.map(enrichQuestion);
       const topics = adminPhase3Store.listTopics();
@@ -348,8 +469,9 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
     }
   });
 
-  app.post('/api/admin/subjects', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/subjects', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const { name, description, display_order } = req.body ?? {};
       if (typeof name !== 'string' || name.trim().length < 2) {
         res.status(400).json({ error: 'Subject name must be at least 2 characters.' });
@@ -370,14 +492,17 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         resource_id: subject.subject_id,
         metadata: { name: subject.name },
       });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
       res.status(201).json({ subject });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create subject.' });
     }
   });
 
-  app.patch('/api/admin/subjects/:subjectId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/subjects/:subjectId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const { name, description, display_order, status } = req.body ?? {};
       const subject = adminPhase3Store.updateSubject(String(req.params.subjectId), {
         name: typeof name === 'string' ? name : undefined,
@@ -394,14 +519,17 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         resource_id: subject.subject_id,
         metadata: { name: subject.name, status: subject.status },
       });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
       res.json({ subject });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update subject.' });
     }
   });
 
-  app.post('/api/admin/topics', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/topics', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const { subject_id, name, parent_topic_id, display_order } = req.body ?? {};
       if (typeof subject_id !== 'string' || !subject_id.trim()) {
         res.status(400).json({ error: 'subject_id is required.' });
@@ -426,14 +554,17 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         resource_id: topic.topic_id,
         metadata: { name: topic.name, subject_id: topic.subject_id },
       });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
       res.status(201).json({ topic });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create topic.' });
     }
   });
 
-  app.patch('/api/admin/topics/:topicId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/topics/:topicId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const { name, subject_id, parent_topic_id, display_order, status } = req.body ?? {};
       const topic = adminPhase3Store.updateTopic(String(req.params.topicId), {
         name: typeof name === 'string' ? name : undefined,
@@ -451,6 +582,8 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         resource_id: topic.topic_id,
         metadata: { name: topic.name, status: topic.status },
       });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
       res.json({ topic });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update topic.' });
@@ -782,10 +915,15 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
 
   app.post('/api/admin/import/json', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
+      const settings = adminPhase3Store.getSettings();
       const categories = isSupabaseConfigured()
         ? await supabaseStore.listCategories()
         : cbtStore.listCategories();
-      const defaultCategoryId = categories[0]?.category_id ?? '';
+      const upTgtCat = categories.find((c) =>
+        c.category_name.toLowerCase().includes('up tgt')
+      );
+      const defaultCategoryId = upTgtCat?.category_id ?? categories[0]?.category_id ?? '';
       if (!defaultCategoryId) {
         res.status(400).json({ error: 'No exam categories found. Create or seed a category first.' });
         return;
@@ -797,7 +935,12 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
           ? body.file_name.trim()
           : 'uploaded-questions.json';
 
-      const normalized = normalizeJsonImportPayload(body, defaultCategoryId);
+      const normalized = normalizeJsonImportPayload(
+        body,
+        defaultCategoryId,
+        settings.default_marks,
+        settings.default_negative_marks
+      );
       if (normalized.questions.length === 0) {
         res.status(400).json({
           error: normalized.errors[0]?.message ?? 'No valid questions found in JSON file.',
@@ -834,7 +977,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
             questions: normalized.questions,
           });
 
-      const defaultLang = normalized.exam?.language ?? 'English & Hindi';
+      const defaultLang = normalized.exam?.language ?? settings.default_language;
       result.created_question_ids.forEach((qId, idx) => {
         const qItem = normalized.questions[idx];
         adminPhase3Store.setQuestionSourceAndStatus(
@@ -842,8 +985,8 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
           'json',
           qItem?.is_active ? 'approved' : 'draft',
           {
-            marks: qItem?.marks ?? 1,
-            negative_marks: qItem?.negative_marks ?? 0.25,
+            marks: qItem?.marks ?? settings.default_marks,
+            negative_marks: qItem?.negative_marks ?? settings.default_negative_marks,
             language: defaultLang,
             updated_by: req.user!.email,
           }
@@ -851,13 +994,27 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
       });
 
       if (result.exam) {
+        const defaults = adminPhase3Store.getSettings();
+        const isPaid = Boolean(body.is_paid);
+        const priceInr = isPaid
+          ? Math.max(1, Math.min(100000, Math.round(Number(body.price_inr ?? defaults.default_paid_price_inr ?? 1) || 1)))
+          : 0;
+        const mrpInr = isPaid
+          ? Math.max(priceInr, Math.min(200000, Math.round(Number(body.mrp_inr ?? defaults.default_paid_mrp_inr ?? 99) || 99)))
+          : 0;
+
         adminPhase3Store.upsertTestMeta(
           result.exam.exam_id,
           {
             status: result.exam.is_published ? 'published' : 'draft',
-            language: normalized.exam?.language ?? 'English & Hindi',
-            default_marks: normalized.exam?.default_marks ?? 1,
-            negative_marks: normalized.exam?.negative_marks ?? 0.25,
+            language: normalized.exam?.language ?? defaults.default_language,
+            default_marks: normalized.exam?.default_marks ?? defaults.default_marks,
+            negative_marks: normalized.exam?.negative_marks ?? defaults.default_negative_marks,
+            is_paid: isPaid,
+            is_free_mock: !isPaid,
+            price_inr: priceInr,
+            mrp_inr: mrpInr,
+            included_in_pass: body.included_in_pass !== undefined ? Boolean(body.included_in_pass) : isPaid,
           },
           {
             hasExistingAttempts: false,
@@ -896,6 +1053,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         },
       });
 
+      await adminPhase3Store.flushRemoteConfig();
       invalidateCatalogCaches(result.exam?.exam_id ?? undefined);
       res.status(201).json({
         exam: result.exam,
@@ -913,6 +1071,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
   // ---- 5. Test Series Builder & Delete ----
   app.get('/api/admin/test-series', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const [exams, attemptCountsByExam] = await Promise.all([
         isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
         isSupabaseConfigured() ? supabaseStore.getAllExamAttemptCounts() : Promise.resolve<Record<string, number>>({}),
@@ -980,8 +1139,11 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
             is_published: wantPublish,
           });
 
-      const marks = Number(body.default_marks ?? 1) || 1;
-      const negMarks = Number(body.negative_marks ?? 0.25);
+      await adminPhase3Store.ensureHydrated();
+      const settings = adminPhase3Store.getSettings();
+      const marks = Number(body.default_marks ?? settings.default_marks) || settings.default_marks;
+      const negMarks = Number(body.negative_marks ?? settings.default_negative_marks);
+      const safeNegMarks = Number.isFinite(negMarks) && negMarks >= 0 ? negMarks : settings.default_negative_marks;
 
       const finalExam =
         question_ids.length > 0
@@ -989,12 +1151,12 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
             ? await supabaseStore.updateAdminExamAndQuestions(created.exam_id, {
                 question_ids,
                 marks,
-                negative_marks: Number.isFinite(negMarks) && negMarks >= 0 ? negMarks : 0.25,
+                negative_marks: safeNegMarks,
               })
             : cbtStore.updateAdminExamAndQuestions(created.exam_id, {
                 question_ids,
                 marks,
-                negative_marks: Number.isFinite(negMarks) && negMarks >= 0 ? negMarks : 0.25,
+                negative_marks: safeNegMarks,
               })
           : created;
 
@@ -1007,9 +1169,9 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         finalExam.exam_id,
         {
           status: wantPublish ? 'published' : 'draft',
-          language: typeof body.language === 'string' ? body.language : 'English',
+          language: typeof body.language === 'string' ? body.language : settings.default_language,
           default_marks: marks,
-          negative_marks: Number.isFinite(negMarks) && negMarks >= 0 ? negMarks : 0.25,
+          negative_marks: safeNegMarks,
           unanswered_score: Number(body.unanswered_score ?? 0) || 0,
           start_time: typeof body.start_time === 'string' && body.start_time ? body.start_time : null,
           end_time: typeof body.end_time === 'string' && body.end_time ? body.end_time : null,
@@ -1020,6 +1182,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
               : 'after_submit',
           randomize_questions: Boolean(body.randomize_questions),
           randomize_options: Boolean(body.randomize_options),
+          pause_allowed: body.pause_allowed !== undefined ? Boolean(body.pause_allowed) : !isPaid,
           is_paid: isPaid,
           is_free_mock: !isPaid,
           price_inr: priceInr,
@@ -1046,10 +1209,137 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         metadata: { exam_name: finalExam.exam_name, question_count: question_ids.length, version: meta.version },
       });
 
+      await adminPhase3Store.flushRemoteConfig();
       invalidateCatalogCaches(finalExam.exam_id);
       res.status(201).json({ test: { ...finalExam, meta, question_ids, attempt_count: 0 } });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create test series.' });
+    }
+  });
+
+  app.post('/api/admin/test-series/bulk', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      await adminPhase3Store.ensureHydrated();
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const rawIds = Array.isArray(body.exam_ids) ? body.exam_ids : [];
+      const examIds = Array.from(
+        new Set(rawIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0).map((id) => id.trim()))
+      ).slice(0, 200);
+      if (examIds.length === 0) {
+        res.status(400).json({ error: 'Select at least one mock test to update.' });
+        return;
+      }
+
+      const categoryId = typeof body.category_id === 'string' && body.category_id.trim() ? body.category_id.trim() : null;
+      const nextStatus: 'draft' | 'published' | 'archived' | undefined =
+        body.status === 'draft' || body.status === 'published' || body.status === 'archived'
+          ? body.status
+          : undefined;
+
+      if (categoryId) {
+        if (isSupabaseConfigured()) {
+          await supabaseStore.bulkUpdateExamsCategory(examIds, categoryId);
+        } else {
+          cbtStore.bulkUpdateExamsCategory(examIds, categoryId);
+        }
+      }
+
+      if (nextStatus) {
+        const isPub = nextStatus === 'published';
+        for (const examId of examIds) {
+          if (isSupabaseConfigured()) {
+            await supabaseStore.updateAdminExamAndQuestions(examId, { is_published: isPub });
+          } else {
+            cbtStore.updateAdminExamAndQuestions(examId, { is_published: isPub });
+          }
+        }
+      }
+
+      const metaPatch: Parameters<typeof adminPhase3Store.bulkUpdateTestMeta>[1] = {};
+      if (typeof body.is_paid === 'boolean') metaPatch.is_paid = body.is_paid;
+      if (body.price_inr !== undefined) {
+        const p = Math.round(Number(body.price_inr));
+        if (!Number.isFinite(p) || p < 0 || p > 100000) {
+          res.status(400).json({ error: 'Selling price must be between ₹0 and ₹1,00,000.' });
+          return;
+        }
+        metaPatch.price_inr = p;
+      }
+      if (body.mrp_inr !== undefined) {
+        const m = Math.round(Number(body.mrp_inr));
+        if (!Number.isFinite(m) || m < 0 || m > 200000) {
+          res.status(400).json({ error: 'MRP must be between ₹0 and ₹2,00,000.' });
+          return;
+        }
+        metaPatch.mrp_inr = m;
+      }
+      if (typeof body.included_in_pass === 'boolean') metaPatch.included_in_pass = body.included_in_pass;
+      if (nextStatus) metaPatch.status = nextStatus;
+      if (typeof body.language === 'string' && body.language.trim()) metaPatch.language = body.language.trim().slice(0, 60);
+      if (body.default_marks !== undefined) {
+        const dm = Number(body.default_marks);
+        if (!Number.isFinite(dm) || dm <= 0 || dm > 100) {
+          res.status(400).json({ error: 'Default marks must be between 0.25 and 100.' });
+          return;
+        }
+        metaPatch.default_marks = dm;
+      }
+      if (body.negative_marks !== undefined) {
+        const nm = Number(body.negative_marks);
+        if (!Number.isFinite(nm) || nm < 0 || nm > 50) {
+          res.status(400).json({ error: 'Negative marks must be between 0 and 50.' });
+          return;
+        }
+        metaPatch.negative_marks = nm;
+      }
+      if (body.review_policy === 'after_submit' || body.review_policy === 'after_window' || body.review_policy === 'never') {
+        metaPatch.review_policy = body.review_policy;
+      }
+      if (typeof body.pause_allowed === 'boolean') metaPatch.pause_allowed = body.pause_allowed;
+      if (typeof body.randomize_questions === 'boolean') metaPatch.randomize_questions = body.randomize_questions;
+      if (typeof body.randomize_options === 'boolean') metaPatch.randomize_options = body.randomize_options;
+
+      if (Object.keys(metaPatch).length > 0) {
+        adminPhase3Store.bulkUpdateTestMeta(examIds, metaPatch);
+      }
+
+      if (metaPatch.default_marks !== undefined || metaPatch.negative_marks !== undefined) {
+        for (const examId of examIds) {
+          if (isSupabaseConfigured()) {
+            await supabaseStore.updateAdminExamAndQuestions(examId, {
+              marks: metaPatch.default_marks,
+              negative_marks: metaPatch.negative_marks,
+            });
+          } else {
+            cbtStore.updateAdminExamAndQuestions(examId, {
+              marks: metaPatch.default_marks,
+              negative_marks: metaPatch.negative_marks,
+            });
+          }
+        }
+      }
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'test.bulk_update',
+        resource_type: 'exam',
+        resource_id: `${examIds.length}-tests`,
+        metadata: {
+          count: examIds.length,
+          category_id: categoryId ?? '',
+          status: nextStatus ?? '',
+          is_paid: typeof body.is_paid === 'boolean' ? String(body.is_paid) : '',
+          price_inr: body.price_inr !== undefined ? Number(body.price_inr) : '',
+        },
+      });
+
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
+      res.json({ updated_count: examIds.length });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to bulk update mock tests.' });
     }
   });
 
@@ -1127,6 +1417,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
               : undefined,
           randomize_questions: body.randomize_questions !== undefined ? Boolean(body.randomize_questions) : undefined,
           randomize_options: body.randomize_options !== undefined ? Boolean(body.randomize_options) : undefined,
+          pause_allowed: body.pause_allowed !== undefined ? Boolean(body.pause_allowed) : undefined,
           is_paid: typeof body.is_paid === 'boolean' ? nextIsPaid : undefined,
           is_free_mock: typeof body.is_paid === 'boolean' ? !nextIsPaid : undefined,
           price_inr:
@@ -1162,6 +1453,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         metadata: { version: meta.version, question_count: nextQIds.length, existing_attempts: attemptCount },
       });
 
+      await adminPhase3Store.flushRemoteConfig();
       invalidateCatalogCaches(examId);
       res.json({ test: { ...updatedExam, meta, question_ids: nextQIds, attempt_count: attemptCount } });
     } catch (err) {
@@ -1178,6 +1470,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         cbtStore.deleteAdminExam(examId);
       }
       adminPhase3Store.deleteTestMeta(examId);
+      await adminPhase3Store.flushRemoteConfig();
       invalidateCatalogCaches(examId);
 
       adminPhase3Store.logAudit({
@@ -1233,15 +1526,50 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
     }
   });
 
-  // ---- 6. Student Management ----
+  // ---- 6. Student Management (With Live Subscriptions) ----
   app.get('/api/admin/students', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.hydrateAllUsersFromSupabase(),
+      ]);
       const { profiles, attempts } = isSupabaseConfigured()
         ? await supabaseStore.listAllProfilesAndAttempts()
         : cbtStore.listAllProfilesAndAttempts();
 
       const { records } = buildDeduplicatedStudentStats(profiles, attempts);
-      res.json({ students: records });
+      const { entitlements } = premiumStore.listAllOrdersAndEntitlements();
+      const nowMs = Date.now();
+      const isEntActive = (e: (typeof entitlements)[number]) => {
+        if (e.is_revoked) return false;
+        if (e.expires_at) {
+          const ms = Date.parse(e.expires_at);
+          if (!Number.isNaN(ms) && ms < nowMs) return false;
+        }
+        return true;
+      };
+
+      const enrichedRecords = records.map((student) => {
+        const emailLower = (student.email || '').trim().toLowerCase();
+        const activeEnts = entitlements.filter(
+          (e) =>
+            isEntActive(e) &&
+            (e.user_id === student.user_id ||
+              (emailLower && (e.user_email || '').trim().toLowerCase() === emailLower))
+        );
+        const hasPass = activeEnts.some((e) => e.scope === 'all_access');
+        const examIds = Array.from(
+          new Set(activeEnts.filter((e) => e.scope === 'single_test' && e.exam_id).map((e) => e.exam_id!))
+        );
+        return {
+          ...student,
+          has_all_access_pass: hasPass,
+          active_subscriptions_count: activeEnts.length,
+          subscribed_exam_ids: examIds,
+        };
+      });
+
+      res.json({ students: enrichedRecords });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load students.' });
     }
@@ -1250,6 +1578,10 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
   app.get('/api/admin/students/:studentId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const studentId = String(req.params.studentId);
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.hydrateAllUsersFromSupabase(),
+      ]);
       const { profiles, attempts } = isSupabaseConfigured()
         ? await supabaseStore.listAllProfilesAndAttempts()
         : cbtStore.listAllProfilesAndAttempts();
@@ -1265,20 +1597,35 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
           .map((p) => p.user_id)
       );
       matchingIds.add(studentId);
+      const emailLower = (profile.email || '').trim().toLowerCase();
       const userAttempts = attempts.filter((a) => matchingIds.has(a.user_id));
       const meta = adminPhase3Store.getStudentMeta(studentId);
+      const { entitlements, orders } = premiumStore.listAllOrdersAndEntitlements();
+      const userEntitlements = entitlements.filter(
+        (e) =>
+          matchingIds.has(e.user_id) ||
+          (emailLower && (e.user_email || '').trim().toLowerCase() === emailLower)
+      );
+      const userOrders = orders.filter(
+        (o) =>
+          matchingIds.has(o.user_id) ||
+          (emailLower && (o.user_email || '').trim().toLowerCase() === emailLower)
+      );
       res.json({
         profile,
         meta,
         attempts: userAttempts,
+        entitlements: userEntitlements,
+        orders: userOrders,
       });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load student details.' });
     }
   });
 
-  app.patch('/api/admin/students/:studentId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/students/:studentId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const studentId = String(req.params.studentId);
       const { status, support_notes, admin_tier } = req.body ?? {};
 
@@ -1315,13 +1662,130 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         metadata: { status: meta.status },
       });
 
+      await adminPhase3Store.flushRemoteConfig();
       res.json({ meta });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update student record.' });
     }
   });
 
-  app.get('/api/admin/audit-log', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  // ---- 7. Platform Customization & Settings ----
+  app.get('/api/admin/settings', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      await adminPhase3Store.ensureHydrated();
+      res.json({ settings: adminPhase3Store.getSettings() });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load platform settings.' });
+    }
+  });
+
+  app.patch('/api/admin/settings', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      await adminPhase3Store.ensureHydrated();
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const patch: Partial<import('../types/admin.ts').PlatformSettings> = {};
+
+      if (typeof body.platform_name === 'string') {
+        const clean = body.platform_name.trim().slice(0, 100);
+        if (clean.length < 2) {
+          res.status(400).json({ error: 'Platform name must be at least 2 characters.' });
+          return;
+        }
+        patch.platform_name = clean;
+      }
+      if (typeof body.default_language === 'string' && body.default_language.trim()) {
+        patch.default_language = body.default_language.trim().slice(0, 60);
+      }
+      if (body.default_marks !== undefined) {
+        const m = Number(body.default_marks);
+        if (!Number.isFinite(m) || m <= 0 || m > 100) {
+          res.status(400).json({ error: 'Default marks must be between 0.25 and 100.' });
+          return;
+        }
+        patch.default_marks = m;
+      }
+      if (body.default_negative_marks !== undefined) {
+        const nm = Number(body.default_negative_marks);
+        if (!Number.isFinite(nm) || nm < 0 || nm > 50) {
+          res.status(400).json({ error: 'Default negative marks must be between 0 and 50.' });
+          return;
+        }
+        patch.default_negative_marks = nm;
+      }
+      if (typeof body.default_instructions === 'string') {
+        patch.default_instructions = body.default_instructions.trim().slice(0, 4000);
+      }
+      if (
+        body.default_review_policy === 'after_submit' ||
+        body.default_review_policy === 'after_window' ||
+        body.default_review_policy === 'never'
+      ) {
+        patch.default_review_policy = body.default_review_policy;
+      }
+      if (body.default_paid_price_inr !== undefined) {
+        const p = Math.round(Number(body.default_paid_price_inr));
+        if (!Number.isFinite(p) || p < 1 || p > 100000) {
+          res.status(400).json({ error: 'Default paid test price must be between ₹1 and ₹1,00,000.' });
+          return;
+        }
+        patch.default_paid_price_inr = p;
+      }
+      if (body.default_paid_mrp_inr !== undefined) {
+        const mrp = Math.round(Number(body.default_paid_mrp_inr));
+        if (!Number.isFinite(mrp) || mrp < 1 || mrp > 200000) {
+          res.status(400).json({ error: 'Default paid test MRP must be between ₹1 and ₹2,00,000.' });
+          return;
+        }
+        patch.default_paid_mrp_inr = mrp;
+      }
+      if (Array.isArray(body.target_exam_options)) {
+        const cleaned = Array.from(
+          new Set(
+            body.target_exam_options
+              .filter((v): v is string => typeof v === 'string')
+              .map((v) => v.trim().slice(0, 80))
+              .filter((v) => v.length >= 2)
+          )
+        ).slice(0, 20);
+        if (cleaned.length > 0) {
+          patch.target_exam_options = cleaned;
+        }
+      }
+      if (typeof body.support_email === 'string') {
+        const trimmed = body.support_email.trim().slice(0, 120);
+        if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+          res.status(400).json({ error: 'Enter a valid support email address or leave it blank.' });
+          return;
+        }
+        patch.support_email = trimmed;
+      }
+      if (typeof body.announcement_banner === 'string') {
+        patch.announcement_banner = body.announcement_banner.trim().slice(0, 280);
+      }
+
+      const updated = adminPhase3Store.updateSettings(patch, req.user!.email);
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'settings.update',
+        resource_type: 'settings',
+        resource_id: 'platform',
+        metadata: {
+          platform_name: updated.platform_name,
+          default_paid_price_inr: updated.default_paid_price_inr ?? 1,
+        },
+      });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
+      res.json({ settings: updated });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to save platform settings.' });
+    }
+  });
+
+  app.get('/api/admin/audit-log', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    await adminPhase3Store.ensureHydrated();
     const logs = adminPhase3Store.listAuditLogs({
       action: typeof req.query.action === 'string' ? req.query.action : undefined,
       resource_type: typeof req.query.resource_type === 'string' ? req.query.resource_type : undefined,

@@ -113,7 +113,9 @@ function normalizeDifficulty(raw: unknown): QuestionDifficulty {
 
 export function normalizeJsonImportPayload(
   body: unknown,
-  defaultCategoryId: string
+  defaultCategoryId: string,
+  fallbackMarks = 3,
+  fallbackNegative = 1
 ): NormalizedJsonImport {
   if (!body || typeof body !== 'object') {
     throw new Error('JSON payload must be an object or array of questions.');
@@ -153,13 +155,13 @@ export function normalizeJsonImportPayload(
   }
 
   const defaultMarks =
-    Number(rawExamMeta.default_marks ?? rawExamMeta.marks ?? 1) > 0
-      ? Number(rawExamMeta.default_marks ?? rawExamMeta.marks ?? 1)
-      : 1;
+    Number(rawExamMeta.default_marks ?? rawExamMeta.marks ?? fallbackMarks) > 0
+      ? Number(rawExamMeta.default_marks ?? rawExamMeta.marks ?? fallbackMarks)
+      : fallbackMarks;
   const defaultNegative =
-    Number(rawExamMeta.negative_marks ?? 0.25) >= 0
-      ? Number(rawExamMeta.negative_marks ?? 0.25)
-      : 0.25;
+    Number(rawExamMeta.negative_marks ?? fallbackNegative) >= 0
+      ? Number(rawExamMeta.negative_marks ?? fallbackNegative)
+      : fallbackNegative;
   const publishNow = Boolean(
     root.publish_now ?? rawExamMeta.is_published ?? rawExamMeta.published ?? true
   );

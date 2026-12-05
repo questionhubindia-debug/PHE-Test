@@ -318,6 +318,10 @@ export function registerStudentPlatformRoutes(
 
   app.get('/api/student/public-home', async (_req: Request, res: Response) => {
     try {
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+      ]);
       const payload = await getOrSetCached<PublicHomePayload>('student:public_home', 30_000, async () => {
         const nowMs = Date.now();
         const [exams, categories, topicCounts, globalCounts] = await Promise.all([
@@ -430,6 +434,10 @@ export function registerStudentPlatformRoutes(
     try {
       const user = req.user!;
       const nowMs = Date.now();
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+      ]);
       const [exams, attempts, globalCounts] = await Promise.all([
         fetchPublishedExamsSafe(),
         fetchUserAttemptsSafe(user.user_id),
@@ -605,6 +613,10 @@ export function registerStudentPlatformRoutes(
 
   app.get('/api/student/tests', async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+      ]);
       const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
       const typeFilter = typeof req.query.type === 'string' ? req.query.type.trim() : 'all';
       const categoryFilter = typeof req.query.category === 'string' ? req.query.category.trim() : 'all';
@@ -727,6 +739,10 @@ export function registerStudentPlatformRoutes(
       }
 
       const nowMs = Date.now();
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+      ]);
       const [publishedExams, allAttemptCounts, allUserAttempts] = await Promise.all([
         fetchPublishedExamsSafe(),
         isSupabaseConfigured()
@@ -866,6 +882,10 @@ export function registerStudentPlatformRoutes(
       if (!pending) {
         pending = (async () => {
           const nowMs = Date.now();
+          await Promise.all([
+            adminPhase3Store.ensureHydrated(),
+            premiumStore.ensureGlobalConfigHydrated(),
+          ]);
           const publishedExams = await fetchPublishedExamsSafe();
           await premiumStore.ensureUserHydrated(user.user_id);
           const exam = findExamByIdOrSlug(publishedExams, testId);
@@ -965,6 +985,7 @@ export function registerStudentPlatformRoutes(
 
   app.get('/api/student/practice', async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
       const [topicCounts, exams, userAttempts] = await Promise.all([
         fetchPracticeTopicsSafe(),
@@ -1030,12 +1051,15 @@ export function registerStudentPlatformRoutes(
 
   app.get('/api/student/profile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const user = req.user!;
       const attempts = await fetchUserAttemptsSafe(user.user_id);
+      const configuredTargets = adminPhase3Store.getSettings().target_exam_options;
       const payload: StudentProfilePayload = {
         user,
         target_exam: adminPhase3Store.getStudentTargetExam(user.user_id),
-        available_target_exams: TARGET_EXAM_OPTIONS,
+        available_target_exams:
+          configuredTargets && configuredTargets.length > 0 ? configuredTargets : TARGET_EXAM_OPTIONS,
         stats: {
           tests_attempted: attempts.length,
           completed_tests: attempts.filter((a) => a.status === 'submitted').length,

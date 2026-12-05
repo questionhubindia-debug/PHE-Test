@@ -15,11 +15,12 @@ import type {
   EntityStatus,
   JsonImportHistoryItem,
   PaymentOrderRecord,
+  PlatformSettings,
   QuestionWorkflowStatus,
   TestSeriesMeta,
   UserEntitlementRecord,
 } from '../types/admin.ts';
-import type { ExamAttempt, ExamCatalogItem, Profile, QuestionDifficulty, QuestionType } from '../types/database.ts';
+import type { ExamAttempt, ExamCatalogItem, ExamCategory, Profile, QuestionDifficulty, QuestionType } from '../types/database.ts';
 
 async function adminRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
@@ -36,6 +37,10 @@ async function adminRequest<T>(path: string, options: RequestInit = {}): Promise
     throw new Error(typeof payload?.error === 'string' ? payload.error : `Request failed (${response.status})`);
   }
   return payload as T;
+}
+
+export interface AdminCategoryItem extends ExamCategory {
+  exam_count: number;
 }
 
 export interface AdminTestSeriesItem extends ExamCatalogItem {
@@ -66,6 +71,26 @@ export const adminApi = {
   // Dashboard
   getDashboard: () =>
     adminRequest<{ summary: AdminDashboardSummary; admin_tier: AdminPermissionRole }>('/api/admin/dashboard'),
+
+  // Exam Categories
+  listCategories: () => adminRequest<{ categories: AdminCategoryItem[] }>('/api/admin/categories'),
+  createCategory: (body: { category_name: string; description?: string }) =>
+    adminRequest<{ category: AdminCategoryItem }>('/api/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateCategory: (categoryId: string, body: { category_name?: string; description?: string }) =>
+    adminRequest<{ category: ExamCategory }>(`/api/admin/categories/${categoryId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteCategory: (categoryId: string, reassignToCategoryId?: string | null) => {
+    const qs = reassignToCategoryId ? `?reassign_to=${encodeURIComponent(reassignToCategoryId)}` : '';
+    return adminRequest<{ deleted: boolean; category_id: string; reassigned_exams: number }>(
+      `/api/admin/categories/${categoryId}${qs}`,
+      { method: 'DELETE' }
+    );
+  },
 
   // Subjects & Topics
   getSubjectsAndTopics: () =>
@@ -182,6 +207,26 @@ export const adminApi = {
     adminRequest<{ deleted: boolean; exam_id: string }>(`/api/admin/test-series/${examId}`, {
       method: 'DELETE',
     }),
+  bulkUpdateTestSeries: (body: {
+    exam_ids: string[];
+    category_id?: string;
+    is_paid?: boolean;
+    price_inr?: number;
+    mrp_inr?: number;
+    included_in_pass?: boolean;
+    status?: 'draft' | 'published' | 'archived';
+    language?: string;
+    default_marks?: number;
+    negative_marks?: number;
+    review_policy?: 'after_submit' | 'after_window' | 'never';
+    pause_allowed?: boolean;
+    randomize_questions?: boolean;
+    randomize_options?: boolean;
+  }) =>
+    adminRequest<{ updated_count: number }>('/api/admin/test-series/bulk', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   previewTestSeries: (examId: string) =>
     adminRequest<{
       exam: ExamCatalogItem;
@@ -204,6 +249,8 @@ export const adminApi = {
       profile: Profile;
       meta: { status: 'active' | 'suspended'; support_notes: string; updated_at: string };
       attempts: Array<ExamAttempt & { exam_name: string; total_marks: number }>;
+      entitlements: UserEntitlementRecord[];
+      orders: PaymentOrderRecord[];
     }>(`/api/admin/students/${studentId}`),
   updateStudent: (
     studentId: string,
@@ -213,6 +260,14 @@ export const adminApi = {
       `/api/admin/students/${studentId}`,
       { method: 'PATCH', body: JSON.stringify(body) }
     ),
+
+  // Platform Settings & Customization
+  getSettings: () => adminRequest<{ settings: PlatformSettings }>('/api/admin/settings'),
+  updateSettings: (body: Partial<PlatformSettings>) =>
+    adminRequest<{ settings: PlatformSettings }>('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
 
   // Audit Log
   getAuditLogs: (params?: { action?: string; resource_type?: string }) => {
@@ -264,14 +319,31 @@ export const adminApi = {
       method: 'DELETE',
     }),
   grantEntitlement: (body: {
-    email: string;
+    user_id?: string;
+    email?: string;
     scope: 'single_test' | 'all_access';
     exam_id?: string | null;
+    exam_ids?: string[];
+    validity_days?: number | null;
   }) =>
-    adminRequest<{ entitlement: UserEntitlementRecord }>('/api/admin/premium/entitlements/grant', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    adminRequest<{ entitlement: UserEntitlementRecord; entitlements?: UserEntitlementRecord[] }>(
+      '/api/admin/premium/entitlements/grant',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }
+    ),
+  updateEntitlement: (
+    entitlementId: string,
+    body: { expires_at?: string | null; validity_days?: number | null; is_revoked?: boolean }
+  ) =>
+    adminRequest<{ entitlement: UserEntitlementRecord }>(
+      `/api/admin/premium/entitlements/${entitlementId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }
+    ),
   revokeEntitlement: (entitlementId: string) =>
     adminRequest<{ entitlement: UserEntitlementRecord }>(
       `/api/admin/premium/entitlements/${entitlementId}`,

@@ -43,13 +43,13 @@ interface ParsedPreviewState {
 }
 
 const SAMPLE_MOCK_TEST_JSON = {
-  exam_name: 'PE Full Length Mock Test (Bilingual)',
+  exam_name: 'UP TGT Physical Education Mock Test (Bilingual)',
   duration_minutes: 120,
-  default_marks: 1,
-  negative_marks: 0.25,
+  default_marks: 3,
+  negative_marks: 1,
   language: 'English & Hindi',
   instructions:
-    'Each question carries 1 mark. 0.25 marks will be deducted for each incorrect answer.',
+    'UP TGT Pattern: Each question carries +3 marks. 1 mark (-1) will be deducted for each incorrect answer.',
   questions: [
     {
       question_en: 'Which bone is the longest and strongest bone in the human body?',
@@ -348,15 +348,23 @@ export function AdminJsonUploadModule({
   const [fileName, setFileName] = useState('questions.json');
   const [showSchemaGuide, setShowSchemaGuide] = useState(false);
 
+  const preferredCategoryId = useMemo(() => {
+    const upTgt = categories.find((c) => c.category_name.toLowerCase().includes('up tgt'));
+    return upTgt?.category_id ?? categories[0]?.category_id ?? '';
+  }, [categories]);
+
   const [mode, setMode] = useState<'new_test' | 'append_test' | 'bank_only'>('new_test');
   const [examName, setExamName] = useState('');
-  const [categoryId, setCategoryId] = useState(categories[0]?.category_id ?? '');
+  const [categoryId, setCategoryId] = useState(preferredCategoryId);
   const [durationMinutes, setDurationMinutes] = useState(120);
-  const [defaultMarks, setDefaultMarks] = useState(1);
-  const [negativeMarks, setNegativeMarks] = useState(0.25);
+  const [defaultMarks, setDefaultMarks] = useState(3);
+  const [negativeMarks, setNegativeMarks] = useState(1);
   const [language, setLanguage] = useState('English & Hindi');
   const [targetExamId, setTargetExamId] = useState('');
   const [publishNow, setPublishNow] = useState(true);
+  const [isPaid, setIsPaid] = useState(false);
+  const [priceInr, setPriceInr] = useState(1);
+  const [mrpInr, setMrpInr] = useState(99);
 
   const [existingTests, setExistingTests] = useState<AdminTestSeriesItem[]>([]);
   const [history, setHistory] = useState<JsonImportHistoryItem[]>([]);
@@ -384,10 +392,10 @@ export function AdminJsonUploadModule({
   }, [loadMeta]);
 
   useEffect(() => {
-    if (!categoryId && categories[0]) {
-      setCategoryId(categories[0].category_id);
+    if (!categoryId && preferredCategoryId) {
+      setCategoryId(preferredCategoryId);
     }
-  }, [categories, categoryId]);
+  }, [preferredCategoryId, categoryId]);
 
   const preview = useMemo(() => {
     if (!rawJsonText.trim()) return null;
@@ -458,15 +466,18 @@ export function AdminJsonUploadModule({
         file_name: fileName,
         mode,
         publish_now: publishNow,
-        default_marks: Number(defaultMarks) > 0 ? Number(defaultMarks) : 1,
-        negative_marks: Number(negativeMarks) >= 0 ? Number(negativeMarks) : 0.25,
+        default_marks: Number(defaultMarks) > 0 ? Number(defaultMarks) : 3,
+        negative_marks: Number(negativeMarks) >= 0 ? Number(negativeMarks) : 1,
         language,
       };
 
       if (mode === 'new_test') {
         requestPayload.exam_name = examName.trim();
-        requestPayload.category_id = categoryId || categories[0]?.category_id;
+        requestPayload.category_id = categoryId || preferredCategoryId;
         requestPayload.duration_minutes = Math.max(5, Math.min(300, Number(durationMinutes) || 120));
+        requestPayload.is_paid = isPaid;
+        requestPayload.price_inr = isPaid ? Math.max(1, Math.round(Number(priceInr) || 1)) : 0;
+        requestPayload.mrp_inr = isPaid ? Math.max(1, Math.round(Number(mrpInr) || 99)) : 0;
       } else if (mode === 'append_test') {
         requestPayload.target_exam_id = targetExamId;
       }
@@ -723,6 +734,43 @@ export function AdminJsonUploadModule({
                   className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318] tabular-nums"
                 />
               </label>
+
+              <div className="sm:col-span-2 lg:col-span-6 flex flex-wrap items-center gap-4 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA]/50 px-3.5 py-2.5">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#8A1C7C] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPaid}
+                    onChange={(e) => setIsPaid(e.target.checked)}
+                  />
+                  Mark as Paid Mock Test
+                </label>
+                {isPaid && (
+                  <>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#374151]">
+                      Selling Price (₹)
+                      <input
+                        type="number"
+                        min={1}
+                        max={100000}
+                        value={priceInr}
+                        onChange={(e) => setPriceInr(Number(e.target.value))}
+                        className="w-20 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
+                      />
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#374151]">
+                      MRP (₹)
+                      <input
+                        type="number"
+                        min={1}
+                        max={200000}
+                        value={mrpInr}
+                        onChange={(e) => setMrpInr(Number(e.target.value))}
+                        className="w-20 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
+                      />
+                    </label>
+                  </>
+                )}
+              </div>
             </div>
           )}
 

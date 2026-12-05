@@ -11,7 +11,7 @@ import type {
 
 export const BILINGUAL_MOCK_IDS = {
   examId: '33333333-3333-4333-8333-333333333304',
-  categoryId: '22222222-2222-4222-8222-222222222203', // Physical Education Teacher Recruitment
+  categoryId: '22222222-2222-4222-8222-222222222201', // Mock Tests
   sections: [
     {
       section_id: '44444444-4444-4444-8444-444444444421',

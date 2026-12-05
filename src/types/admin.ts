@@ -246,6 +246,9 @@ export interface AdminStudentRecord {
   submitted_count: number;
   avg_score_pct: number;
   last_activity: string | null;
+  has_all_access_pass?: boolean;
+  active_subscriptions_count?: number;
+  subscribed_exam_ids?: string[];
 }
 
 export interface AdminAuditLog {
@@ -267,6 +270,11 @@ export interface PlatformSettings {
   default_negative_marks: number;
   default_instructions: string;
   default_review_policy: 'after_submit' | 'after_window' | 'never';
+  default_paid_price_inr?: number;
+  default_paid_mrp_inr?: number;
+  target_exam_options?: string[];
+  support_email?: string;
+  announcement_banner?: string;
   updated_at: string;
   updated_by: string | null;
 }

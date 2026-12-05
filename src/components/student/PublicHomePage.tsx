@@ -46,49 +46,49 @@ import {
 const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 
 const TRENDING_LINKS = [
+  { label: 'UP TGT (+3 / -1)', href: '/mock-tests?segment=up-tgt' },
+  { label: 'Mock Tests Bank', href: '/mock-tests?segment=mock-tests' },
+  { label: '125-Q Bilingual CBT Mock', href: '/mock-tests?segment=mock-tests' },
   { label: 'UGC NET PE Paper 2', href: '/physical-education-exams' },
-  { label: '125-Q Bilingual CBT Mock', href: '/mock-tests' },
-  { label: 'KVS TGT Physical Education', href: '/mock-tests?search=KVS' },
-  { label: 'NVS PGT PE', href: '/mock-tests?search=NVS' },
-  { label: 'DSSSB PET', href: '/mock-tests?search=DSSSB' },
-  { label: 'UP TGT & PGT PE', href: '/physical-education-exams' },
+  { label: 'KVS & NVS TGT/PGT PE', href: '/mock-tests?segment=mock-tests&search=KVS' },
+  { label: 'DSSSB PET', href: '/mock-tests?segment=mock-tests&search=DSSSB' },
   { label: 'B.P.Ed. & M.P.Ed. Entrance', href: '/physical-education-exams' },
   { label: 'Topic-Wise PE MCQs', href: '/practice-questions' },
 ];
 
 const EXAM_TRACK_PACKAGES = [
   {
-    badge: 'National Eligibility',
-    title: 'UGC NET & State SET Physical Education',
-    subtitle: 'Paper 2 Complete 10-Unit Coverage',
+    badge: 'Primary Focus · +3 / -1',
+    title: 'UP TGT Physical Education',
+    subtitle: 'Dedicated UP TGT Examination Segment',
     accentBorder: 'border-t-[#8A1C7C]',
     bullets: [
-      'Full 10-unit NTA syllabus blueprint',
-      'Bilingual English & हिन्दी questions',
-      'Authentic NTA CBT mark-for-review UI',
-      'Post-exam section-wise accuracy analysis',
+      'Official +3 marks per question scoring',
+      '-1 negative marking accuracy drills',
+      'Bilingual English & हिन्दी CBT interface',
+      'Section-wise speed & rank analytics',
     ],
-    ctaLabel: 'Explore UGC NET Track',
-    href: '/physical-education-exams',
+    ctaLabel: 'Open UP TGT Segment',
+    href: '/mock-tests?segment=up-tgt',
   },
   {
-    badge: 'Teacher Recruitment',
-    title: 'KVS, NVS & DSSSB TGT / PGT PE',
-    subtitle: 'Central & Delhi Recruitment Pattern',
+    badge: 'All Mock Tests',
+    title: 'Consolidated PE Mock Tests Bank',
+    subtitle: 'Full-Length & Bilingual CBT Sets',
     accentBorder: 'border-t-[#2563EB]',
     bullets: [
-      '125-question full-length timed mock format',
-      '+1 correct / -0.25 negative marking',
-      'Anatomy, Rules, Training & Officiating',
+      '20+ full-length bilingual CBT mock tests',
+      'UGC NET, KVS, NVS, DSSSB & PE core drills',
+      'Authentic NTA mark-for-review UI',
       'Pause, resume & detailed explanations',
     ],
-    ctaLabel: 'Attempt Recruitment Mocks',
-    href: '/mock-tests',
+    ctaLabel: 'Browse Mock Tests',
+    href: '/mock-tests?segment=mock-tests',
   },
   {
-    badge: 'University Entrances',
-    title: 'B.P.Ed., M.P.Ed. & CUET PG PE',
-    subtitle: 'LNIPE, BHU, DU & Central Universities',
+    badge: 'Topic Practice',
+    title: 'Subject & Topic-Wise PE MCQs',
+    subtitle: 'Anatomy, Kinesiology, Training & Rules',
     accentBorder: 'border-t-[#0F766E]',
     bullets: [
       'Core foundations & history of PE',
@@ -271,12 +271,12 @@ export function PublicHomePage({
   const quickCategoryGroups = [
     {
       heading: 'Popular',
-      sub: 'What PE aspirants open most',
+      sub: 'Focused PE exam segments',
       items: [
-        { label: 'Full Mock', tag: 'FREE', icon: FileText, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: freeMockPath },
-        { label: 'Test Series', icon: Layers, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: '/mock-tests' },
-        { label: 'UGC NET', tag: 'HOT', icon: GraduationCap, tint: 'bg-[#FFFBEB] text-[#D97706]', href: '/physical-education-exams' },
-        { label: 'TGT / PGT', icon: Award, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: '/physical-education-exams' },
+        { label: 'UP TGT', tag: 'FOCUS', icon: Target, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: '/mock-tests?segment=up-tgt' },
+        { label: 'Mock Tests', icon: Layers, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: '/mock-tests?segment=mock-tests' },
+        { label: 'Full Mock', tag: 'FREE', icon: FileText, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: freeMockPath },
+        { label: 'UGC NET', icon: GraduationCap, tint: 'bg-[#FFFBEB] text-[#D97706]', href: '/physical-education-exams' },
         { label: 'B.P.Ed.', icon: BookOpen, tint: 'bg-[#EEF2FF] text-[#4338CA]', href: '/physical-education-exams' },
         { label: 'M.P.Ed.', icon: Trophy, tint: 'bg-[#FEF2F2] text-[#DC2626]', href: '/physical-education-exams' },
       ],
@@ -539,6 +539,64 @@ export function PublicHomePage({
             >
               View All Mock Tests
               <ArrowRight className="h-3.5 w-3.5" />
+            </CrawlLink>
+          </div>
+
+          {/* Focused Exam Folders / Segments Strip */}
+          <div className="mb-7 grid gap-4 sm:grid-cols-2">
+            <CrawlLink
+              href="/mock-tests?segment=up-tgt"
+              onNavigate={onNavigate}
+              className="group flex items-center justify-between gap-4 rounded-2xl border-2 border-[#8A1C7C]/25 bg-gradient-to-r from-[#FDF2FA] via-white to-white p-5 shadow-xs transition hover:border-[#8A1C7C] hover:shadow-md"
+            >
+              <div className="flex items-start gap-3.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#8A1C7C] text-white shadow-xs">
+                  <Target className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-bold text-[#1A1D3D] group-hover:text-[#8A1C7C]">
+                      UP TGT
+                    </span>
+                    <span className="rounded bg-[#8A1C7C] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                      Primary Focus
+                    </span>
+                    <span className="rounded border border-[#F3D1EC] bg-white px-2 py-0.5 text-[11px] font-bold text-[#8A1C7C] tabular-nums">
+                      +3 / -1 Marking
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#4B5563]">
+                    Focused UP TGT Physical Education folder with +3 marks per question and -1 negative marking.
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#8A1C7C] transition-transform group-hover:translate-x-0.5" />
+            </CrawlLink>
+
+            <CrawlLink
+              href="/mock-tests?segment=mock-tests"
+              onNavigate={onNavigate}
+              className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-5 shadow-xs transition hover:border-[#2563EB] hover:bg-white hover:shadow-md"
+            >
+              <div className="flex items-start gap-3.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                  <Layers className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-bold text-[#1A1D3D] group-hover:text-[#2563EB]">
+                      Mock Tests
+                    </span>
+                    <span className="rounded border border-[#BFDBFE] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                      All Present PE Sets
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#4B5563]">
+                    Consolidated bilingual mock test library covering full-length PE practice sets.
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#2563EB] transition-transform group-hover:translate-x-0.5" />
             </CrawlLink>
           </div>
 

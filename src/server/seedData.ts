@@ -61,18 +61,22 @@ export const DEPRECATED_SEED_OPTION_IDS: string[] = Array.from({ length: 104 }, 
 
 export const DEPRECATED_SEED_ATTEMPT_IDS = ['99999999-9999-4999-8999-999999999901'] as const;
 
+export const LEGACY_CATEGORY_IDS = [
+  '22222222-2222-4222-8222-222222222202',
+  '22222222-2222-4222-8222-222222222203',
+  '22222222-2222-4222-8222-222222222204',
+  '22222222-2222-4222-8222-222222222205',
+  '22222222-2222-4222-8222-222222222206',
+] as const;
+
 export const IDS = {
   users: {
     rahul: '11111111-1111-4111-8111-111111111101',
     priya: '11111111-1111-4111-8111-111111111102',
   },
   categories: {
-    pe: '22222222-2222-4222-8222-222222222201',
-    coaching: '22222222-2222-4222-8222-222222222202',
-    recruitment: '22222222-2222-4222-8222-222222222203',
-    anatomy: '22222222-2222-4222-8222-222222222204',
-    psychology: '22222222-2222-4222-8222-222222222205',
-    health: '22222222-2222-4222-8222-222222222206',
+    mockTests: '22222222-2222-4222-8222-222222222201',
+    upTgt: '22222222-2222-4222-8222-222222222210',
   },
   exams: {
     bilingual125: BILINGUAL_MOCK_IDS.examId,
@@ -84,34 +88,16 @@ export const QUESTION_STIMULI: Record<string, QuestionStimulus> = {};
 export function createSeedDatabase(): DatabaseState {
   const exam_categories: ExamCategory[] = [
     {
-      category_id: IDS.categories.pe,
-      category_name: 'Physical Education',
-      description: 'Core B.P.Ed, M.P.Ed, EMRS, and UGC-NET Physical Education foundations covering games, research, measurement, and history.',
+      category_id: IDS.categories.upTgt,
+      category_name: 'UP TGT',
+      description:
+        'Focused UP TGT Physical Education examination segment with +3 marks per correct question and -1 negative marking.',
     },
     {
-      category_id: IDS.categories.coaching,
-      category_name: 'Sports Coaching',
-      description: 'Applied sports training methods, biomechanics, conditioning periodization, and NIS diploma sports coaching mock assessments.',
-    },
-    {
-      category_id: IDS.categories.recruitment,
-      category_name: 'Physical Education Teacher Recruitment',
-      description: 'Full-length UP TGT, PGT, LT Grade, BPSC, KVS, NVS, and DSSSB Physical Education Teacher recruitment screening exams.',
-    },
-    {
-      category_id: IDS.categories.anatomy,
-      category_name: 'Anatomy & Exercise Physiology',
-      description: 'Focused CBT mock tests on human anatomy, musculoskeletal structure, cardiovascular-respiratory systems, and exercise physiology.',
-    },
-    {
-      category_id: IDS.categories.psychology,
-      category_name: 'Sports Psychology & Kinesiology',
-      description: 'Exam-oriented CBT mock tests on sports psychology, motivation, motor learning, kinesiology, levers, and movement biomechanics.',
-    },
-    {
-      category_id: IDS.categories.health,
-      category_name: 'Health Education, Nutrition & Sports Medicine',
-      description: 'Targeted CBT mock tests covering health education, sports nutrition, postural deformities, first aid, and injury rehabilitation.',
+      category_id: IDS.categories.mockTests,
+      category_name: 'Mock Tests',
+      description:
+        'All bilingual Physical Education mock tests covering sports training, anatomy, physiology, psychology, health, and coaching.',
     },
   ];
 

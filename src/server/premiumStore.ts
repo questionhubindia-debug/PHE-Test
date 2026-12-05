@@ -226,9 +226,135 @@ class PremiumStore {
   private cfSyncTimestamps = new Map<string, number>();
   private hydratedUsers = new Map<string, number>();
   private inFlightHydrations = new Map<string, Promise<void>>();
+  private lastGlobalConfigHydratedAt = 0;
+  private inFlightGlobalConfigHydration: Promise<void> | null = null;
+  private lastAllUsersHydratedAt = 0;
+  private inFlightAllUsersHydration: Promise<void> | null = null;
 
   constructor() {
     this.state = this.load();
+  }
+
+  public async ensureGlobalConfigHydrated(force = false): Promise<void> {
+    if (!isSupabaseConfigured()) return;
+    const now = Date.now();
+    if (!force && now - this.lastGlobalConfigHydratedAt < 20_000) return;
+    if (this.inFlightGlobalConfigHydration) {
+      await this.inFlightGlobalConfigHydration;
+      return;
+    }
+    const work = (async () => {
+      try {
+        const remote = await supabaseStore.loadGlobalConfigBlob<{
+          pass_config?: AllAccessPassConfig;
+          coupons?: CouponRecord[];
+        }>('premium-global-config.json');
+        if (remote && typeof remote === 'object') {
+          if (remote.pass_config && typeof remote.pass_config === 'object') {
+            this.state.pass_config = { ...this.state.pass_config, ...remote.pass_config };
+          }
+          if (Array.isArray(remote.coupons)) {
+            this.state.coupons = remote.coupons;
+          }
+          this.save();
+        }
+        this.lastGlobalConfigHydratedAt = Date.now();
+      } catch {
+        // Non-fatal fallback
+      }
+    })().finally(() => {
+      this.inFlightGlobalConfigHydration = null;
+    });
+    this.inFlightGlobalConfigHydration = work;
+    await work;
+  }
+
+  public async flushGlobalConfig(): Promise<void> {
+    if (!isSupabaseConfigured()) return;
+    this.lastGlobalConfigHydratedAt = Date.now();
+    await supabaseStore.saveGlobalConfigBlob('premium-global-config.json', {
+      pass_config: this.state.pass_config,
+      coupons: this.state.coupons,
+    });
+  }
+
+  public async hydrateAllUsersFromSupabase(force = false): Promise<void> {
+    if (!isSupabaseConfigured()) return;
+    const now = Date.now();
+    if (!force && now - this.lastAllUsersHydratedAt < 20_000) return;
+    if (this.inFlightAllUsersHydration) {
+      await this.inFlightAllUsersHydration;
+      return;
+    }
+    const work = (async () => {
+      try {
+        const allUsers = await supabaseStore.listAllUsersAppSubscriptions();
+        let mutated = false;
+        for (const row of allUsers) {
+          this.hydratedUsers.set(row.user_id, Date.now());
+          const remoteEnts = row.entitlements as UserEntitlementRecord[];
+          for (const rEnt of remoteEnts) {
+            if (!rEnt?.entitlement_id || rEnt.user_id !== row.user_id) continue;
+            const enriched: UserEntitlementRecord = {
+              ...rEnt,
+              user_email: rEnt.user_email || row.email,
+              user_name: rEnt.user_name || row.full_name,
+            };
+            const idx = this.state.entitlements.findIndex(
+              (e) => e.entitlement_id === enriched.entitlement_id
+            );
+            if (idx === -1) {
+              this.state.entitlements.push(enriched);
+              mutated = true;
+            } else {
+              this.state.entitlements[idx] = { ...this.state.entitlements[idx], ...enriched };
+              mutated = true;
+            }
+          }
+
+          const remoteOrders = row.orders as PaymentOrderRecord[];
+          for (const rOrd of remoteOrders) {
+            if (!rOrd?.order_id || rOrd.user_id !== row.user_id) continue;
+            const idx = this.state.orders.findIndex((o) => o.order_id === rOrd.order_id);
+            if (idx === -1) {
+              this.state.orders.push(rOrd);
+              mutated = true;
+            } else if (rOrd.status === 'paid' && this.state.orders[idx].status !== 'paid') {
+              this.state.orders[idx] = { ...this.state.orders[idx], ...rOrd };
+              mutated = true;
+            }
+          }
+
+          const remoteRedemptions = row.redemptions as CouponRedemptionRecord[];
+          for (const rRed of remoteRedemptions) {
+            if (!rRed?.redemption_id || rRed.user_id !== row.user_id) continue;
+            if (!this.state.redemptions.some((r) => r.redemption_id === rRed.redemption_id)) {
+              this.state.redemptions.push(rRed);
+              mutated = true;
+            }
+          }
+        }
+        if (mutated) {
+          this.state.entitlements.sort(
+            (a, b) => Date.parse(b.granted_at) - Date.parse(a.granted_at)
+          );
+          this.state.orders.sort(
+            (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
+          );
+          this.state.redemptions.sort(
+            (a, b) => Date.parse(b.redeemed_at) - Date.parse(a.redeemed_at)
+          );
+          this.save();
+        }
+        this.lastAllUsersHydratedAt = Date.now();
+      } catch {
+        // Non-fatal fallback
+      }
+    })().finally(() => {
+      this.inFlightAllUsersHydration = null;
+    });
+    this.inFlightAllUsersHydration = work;
+    await work;
   }
 
   public async ensureUserHydrated(userId: string | null | undefined, force = false): Promise<void> {
@@ -263,8 +389,11 @@ class PremiumStore {
           if (idx === -1) {
             this.state.entitlements.unshift(rEnt);
             mutated = true;
-          } else if (rEnt.is_revoked && !this.state.entitlements[idx].is_revoked) {
-            this.state.entitlements[idx].is_revoked = true;
+          } else if (
+            rEnt.is_revoked !== this.state.entitlements[idx].is_revoked ||
+            rEnt.expires_at !== this.state.entitlements[idx].expires_at
+          ) {
+            this.state.entitlements[idx] = { ...this.state.entitlements[idx], ...rEnt };
             mutated = true;
           }
         }
@@ -1463,34 +1592,56 @@ class PremiumStore {
   }
 
   public async grantManualEntitlement(input: {
-    userEmail: string;
+    userEmail?: string;
+    userId?: string;
     scope: 'single_test' | 'all_access';
     examId?: string | null;
     examName?: string | null;
+    validityDays?: number | null;
     grantedBy: string;
   }): Promise<UserEntitlementRecord> {
-    const cleanEmail = input.userEmail.trim().toLowerCase();
-    if (!cleanEmail) {
-      throw new PremiumHttpError(400, 'EMAIL_REQUIRED', 'Student email address is required.');
+    const cleanEmail = (input.userEmail || '').trim().toLowerCase();
+    const cleanUserId = (input.userId || '').trim();
+    if (!cleanEmail && !cleanUserId) {
+      throw new PremiumHttpError(400, 'EMAIL_REQUIRED', 'Select a student or enter their email address.');
     }
 
     let profile: Profile | null = null;
     if (isSupabaseConfigured()) {
       const { profiles } = await supabaseStore.listAllProfilesAndAttempts();
-      profile = profiles.find((p) => p.email.toLowerCase() === cleanEmail) ?? null;
+      profile =
+        (cleanUserId ? profiles.find((p) => p.user_id === cleanUserId) : null) ??
+        (cleanEmail ? profiles.find((p) => p.email.toLowerCase() === cleanEmail) : null) ??
+        null;
     }
     if (!profile) {
-      profile = cbtStore.getProfileByEmail(cleanEmail);
+      profile =
+        (cleanUserId ? cbtStore.getProfileById(cleanUserId) : null) ??
+        (cleanEmail ? cbtStore.getProfileByEmail(cleanEmail) : null);
     }
     if (!profile) {
-      throw new PremiumHttpError(404, 'STUDENT_NOT_FOUND', `No registered account found for ${cleanEmail}.`);
+      throw new PremiumHttpError(
+        404,
+        'STUDENT_NOT_FOUND',
+        `No registered account found for ${cleanEmail || cleanUserId}.`
+      );
     }
 
+    await this.ensureUserHydrated(profile.user_id, true);
+
     const now = new Date().toISOString();
-    const expiresAt =
-      input.scope === 'all_access' && this.state.pass_config.validity_days
-        ? new Date(Date.now() + this.state.pass_config.validity_days * 86_400_000).toISOString()
-        : null;
+    let expiresAt: string | null = null;
+    if (input.validityDays !== undefined) {
+      if (input.validityDays !== null && Number.isFinite(input.validityDays) && input.validityDays > 0) {
+        expiresAt = new Date(Date.now() + Math.round(input.validityDays) * 86_400_000).toISOString();
+      } else {
+        expiresAt = null;
+      }
+    } else if (input.scope === 'all_access' && this.state.pass_config.validity_days) {
+      expiresAt = new Date(
+        Date.now() + this.state.pass_config.validity_days * 86_400_000
+      ).toISOString();
+    }
 
     const entitlement: UserEntitlementRecord = {
       entitlement_id: crypto.randomUUID(),
@@ -1516,15 +1667,44 @@ class PremiumStore {
     return entitlement;
   }
 
-  public revokeEntitlement(entitlementId: string): UserEntitlementRecord {
+  public async updateEntitlement(
+    entitlementId: string,
+    patch: { expires_at?: string | null; validity_days?: number | null; is_revoked?: boolean }
+  ): Promise<UserEntitlementRecord> {
+    await this.hydrateAllUsersFromSupabase();
+    const ent = this.state.entitlements.find((e) => e.entitlement_id === entitlementId);
+    if (!ent) {
+      throw new PremiumHttpError(404, 'ENTITLEMENT_NOT_FOUND', 'Subscription record not found.');
+    }
+    if (typeof patch.is_revoked === 'boolean') {
+      ent.is_revoked = patch.is_revoked;
+    }
+    if (patch.validity_days !== undefined) {
+      if (patch.validity_days === null) {
+        ent.expires_at = null;
+      } else if (Number.isFinite(patch.validity_days) && patch.validity_days > 0) {
+        ent.expires_at = new Date(
+          Date.now() + Math.round(patch.validity_days) * 86_400_000
+        ).toISOString();
+      }
+    } else if (patch.expires_at !== undefined) {
+      ent.expires_at = patch.expires_at ? patch.expires_at : null;
+    }
+    this.save();
+    await this.persistUserSubscriptions(ent.user_id);
+    return { ...ent };
+  }
+
+  public async revokeEntitlement(entitlementId: string): Promise<UserEntitlementRecord> {
+    await this.hydrateAllUsersFromSupabase();
     const ent = this.state.entitlements.find((e) => e.entitlement_id === entitlementId);
     if (!ent) {
       throw new PremiumHttpError(404, 'ENTITLEMENT_NOT_FOUND', 'Entitlement record not found.');
     }
     ent.is_revoked = true;
     this.save();
-    void this.persistUserSubscriptions(ent.user_id);
-    return ent;
+    await this.persistUserSubscriptions(ent.user_id);
+    return { ...ent };
   }
 }
 

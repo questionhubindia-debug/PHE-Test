@@ -96,7 +96,11 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.get('/api/student/entitlements', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      await premiumStore.ensureUserHydrated(user.user_id);
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+        premiumStore.ensureUserHydrated(user.user_id),
+      ]);
       if (getCashfreeCredentials().configured) {
         await premiumStore.syncPendingCashfreeOrdersForUser(user, false);
       }
@@ -186,7 +190,11 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/coupons/validate', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      await premiumStore.ensureUserHydrated(user.user_id);
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+        premiumStore.ensureUserHydrated(user.user_id),
+      ]);
       premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
       const { code, scope, exam_id } = req.body ?? {};
       if (typeof code !== 'string' || !code.trim()) {
@@ -214,7 +222,11 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/coupons/redeem', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      await premiumStore.ensureUserHydrated(user.user_id);
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+        premiumStore.ensureUserHydrated(user.user_id),
+      ]);
       premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
       const { code, scope, exam_id } = req.body ?? {};
       if (typeof code !== 'string' || !code.trim()) {
@@ -254,7 +266,11 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
   app.post('/api/student/payments/create-order', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const user = req.user!;
-      await premiumStore.ensureUserHydrated(user.user_id);
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+        premiumStore.ensureUserHydrated(user.user_id),
+      ]);
       const { scope, exam_id, coupon_code, customer_phone } = req.body ?? {};
       const published = await fetchPublishedExamsSafe();
       const target = resolveCheckoutTarget(published, scope, exam_id);
@@ -415,6 +431,11 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
   // List coupons, pass config, orders, entitlements, and Cashfree readiness
   app.get('/api/admin/premium/overview', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(true),
+        premiumStore.hydrateAllUsersFromSupabase(true),
+      ]);
       const { orders, entitlements, redemptions } = premiumStore.listAllOrdersAndEntitlements();
       res.json({
         payments_configured: getCashfreeCredentials().configured,
@@ -429,8 +450,9 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
     }
   });
 
-  app.patch('/api/admin/premium/pass-config', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/premium/pass-config', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await premiumStore.ensureGlobalConfigHydrated();
       const body = (req.body ?? {}) as Record<string, unknown>;
       const updated = premiumStore.updatePassConfig({
         name: typeof body.name === 'string' ? body.name : undefined,
@@ -456,6 +478,10 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
         metadata: { price_inr: updated.price_inr, mrp_inr: updated.mrp_inr, is_active: updated.is_active },
       });
 
+      await Promise.all([
+        premiumStore.flushGlobalConfig(),
+        adminPhase3Store.flushRemoteConfig(),
+      ]);
       invalidateCatalogCaches();
       res.json({ pass_config: updated });
     } catch (err) {
@@ -463,8 +489,9 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
     }
   });
 
-  app.post('/api/admin/premium/coupons', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/premium/coupons', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await premiumStore.ensureGlobalConfigHydrated();
       const body = (req.body ?? {}) as Record<string, unknown>;
       const coupon = premiumStore.createCoupon({
         code: String(body.code ?? ''),
@@ -499,14 +526,19 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
         },
       });
 
+      await Promise.all([
+        premiumStore.flushGlobalConfig(),
+        adminPhase3Store.flushRemoteConfig(),
+      ]);
       res.status(201).json({ coupon });
     } catch (err) {
       sendError(res, err, 'Unable to create coupon.');
     }
   });
 
-  app.patch('/api/admin/premium/coupons/:couponId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/premium/coupons/:couponId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await premiumStore.ensureGlobalConfigHydrated();
       const couponId = String(req.params.couponId);
       const body = (req.body ?? {}) as Record<string, unknown>;
       const coupon = premiumStore.updateCoupon(couponId, {
@@ -535,14 +567,19 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
         metadata: { code: coupon.code, is_active: coupon.is_active },
       });
 
+      await Promise.all([
+        premiumStore.flushGlobalConfig(),
+        adminPhase3Store.flushRemoteConfig(),
+      ]);
       res.json({ coupon });
     } catch (err) {
       sendError(res, err, 'Unable to update coupon.');
     }
   });
 
-  app.delete('/api/admin/premium/coupons/:couponId', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  app.delete('/api/admin/premium/coupons/:couponId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await premiumStore.ensureGlobalConfigHydrated();
       const couponId = String(req.params.couponId);
       premiumStore.deleteCoupon(couponId);
       adminPhase3Store.logAudit({
@@ -553,6 +590,10 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
         resource_type: 'coupon',
         resource_id: couponId,
       });
+      await Promise.all([
+        premiumStore.flushGlobalConfig(),
+        adminPhase3Store.flushRemoteConfig(),
+      ]);
       res.json({ deleted: true, coupon_id: couponId });
     } catch (err) {
       sendError(res, err, 'Unable to delete coupon.');
@@ -561,31 +602,90 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
 
   app.post('/api/admin/premium/entitlements/grant', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await premiumStore.ensureGlobalConfigHydrated();
       const body = (req.body ?? {}) as Record<string, unknown>;
       const scope = body.scope === 'all_access' ? 'all_access' : 'single_test';
-      const examId = typeof body.exam_id === 'string' && body.exam_id.trim() ? body.exam_id.trim() : null;
-      let examName: string | null = null;
-      if (scope === 'single_test') {
-        if (!examId) {
-          res.status(400).json({ error: 'Select a mock test when granting single-test access.' });
+      const userId = typeof body.user_id === 'string' && body.user_id.trim() ? body.user_id.trim() : undefined;
+      const userEmail = typeof body.email === 'string' && body.email.trim() ? body.email.trim() : undefined;
+
+      let validityDays: number | null | undefined = undefined;
+      if (body.validity_days === null || body.validity_days === '') {
+        validityDays = null;
+      } else if (body.validity_days !== undefined) {
+        const parsed = Math.round(Number(body.validity_days));
+        if (!Number.isFinite(parsed) || parsed < 1 || parsed > 3650) {
+          res.status(400).json({ error: 'Validity days must be between 1 and 3650 (or leave empty for Lifetime).' });
           return;
         }
+        validityDays = parsed;
+      }
+
+      if (scope === 'single_test') {
+        const requestedExamIds = Array.isArray(body.exam_ids)
+          ? Array.from(
+              new Set(
+                body.exam_ids
+                  .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+                  .map((id) => id.trim())
+              )
+            ).slice(0, 50)
+          : typeof body.exam_id === 'string' && body.exam_id.trim()
+            ? [body.exam_id.trim()]
+            : [];
+
+        if (requestedExamIds.length === 0) {
+          res.status(400).json({ error: 'Select at least one mock test when granting single-test access.' });
+          return;
+        }
+
         const exams = isSupabaseConfigured()
           ? await supabaseStore.listExams(true)
           : cbtStore.listExams(true);
-        const found = exams.find((e) => e.exam_id === examId);
-        if (!found) {
-          res.status(404).json({ error: 'Selected exam not found.' });
-          return;
+        const examMap = new Map(exams.map((e) => [e.exam_id, e]));
+
+        const granted = [];
+        for (const examId of requestedExamIds) {
+          const found = examMap.get(examId);
+          if (!found) {
+            res.status(404).json({ error: 'One or more selected exams could not be found.' });
+            return;
+          }
+          const ent = await premiumStore.grantManualEntitlement({
+            userId,
+            userEmail,
+            scope: 'single_test',
+            examId: found.exam_id,
+            examName: found.exam_name,
+            validityDays,
+            grantedBy: req.user!.email,
+          });
+          granted.push(ent);
+          adminPhase3Store.logAudit({
+            actor_id: req.user!.user_id,
+            actor_name: req.user!.full_name,
+            actor_email: req.user!.email,
+            action: 'entitlement.grant',
+            resource_type: 'entitlement',
+            resource_id: ent.entitlement_id,
+            metadata: {
+              student_email: ent.user_email ?? '',
+              scope: ent.scope,
+              exam_id: ent.exam_id,
+            },
+          });
         }
-        examName = found.exam_name;
+        await adminPhase3Store.flushRemoteConfig();
+        res.status(201).json({ entitlement: granted[0], entitlements: granted });
+        return;
       }
 
       const entitlement = await premiumStore.grantManualEntitlement({
-        userEmail: String(body.email ?? ''),
-        scope,
-        examId,
-        examName,
+        userId,
+        userEmail,
+        scope: 'all_access',
+        examId: null,
+        examName: null,
+        validityDays,
         grantedBy: req.user!.email,
       });
 
@@ -602,20 +702,80 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
           exam_id: entitlement.exam_id,
         },
       });
-
-      res.status(201).json({ entitlement });
+      await adminPhase3Store.flushRemoteConfig();
+      res.status(201).json({ entitlement, entitlements: [entitlement] });
     } catch (err) {
       sendError(res, err, 'Unable to grant access.');
     }
   });
 
+  app.patch(
+    '/api/admin/premium/entitlements/:entitlementId',
+    requireAdmin,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = String(req.params.entitlementId);
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const patch: { expires_at?: string | null; validity_days?: number | null; is_revoked?: boolean } = {};
+
+        if (typeof body.is_revoked === 'boolean') {
+          patch.is_revoked = body.is_revoked;
+        }
+        if (body.validity_days === null) {
+          patch.validity_days = null;
+        } else if (body.validity_days !== undefined && body.validity_days !== '') {
+          const days = Math.round(Number(body.validity_days));
+          if (!Number.isFinite(days) || days < 1 || days > 3650) {
+            res.status(400).json({ error: 'Validity days must be between 1 and 3650.' });
+            return;
+          }
+          patch.validity_days = days;
+        } else if (body.expires_at !== undefined) {
+          if (body.expires_at === null || body.expires_at === '') {
+            patch.expires_at = null;
+          } else if (typeof body.expires_at === 'string' && !Number.isNaN(Date.parse(body.expires_at))) {
+            patch.expires_at = new Date(body.expires_at).toISOString();
+          } else {
+            res.status(400).json({ error: 'Provide a valid expiry date.' });
+            return;
+          }
+        }
+
+        const updated = await premiumStore.updateEntitlement(id, patch);
+        adminPhase3Store.logAudit({
+          actor_id: req.user!.user_id,
+          actor_name: req.user!.full_name,
+          actor_email: req.user!.email,
+          action:
+            patch.is_revoked === false
+              ? 'entitlement.restore'
+              : patch.is_revoked === true
+                ? 'entitlement.revoke'
+                : 'entitlement.update',
+          resource_type: 'entitlement',
+          resource_id: id,
+          metadata: {
+            student_email: updated.user_email ?? '',
+            scope: updated.scope,
+            is_revoked: updated.is_revoked,
+            expires_at: updated.expires_at ?? 'lifetime',
+          },
+        });
+        await adminPhase3Store.flushRemoteConfig();
+        res.json({ entitlement: updated });
+      } catch (err) {
+        sendError(res, err, 'Unable to update subscription.');
+      }
+    }
+  );
+
   app.delete(
     '/api/admin/premium/entitlements/:entitlementId',
     requireAdmin,
-    (req: AuthenticatedRequest, res: Response) => {
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const id = String(req.params.entitlementId);
-        const revoked = premiumStore.revokeEntitlement(id);
+        const revoked = await premiumStore.revokeEntitlement(id);
         adminPhase3Store.logAudit({
           actor_id: req.user!.user_id,
           actor_name: req.user!.full_name,
@@ -625,6 +785,7 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
           resource_id: id,
           metadata: { student_email: revoked.user_email ?? '', scope: revoked.scope },
         });
+        await adminPhase3Store.flushRemoteConfig();
         res.json({ entitlement: revoked });
       } catch (err) {
         sendError(res, err, 'Unable to revoke entitlement.');
