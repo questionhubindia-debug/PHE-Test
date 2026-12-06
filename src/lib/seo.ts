@@ -165,23 +165,34 @@ export function buildExamCourseJsonLd(
 ): Record<string, unknown> {
   const base = getSiteOrigin(originOverride);
   const price = params.isFree ? 0 : Math.max(0, Number(params.priceInr ?? 21));
+  const isUpTgt = params.category.toLowerCase().includes('up tgt');
+  const testUrl = buildCanonicalUrl(`/mock-tests/${params.slug}`, base);
+  const inLang = params.language.toLowerCase().includes('hindi') ? ['en-IN', 'hi-IN'] : ['en-IN'];
   return {
     '@type': 'Course',
     name: params.name,
     description: params.description,
-    url: buildCanonicalUrl(`/mock-tests/${params.slug}`, base),
+    url: testUrl,
+    image: `${base}${isUpTgt ? '/og-up-tgt.jpg' : '/og-cover.jpg'}`,
     educationalLevel: params.category,
-    inLanguage: params.language.toLowerCase().includes('hindi') ? ['en-IN', 'hi-IN'] : ['en-IN'],
+    inLanguage: inLang,
     provider: { '@id': `${base}/#organization` },
     isAccessibleForFree: params.isFree,
     timeRequired: `PT${Math.max(1, params.durationMinutes)}M`,
     numberOfQuestions: params.questionCount,
+    hasCourseInstance: {
+      '@type': 'CourseInstance',
+      courseMode: 'Online',
+      inLanguage: inLang,
+      courseWorkload: `PT${Math.max(1, params.durationMinutes)}M`,
+    },
     offers: {
       '@type': 'Offer',
+      category: params.isFree ? 'Free' : 'Paid',
       price: String(price),
       priceCurrency: 'INR',
       availability: 'https://schema.org/InStock',
-      url: buildCanonicalUrl(`/mock-tests/${params.slug}`, base),
+      url: testUrl,
     },
   };
 }
@@ -257,7 +268,13 @@ export function applyPageSeo(config: PageSeoConfig): void {
     graph.push(buildBreadcrumbJsonLd(config.breadcrumbs, base));
   }
   if (config.extraJsonLd && config.extraJsonLd.length > 0) {
-    graph.push(...config.extraJsonLd);
+    const rewritten =
+      base === SITE_DOMAIN
+        ? config.extraJsonLd
+        : config.extraJsonLd.map(
+            (item) => JSON.parse(JSON.stringify(item).split(SITE_DOMAIN).join(base)) as Record<string, unknown>
+          );
+    graph.push(...rewritten);
   }
 
   let scriptEl = document.getElementById('tpe-jsonld') as HTMLScriptElement | null;
@@ -335,11 +352,59 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
         name: 'UP TGT Physical Education — Complete Test Series (25 Bilingual Mocks)',
         description:
           'Complete UP TGT Physical Education CBT mock test series following the official +3 / -1 marking pattern in English & Hindi.',
+        image: [
+          `${SITE_DOMAIN}/og-up-tgt.jpg`,
+          `${SITE_DOMAIN}/android-chrome-512x512.png`,
+        ],
+        sku: 'TPE-UP-TGT-279',
+        mpn: 'UPTGT-PE-25-CBT',
+        brand: {
+          '@type': 'Brand',
+          name: SITE_NAME,
+        },
+        url: `${SITE_DOMAIN}/mock-tests?segment=up-tgt`,
         offers: {
           '@type': 'Offer',
+          url: `${SITE_DOMAIN}/mock-tests?segment=up-tgt`,
           price: '279',
           priceCurrency: 'INR',
+          priceValidUntil: '2027-12-31',
           availability: 'https://schema.org/InStock',
+          itemCondition: 'https://schema.org/NewCondition',
+          seller: { '@id': `${SITE_DOMAIN}/#organization` },
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            shippingRate: {
+              '@type': 'MonetaryAmount',
+              value: '0',
+              currency: 'INR',
+            },
+            shippingDestination: {
+              '@type': 'DefinedRegion',
+              addressCountry: 'IN',
+            },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 0,
+                maxValue: 0,
+                unitCode: 'DAY',
+              },
+              transitTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 0,
+                maxValue: 0,
+                unitCode: 'DAY',
+              },
+            },
+          },
+          hasMerchantReturnPolicy: {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'IN',
+            returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+            merchantReturnLink: `${SITE_DOMAIN}/refund-and-cancellation-policy`,
+          },
         },
       },
     ],
