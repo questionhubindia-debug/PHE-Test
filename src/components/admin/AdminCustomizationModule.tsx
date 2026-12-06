@@ -23,7 +23,7 @@ export function AdminCustomizationModule({
   const [defaultNegativeMarks, setDefaultNegativeMarks] = useState(1);
   const [defaultReviewPolicy, setDefaultReviewPolicy] =
     useState<PlatformSettings['default_review_policy']>('after_submit');
-  const [defaultPaidPrice, setDefaultPaidPrice] = useState(49);
+  const [defaultPaidPrice, setDefaultPaidPrice] = useState(21);
   const [defaultPaidMrp, setDefaultPaidMrp] = useState(99);
   const [defaultInstructions, setDefaultInstructions] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
@@ -61,7 +61,7 @@ export function AdminCustomizationModule({
       setDefaultMarks(s.default_marks);
       setDefaultNegativeMarks(s.default_negative_marks);
       setDefaultReviewPolicy(s.default_review_policy);
-      setDefaultPaidPrice(s.default_paid_price_inr ?? 49);
+      setDefaultPaidPrice(s.default_paid_price_inr ?? 21);
       setDefaultPaidMrp(s.default_paid_mrp_inr ?? 99);
       setDefaultInstructions(s.default_instructions);
       setSupportEmail(s.support_email ?? '');

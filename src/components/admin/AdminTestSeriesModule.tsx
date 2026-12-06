@@ -23,7 +23,7 @@ export function AdminTestSeriesModule({
   // Bulk selection & actions state
   const [selectedExamIds, setSelectedExamIds] = useState<Set<string>>(new Set());
   const [bulkActionCategoryId, setBulkActionCategoryId] = useState(categories[0]?.category_id ?? '');
-  const [bulkActionPrice, setBulkActionPrice] = useState(49);
+  const [bulkActionPrice, setBulkActionPrice] = useState(21);
   const [bulkActionMrp, setBulkActionMrp] = useState(149);
   const [bulkBusy, setBulkBusy] = useState(false);
 
@@ -60,7 +60,7 @@ export function AdminTestSeriesModule({
   const [randomPickCount, setRandomPickCount] = useState(5);
   const [publishNow, setPublishNow] = useState(false);
   const [isPaid, setIsPaid] = useState(false);
-  const [priceInr, setPriceInr] = useState(49);
+  const [priceInr, setPriceInr] = useState(21);
   const [mrpInr, setMrpInr] = useState(99);
   const [includedInPass, setIncludedInPass] = useState(true);
 
@@ -124,7 +124,7 @@ export function AdminTestSeriesModule({
     setSelectedQIds(new Set());
     setPublishNow(false);
     setIsPaid(false);
-    setPriceInr(49);
+    setPriceInr(21);
     setMrpInr(99);
     setIncludedInPass(true);
     setBuilderOpen(true);
@@ -148,7 +148,7 @@ export function AdminTestSeriesModule({
     setSelectedQIds(new Set(test.question_ids));
     setPublishNow(test.meta.status === 'published');
     setIsPaid(Boolean(test.meta.is_paid));
-    setPriceInr(Number(test.meta.price_inr ?? 49) || 49);
+    setPriceInr(Number(test.meta.price_inr ?? 21) || 21);
     setMrpInr(Number(test.meta.mrp_inr ?? 99) || 99);
     setIncludedInPass(test.meta.included_in_pass !== false);
     setBuilderOpen(true);

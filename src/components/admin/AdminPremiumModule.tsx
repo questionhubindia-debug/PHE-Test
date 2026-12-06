@@ -62,7 +62,7 @@ export function AdminPremiumModule({
   const [bulkScope, setBulkScope] = useState<'all_paid' | 'all_tests' | 'category'>('all_paid');
   const [bulkCategoryId, setBulkCategoryId] = useState('');
   const [bulkMode, setBulkMode] = useState<'paid' | 'free'>('paid');
-  const [bulkPrice, setBulkPrice] = useState(49);
+  const [bulkPrice, setBulkPrice] = useState(21);
   const [bulkMrp, setBulkMrp] = useState(149);
   const [bulkIncludedInPass, setBulkIncludedInPass] = useState(true);
   const [applyingBulkPrice, setApplyingBulkPrice] = useState(false);

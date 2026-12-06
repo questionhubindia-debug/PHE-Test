@@ -662,7 +662,7 @@ class PremiumStore {
   ): { allowed: boolean; source: AccessSource | null; isPaid: boolean; priceInr: number } {
     const meta = adminPhase3Store.getTestMeta(examId, isPublished);
     const isPaid = Boolean(meta.is_paid) && Number(meta.price_inr ?? 0) > 0;
-    const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 49)) : 0;
+    const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 21)) : 0;
 
     if (user?.role === 'admin') {
       return { allowed: true, source: 'admin', isPaid, priceInr };

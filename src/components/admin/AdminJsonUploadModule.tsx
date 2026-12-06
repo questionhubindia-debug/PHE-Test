@@ -363,7 +363,7 @@ export function AdminJsonUploadModule({
   const [targetExamId, setTargetExamId] = useState('');
   const [publishNow, setPublishNow] = useState(true);
   const [isPaid, setIsPaid] = useState(false);
-  const [priceInr, setPriceInr] = useState(49);
+  const [priceInr, setPriceInr] = useState(21);
   const [mrpInr, setMrpInr] = useState(99);
 
   const [existingTests, setExistingTests] = useState<AdminTestSeriesItem[]>([]);
@@ -476,7 +476,7 @@ export function AdminJsonUploadModule({
         requestPayload.category_id = categoryId || preferredCategoryId;
         requestPayload.duration_minutes = Math.max(5, Math.min(300, Number(durationMinutes) || 120));
         requestPayload.is_paid = isPaid;
-        requestPayload.price_inr = isPaid ? Math.max(1, Math.round(Number(priceInr) || 49)) : 0;
+        requestPayload.price_inr = isPaid ? Math.max(1, Math.round(Number(priceInr) || 21)) : 0;
         requestPayload.mrp_inr = isPaid ? Math.max(1, Math.round(Number(mrpInr) || 99)) : 0;
       } else if (mode === 'append_test') {
         requestPayload.target_exam_id = targetExamId;

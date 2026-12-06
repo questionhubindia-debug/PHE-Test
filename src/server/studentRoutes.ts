@@ -135,7 +135,7 @@ function toStudentTestCard(
 ): StudentTestCardItem {
   const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
   const isPaid = Boolean(meta.is_paid) && Number(meta.price_inr ?? 0) > 0;
-  const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 49)) : 0;
+  const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 21)) : 0;
   const mrpInr = isPaid ? Math.max(priceInr, Number(meta.mrp_inr ?? 99)) : 0;
   return {
     exam_id: exam.exam_id,

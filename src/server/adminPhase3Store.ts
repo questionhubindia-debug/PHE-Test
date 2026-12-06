@@ -32,6 +32,7 @@ interface Phase3PersistedState {
   catalog_organized_up_tgt_v1?: boolean;
   catalog_moved_to_up_tgt_v2?: boolean;
   pricing_up_tgt_49_v3?: boolean;
+  pricing_up_tgt_21_v4?: boolean;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -120,7 +121,7 @@ function buildDefaultState(): Phase3PersistedState {
     default_instructions:
       'Each question carries 3 marks.\n1 mark will be deducted for each incorrect answer (-1 negative marking).\nUse Mark for Review to revisit items before submission.\nThe test submits automatically when the timer reaches zero.',
     default_review_policy: 'after_submit',
-    default_paid_price_inr: 49,
+    default_paid_price_inr: 21,
     default_paid_mrp_inr: 99,
     target_exam_options: [
       'UP TGT Physical Education',
@@ -147,7 +148,8 @@ function buildDefaultState(): Phase3PersistedState {
     settings,
     catalog_organized_up_tgt_v1: false,
     catalog_moved_to_up_tgt_v2: false,
-    pricing_up_tgt_49_v3: false,
+    pricing_up_tgt_49_v3: true,
+    pricing_up_tgt_21_v4: false,
   };
 }
 
@@ -199,6 +201,9 @@ class AdminPhase3Store {
           if (typeof remote.pricing_up_tgt_49_v3 === 'boolean') {
             this.state.pricing_up_tgt_49_v3 = remote.pricing_up_tgt_49_v3;
           }
+          if (typeof remote.pricing_up_tgt_21_v4 === 'boolean') {
+            this.state.pricing_up_tgt_21_v4 = remote.pricing_up_tgt_21_v4;
+          }
           if (Array.isArray(remote.audit_logs) && remote.audit_logs.length > 0) {
             const seen = new Set(this.state.audit_logs.map((a) => a.audit_id));
             for (const entry of remote.audit_logs) {
@@ -248,18 +253,17 @@ class AdminPhase3Store {
           this.state.catalog_moved_to_up_tgt_v2 = true;
           needsRemoteFlush = true;
         }
-        if (!this.state.pricing_up_tgt_49_v3) {
-          if (!this.state.settings.default_paid_price_inr || this.state.settings.default_paid_price_inr === 1) {
-            this.state.settings.default_paid_price_inr = 49;
-          }
+        if (!this.state.pricing_up_tgt_21_v4) {
+          this.state.settings.default_paid_price_inr = 21;
           for (const meta of Object.values(this.state.test_meta)) {
-            if (meta && meta.is_paid && Number(meta.price_inr ?? 1) === 1) {
-              meta.price_inr = 49;
+            if (meta && meta.is_paid && (Number(meta.price_inr ?? 49) === 49 || Number(meta.price_inr ?? 1) === 1)) {
+              meta.price_inr = 21;
               meta.mrp_inr = Math.max(99, Number(meta.mrp_inr ?? 99));
               meta.updated_at = new Date().toISOString();
             }
           }
           this.state.pricing_up_tgt_49_v3 = true;
+          this.state.pricing_up_tgt_21_v4 = true;
           needsRemoteFlush = true;
         }
         if (needsRemoteFlush) {
@@ -291,6 +295,7 @@ class AdminPhase3Store {
       catalog_organized_up_tgt_v1: Boolean(this.state.catalog_organized_up_tgt_v1),
       catalog_moved_to_up_tgt_v2: Boolean(this.state.catalog_moved_to_up_tgt_v2),
       pricing_up_tgt_49_v3: Boolean(this.state.pricing_up_tgt_49_v3),
+      pricing_up_tgt_21_v4: Boolean(this.state.pricing_up_tgt_21_v4),
     });
   }
 
@@ -320,6 +325,16 @@ class AdminPhase3Store {
         for (const [k, v] of Object.entries(rawTestMeta)) {
           if (!deprecatedIds.has(k)) cleanedTestMeta[k] = v;
         }
+        const has21 = Boolean(parsed.pricing_up_tgt_21_v4);
+        const mergedSettings = { ...defaults.settings, ...(parsed.settings ?? {}) };
+        if (!has21) {
+          mergedSettings.default_paid_price_inr = 21;
+          for (const meta of Object.values(cleanedTestMeta)) {
+            if (meta && meta.is_paid && (Number(meta.price_inr ?? 49) === 49 || Number(meta.price_inr ?? 1) === 1)) {
+              meta.price_inr = 21;
+            }
+          }
+        }
         return {
           subjects: Array.isArray(parsed.subjects) && parsed.subjects.length > 0 ? parsed.subjects : defaults.subjects,
           topics: Array.isArray(parsed.topics) && parsed.topics.length > 0 ? parsed.topics : defaults.topics,
@@ -329,10 +344,11 @@ class AdminPhase3Store {
           student_meta: parsed.student_meta ?? {},
           admin_tiers: parsed.admin_tiers ?? {},
           audit_logs: Array.isArray(parsed.audit_logs) ? parsed.audit_logs : [],
-          settings: { ...defaults.settings, ...(parsed.settings ?? {}) },
+          settings: mergedSettings,
           catalog_organized_up_tgt_v1: Boolean(parsed.catalog_organized_up_tgt_v1),
           catalog_moved_to_up_tgt_v2: Boolean(parsed.catalog_moved_to_up_tgt_v2),
           pricing_up_tgt_49_v3: Boolean(parsed.pricing_up_tgt_49_v3),
+          pricing_up_tgt_21_v4: has21,
         };
       }
     } catch {
@@ -654,7 +670,7 @@ class AdminPhase3Store {
     const isFlagship125Mock = examId === '33333333-3333-4333-8333-333333333304';
     const isSeededBilingualMock = isFlagship125Mock || isPdfMock;
     const defaultPaid = isPdfMock;
-    const configuredPaidPrice = Math.max(1, Math.round(Number(this.state.settings.default_paid_price_inr ?? 49)));
+    const configuredPaidPrice = Math.max(1, Math.round(Number(this.state.settings.default_paid_price_inr ?? 21)));
     const configuredPaidMrp = Math.max(
       configuredPaidPrice,
       Math.round(Number(this.state.settings.default_paid_mrp_inr ?? 99))
@@ -670,7 +686,7 @@ class AdminPhase3Store {
             ? !existing.is_free_mock
             : defaultPaid;
       const priceInr = isPaid
-        ? Math.max(1, Number(existing.price_inr ?? (defaultPriceInr || 49)))
+        ? Math.max(1, Number(existing.price_inr ?? (defaultPriceInr || 21)))
         : 0;
       const mrpInr = isPaid
         ? Math.max(priceInr, Number(existing.mrp_inr ?? (defaultMrpInr || 99)))

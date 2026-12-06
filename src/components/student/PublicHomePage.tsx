@@ -43,6 +43,12 @@ import {
   TestCard,
 } from './StudentUiKit.tsx';
 
+import posterIndiaFirst from '../../assets/images/poster_india_first_cbt_1796553405514.jpg';
+import posterUpTgt from '../../assets/images/poster_up_tgt_pricing_1796553407457.jpg';
+import posterFreeMock from '../../assets/images/poster_free_125q_mock_1796553408513.jpg';
+import posterUgcNet from '../../assets/images/poster_ugc_net_paper2_1796553408502.jpg';
+import posterKvsNvs from '../../assets/images/poster_kvs_nvs_entrances_1796553409580.jpg';
+
 const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 
 const TRENDING_LINKS = [
@@ -147,6 +153,7 @@ export function PublicHomePage({
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [mobileQuickGroup, setMobileQuickGroup] = useState(0);
+  const [failedPosters, setFailedPosters] = useState<Record<string, boolean>>({});
 
   const loadHome = useCallback(async () => {
     setLoading(true);
@@ -198,6 +205,9 @@ export function PublicHomePage({
       id: 'india-first',
       tabLabel: '1. India’s First',
       gradient: 'from-[#141736] via-[#4C1566] to-[#8A1C7C]',
+      posterImage: posterIndiaFirst,
+      posterAlt:
+        "The Physical Education — India's 1st Physical Education CBT Platform poster featuring Real NTA CBT Format, English & Hindi, 1,333+ verified MCQs, and 26+ live mock tests",
       eyebrow: 'India’s First Physical Education CBT Platform · English & हिन्दी',
       highlightTop: 'India’s First Physical Education',
       highlightAccent: 'Test Series with Real CBT Format',
@@ -220,17 +230,20 @@ export function PublicHomePage({
       id: 'up-tgt',
       tabLabel: '2. UP TGT (+3 / -1)',
       gradient: 'from-[#2B0C38] via-[#6E1463] to-[#9D174D]',
+      posterImage: posterUpTgt,
+      posterAlt:
+        'UP TGT Physical Education Mock Test Series poster featuring +3 / -1 official marking pattern, 25 bilingual mock tests, ₹279 all-tests offer from ₹999 MRP, and ₹21 single set',
       eyebrow: 'Primary Focus · UP TGT Physical Education Segment',
       highlightTop: 'UP TGT Physical Education',
       highlightAccent: `${upTgtCount} Bilingual Sets · +3 / -1 Marking`,
       subtitle:
-        'Dedicated UP TGT mock test series built on the official +3 marks per question and -1 negative marking pattern. Unlock single sets at ₹49 or all UP TGT tests in just ₹279 (MRP ₹999).',
+        'Dedicated UP TGT mock test series built on the official +3 marks per question and -1 negative marking pattern. Unlock single sets at ₹21 or all UP TGT tests in just ₹279 (MRP ₹999).',
       cardTitle: 'UP TGT Test Series',
       cardMeta: '₹999 MRP · ₹279 Offer',
       cardRows: [
         { label: 'UP TGT Sets', value: `${upTgtCount} Live Mocks` },
         { label: 'Marking Scheme', value: '+3 / -1 Pattern' },
-        { label: 'Single Set', value: '₹49 per Set' },
+        { label: 'Single Set', value: '₹21 per Set' },
         { label: 'Unlock All UP TGT', value: 'Just ₹279' },
       ],
       ctaLabel: 'Open UP TGT Test Series',
@@ -242,6 +255,9 @@ export function PublicHomePage({
       id: 'free-mock',
       tabLabel: '3. Free 125-Q Mock',
       gradient: 'from-[#1A1D3D] via-[#53175E] to-[#8A1C7C]',
+      posterImage: posterFreeMock,
+      posterAlt:
+        '125 Questions Free Mock Test poster featuring 120 minutes Real NTA CBT interface, instant English & Hindi switch, mark for review palette, and bilingual explanations',
       eyebrow: 'All-India Bilingual CBT Mock · Free Access',
       highlightTop: '125-Question Full-Length',
       highlightAccent: 'Free Bilingual CBT Mock Test',
@@ -264,6 +280,9 @@ export function PublicHomePage({
       id: 'ugc-net',
       tabLabel: '4. UGC NET Paper 2',
       gradient: 'from-[#101935] via-[#1E3A8A] to-[#2563EB]',
+      posterImage: posterUgcNet,
+      posterAlt:
+        'UGC NET & State SET Physical Education Paper 2 poster featuring all 10 units complete test series, anatomy, kinesiology, biomechanics, sports psychology, and instant analytics',
       eyebrow: 'UGC NET & State SET · Paper 2 Physical Education',
       highlightTop: 'UGC NET Physical Education',
       highlightAccent: 'All 10 Units Structured Prep',
@@ -286,6 +305,9 @@ export function PublicHomePage({
       id: 'entrances-practice',
       tabLabel: '5. KVS · NVS · B.P.Ed.',
       gradient: 'from-[#0F2A2E] via-[#115E59] to-[#0F766E]',
+      posterImage: posterKvsNvs,
+      posterAlt:
+        'KVS, NVS, DSSSB, B.P.Ed. & M.P.Ed. topic-wise bilingual question bank poster featuring 1,333+ verified MCQs and free practice access',
       eyebrow: 'KVS · NVS · DSSSB · B.P.Ed. & M.P.Ed. Entrances',
       highlightTop: 'Recruitment & Entrance Exams',
       highlightAccent: 'Topic-Wise Bilingual MCQ Bank',
@@ -458,6 +480,7 @@ export function PublicHomePage({
               {heroSlides.map((slide, idx) => {
                 const isActive = activeSlide === idx;
                 const HeadingTag = idx === 0 ? 'h1' : 'h2';
+                const posterFailed = Boolean(failedPosters[slide.id]);
                 return (
                   <div
                     key={slide.id}
@@ -473,42 +496,28 @@ export function PublicHomePage({
                       aria-hidden="true"
                     />
 
-                    <div className="relative grid items-center gap-4 px-4 py-4 sm:gap-7 sm:px-10 sm:py-9 lg:grid-cols-12 lg:px-16 lg:py-11">
-                      <div className="min-w-0 lg:col-span-7">
-                        <p className="truncate text-[11px] font-semibold tracking-[0.02em] text-[#FDE68A] sm:text-[12px]">
+                    <div className="relative grid items-center gap-3 px-3 py-3 sm:gap-6 sm:px-10 sm:py-6 lg:grid-cols-12 lg:gap-8 lg:px-14 lg:py-7">
+                      {/* Left editorial copy (Visible on Desktop; concise screen-reader heading + compact bar on Mobile) */}
+                      <div className="order-2 min-w-0 lg:order-1 lg:col-span-5">
+                        <p className="hidden truncate text-[11.5px] font-semibold tracking-[0.02em] text-[#FDE68A] lg:block">
                           {slide.eyebrow}
                         </p>
 
-                        <HeadingTag className="mt-1.5 text-[21px] font-extrabold leading-[1.15] tracking-[-0.025em] text-white [text-wrap:balance] sm:mt-3 sm:text-4xl lg:text-[42px]">
+                        <HeadingTag className="sr-only lg:not-sr-only lg:mt-2.5 lg:text-[32px] lg:font-extrabold lg:leading-[1.14] lg:tracking-[-0.025em] lg:text-white lg:[text-wrap:balance] xl:text-[36px]">
                           <span className="block text-[#FACC15]">{slide.highlightTop}</span>
-                          <span className="mt-0.5 block sm:mt-1">{slide.highlightAccent}</span>
+                          <span className="mt-1 block">{slide.highlightAccent}</span>
                         </HeadingTag>
 
-                        <p className="mt-2 line-clamp-2 max-w-2xl text-[12.5px] leading-snug text-white/90 sm:mt-4 sm:line-clamp-none sm:text-[15.5px] sm:leading-relaxed">
+                        <p className="hidden text-[14.5px] leading-relaxed text-white/90 lg:mt-3.5 lg:line-clamp-3 lg:block">
                           {slide.subtitle}
                         </p>
 
-                        {/* Compact 2x2 Key Specs inside mobile banner (replaces tall stacked white card on < lg) */}
-                        <div className="mt-3 grid grid-cols-2 gap-1.5 lg:hidden">
-                          {slide.cardRows.map((row) => (
-                            <div
-                              key={row.label}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 backdrop-blur-xs"
-                            >
-                              <span className="truncate text-[10.5px] text-white/75">{row.label}</span>
-                              <span className="shrink-0 text-[11px] font-bold text-[#FACC15] tabular-nums">
-                                {row.value}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="mt-3.5 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-3">
+                        <div className="flex flex-wrap items-center gap-2 lg:mt-5 lg:gap-2.5">
                           <CrawlLink
                             href={slide.ctaHref}
                             onNavigate={onNavigate}
                             tabIndex={isActive ? 0 : -1}
-                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-bold text-[#1A1D3D] shadow-sm transition hover:bg-[#FDE047] whitespace-nowrap sm:px-6 sm:py-3 sm:text-[13.5px] sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-bold text-[#1A1D3D] shadow-sm transition hover:bg-[#FDE047] whitespace-nowrap sm:flex-none sm:px-5 sm:py-2.5 sm:text-[13px] sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                           >
                             {slide.ctaLabel}
                             <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -517,49 +526,62 @@ export function PublicHomePage({
                             href={slide.secondaryHref}
                             onNavigate={onNavigate}
                             tabIndex={isActive ? 0 : -1}
-                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-2 text-[12px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 whitespace-nowrap sm:px-5 sm:py-3 sm:text-[13.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-2 text-[12px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 whitespace-nowrap sm:px-4 sm:py-2.5 sm:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                           >
                             {slide.secondaryLabel}
                           </CrawlLink>
                         </div>
                       </div>
 
-                      {/* Right crisp Exam Highlight card — Desktop only to keep mobile hero ultra-compact */}
-                      <div className="hidden lg:block lg:col-span-5">
-                        <div className="rounded-2xl bg-white p-6 text-[#111827] shadow-xl">
-                          <div className="flex items-center justify-between gap-2 border-b border-[#EAECEF] pb-3">
-                            <span className="text-xs font-bold tracking-[0.04em] text-[#8A1C7C]">
-                              {slide.cardTitle}
-                            </span>
-                            <span className="text-[11.5px] font-semibold text-[#15803D] tabular-nums">
-                              {slide.cardMeta}
-                            </span>
-                          </div>
-
-                          <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-                            {slide.cardRows.map((row) => (
-                              <div
-                                key={row.label}
-                                className="rounded-xl border border-[#EAECEF] bg-[#F7F8FC] px-3 py-2.5"
-                              >
-                                <div className="text-[11px] font-medium text-[#6B7280]">{row.label}</div>
-                                <div className="mt-0.5 text-[13.5px] font-bold text-[#1A1D3D] tabular-nums">
-                                  {row.value}
+                      {/* 16:9 YouTube-Thumbnail Promotional Poster Showcase (Primary Visual on Mobile & Desktop) */}
+                      <div className="order-1 min-w-0 lg:order-2 lg:col-span-7">
+                        <CrawlLink
+                          href={slide.ctaHref}
+                          onNavigate={onNavigate}
+                          tabIndex={isActive ? 0 : -1}
+                          className="group block overflow-hidden rounded-xl border border-white/20 bg-white shadow-[0_12px_32px_rgba(0,0,0,0.28)] transition duration-200 hover:border-[#FACC15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
+                        >
+                          <div className="relative aspect-video w-full overflow-hidden bg-[#141736]">
+                            {!posterFailed ? (
+                              <img
+                                src={slide.posterImage}
+                                alt={slide.posterAlt}
+                                referrerPolicy="no-referrer"
+                                loading={idx === 0 ? 'eager' : 'lazy'}
+                                onError={() =>
+                                  setFailedPosters((prev) => ({ ...prev, [slide.id]: true }))
+                                }
+                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full flex-col justify-between bg-white p-5 text-[#1A1D3D] sm:p-7">
+                                <div>
+                                  <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#8A1C7C]">
+                                    {slide.cardTitle} · {slide.cardMeta}
+                                  </div>
+                                  <div className="mt-1.5 text-lg font-extrabold leading-tight sm:text-2xl">
+                                    {slide.highlightTop} — {slide.highlightAccent}
+                                  </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {slide.cardRows.map((row) => (
+                                    <div
+                                      key={row.label}
+                                      className="rounded-lg border border-[#EAECEF] bg-[#F7F8FC] px-3 py-2"
+                                    >
+                                      <div className="text-[10.5px] font-medium text-[#6B7280]">
+                                        {row.label}
+                                      </div>
+                                      <div className="text-xs font-bold text-[#1A1D3D] tabular-nums sm:text-sm">
+                                        {row.value}
+                                      </div>
+                                    </div>
+                                  ))}
                                 </div>
                               </div>
-                            ))}
+                            )}
                           </div>
-
-                          <CrawlLink
-                            href={slide.ctaHref}
-                            onNavigate={onNavigate}
-                            tabIndex={isActive ? 0 : -1}
-                            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#8A1C7C] px-4 py-2.5 text-[13.5px] font-bold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A1C7C]"
-                          >
-                            {slide.ctaLabel}
-                            <ArrowRight className="h-4 w-4" />
-                          </CrawlLink>
-                        </div>
+                        </CrawlLink>
                       </div>
                     </div>
                   </div>
@@ -572,7 +594,7 @@ export function PublicHomePage({
               type="button"
               onClick={goToPrevSlide}
               aria-label="Previous slide"
-              className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] sm:inline-flex"
+              className="absolute left-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#1A1D3D] shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] sm:inline-flex"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -580,7 +602,7 @@ export function PublicHomePage({
               type="button"
               onClick={goToNextSlide}
               aria-label="Next slide"
-              className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] sm:inline-flex"
+              className="absolute right-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#1A1D3D] shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] sm:inline-flex"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -792,7 +814,7 @@ export function PublicHomePage({
                 {upTgtCount} Tests
               </div>
               <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
-                +3 / -1 Marking · ₹49 Set · ₹279 All-Tests Offer
+                +3 / -1 Marking · ₹21 Set · ₹279 All-Tests Offer
               </div>
             </CrawlLink>
 

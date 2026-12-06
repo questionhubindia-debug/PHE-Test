@@ -379,7 +379,7 @@ export function StudentTestSeriesPage({
                     Unlock all tests inside UP TGT in just ₹{offerPrice}
                   </h3>
                   <p className="text-xs leading-relaxed text-[#4B5563] sm:text-[13.5px]">
-                    Get instant all-access entry to all <strong className="font-semibold text-[#1A1D3D] tabular-nums">{upTgtTestsCount}</strong> UP TGT (+3 / -1) bilingual mock tests — single sets cost ₹49 each. Includes <strong className="font-semibold text-[#1A1D3D] tabular-nums">{offerValidityDays} days</strong> validity, real NTA CBT format, and instant bilingual explanations.
+                    Get instant all-access entry to all <strong className="font-semibold text-[#1A1D3D] tabular-nums">{upTgtTestsCount}</strong> UP TGT (+3 / -1) bilingual mock tests — single sets cost ₹21 each. Includes <strong className="font-semibold text-[#1A1D3D] tabular-nums">{offerValidityDays} days</strong> validity, real NTA CBT format, and instant bilingual explanations.
                   </p>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs font-medium text-[#374151] tabular-nums">
                     <span className="inline-flex items-center gap-1.5">

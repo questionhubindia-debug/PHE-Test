@@ -139,7 +139,7 @@
     "default_negative_marks": 1,
     "default_instructions": "Each question carries 3 marks.\n1 mark will be deducted for each incorrect answer (-1 negative marking).\nUse Mark for Review to revisit items before submission.\nThe test submits automatically when the timer reaches zero.",
     "default_review_policy": "after_submit",
-    "default_paid_price_inr": 49,
+    "default_paid_price_inr": 21,
     "default_paid_mrp_inr": 99,
     "target_exam_options": [
       "UP TGT Physical Education",
@@ -162,5 +162,6 @@
   },
   "catalog_organized_up_tgt_v1": true,
   "catalog_moved_to_up_tgt_v2": true,
-  "pricing_up_tgt_49_v3": true
+  "pricing_up_tgt_49_v3": true,
+  "pricing_up_tgt_21_v4": true
 }
