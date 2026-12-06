@@ -16,6 +16,7 @@ import type {
   StudentAccountMeta,
   TestSeriesMeta,
 } from '../types/admin.ts';
+import { invalidateCatalogCaches } from './cache.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 interface Phase3PersistedState {
@@ -29,6 +30,8 @@ interface Phase3PersistedState {
   audit_logs: AdminAuditLog[];
   settings: PlatformSettings;
   catalog_organized_up_tgt_v1?: boolean;
+  catalog_moved_to_up_tgt_v2?: boolean;
+  pricing_up_tgt_49_v3?: boolean;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -117,7 +120,7 @@ function buildDefaultState(): Phase3PersistedState {
     default_instructions:
       'Each question carries 3 marks.\n1 mark will be deducted for each incorrect answer (-1 negative marking).\nUse Mark for Review to revisit items before submission.\nThe test submits automatically when the timer reaches zero.',
     default_review_policy: 'after_submit',
-    default_paid_price_inr: 1,
+    default_paid_price_inr: 49,
     default_paid_mrp_inr: 99,
     target_exam_options: [
       'UP TGT Physical Education',
@@ -143,6 +146,8 @@ function buildDefaultState(): Phase3PersistedState {
     audit_logs: [],
     settings,
     catalog_organized_up_tgt_v1: false,
+    catalog_moved_to_up_tgt_v2: false,
+    pricing_up_tgt_49_v3: false,
   };
 }
 
@@ -188,6 +193,12 @@ class AdminPhase3Store {
           if (typeof remote.catalog_organized_up_tgt_v1 === 'boolean') {
             this.state.catalog_organized_up_tgt_v1 = remote.catalog_organized_up_tgt_v1;
           }
+          if (typeof remote.catalog_moved_to_up_tgt_v2 === 'boolean') {
+            this.state.catalog_moved_to_up_tgt_v2 = remote.catalog_moved_to_up_tgt_v2;
+          }
+          if (typeof remote.pricing_up_tgt_49_v3 === 'boolean') {
+            this.state.pricing_up_tgt_49_v3 = remote.pricing_up_tgt_49_v3;
+          }
           if (Array.isArray(remote.audit_logs) && remote.audit_logs.length > 0) {
             const seen = new Set(this.state.audit_logs.map((a) => a.audit_id));
             for (const entry of remote.audit_logs) {
@@ -203,6 +214,7 @@ class AdminPhase3Store {
           }
           this.save();
         }
+        let needsRemoteFlush = false;
         if (!this.state.catalog_organized_up_tgt_v1) {
           const defaults = buildDefaultState();
           await supabaseStore.organizeLegacyCatalogIntoUpTgtAndMockTests();
@@ -222,8 +234,38 @@ class AdminPhase3Store {
             this.state.settings.target_exam_options = defaults.settings.target_exam_options;
           }
           this.state.catalog_organized_up_tgt_v1 = true;
+          needsRemoteFlush = true;
+        }
+        if (!this.state.catalog_moved_to_up_tgt_v2) {
+          await supabaseStore.moveAllTestsExceptHistoryIntoUpTgt();
+          for (const meta of Object.values(this.state.test_meta)) {
+            if (meta && meta.default_marks === 1 && meta.negative_marks === 0.25) {
+              meta.default_marks = 3;
+              meta.negative_marks = 1;
+              meta.updated_at = new Date().toISOString();
+            }
+          }
+          this.state.catalog_moved_to_up_tgt_v2 = true;
+          needsRemoteFlush = true;
+        }
+        if (!this.state.pricing_up_tgt_49_v3) {
+          if (!this.state.settings.default_paid_price_inr || this.state.settings.default_paid_price_inr === 1) {
+            this.state.settings.default_paid_price_inr = 49;
+          }
+          for (const meta of Object.values(this.state.test_meta)) {
+            if (meta && meta.is_paid && Number(meta.price_inr ?? 1) === 1) {
+              meta.price_inr = 49;
+              meta.mrp_inr = Math.max(99, Number(meta.mrp_inr ?? 99));
+              meta.updated_at = new Date().toISOString();
+            }
+          }
+          this.state.pricing_up_tgt_49_v3 = true;
+          needsRemoteFlush = true;
+        }
+        if (needsRemoteFlush) {
           this.save();
           await this.flushRemoteConfig();
+          invalidateCatalogCaches();
         }
         this.lastHydratedAt = Date.now();
       } catch {
@@ -247,6 +289,8 @@ class AdminPhase3Store {
       settings: this.state.settings,
       audit_logs: this.state.audit_logs.slice(0, 120),
       catalog_organized_up_tgt_v1: Boolean(this.state.catalog_organized_up_tgt_v1),
+      catalog_moved_to_up_tgt_v2: Boolean(this.state.catalog_moved_to_up_tgt_v2),
+      pricing_up_tgt_49_v3: Boolean(this.state.pricing_up_tgt_49_v3),
     });
   }
 
@@ -287,6 +331,8 @@ class AdminPhase3Store {
           audit_logs: Array.isArray(parsed.audit_logs) ? parsed.audit_logs : [],
           settings: { ...defaults.settings, ...(parsed.settings ?? {}) },
           catalog_organized_up_tgt_v1: Boolean(parsed.catalog_organized_up_tgt_v1),
+          catalog_moved_to_up_tgt_v2: Boolean(parsed.catalog_moved_to_up_tgt_v2),
+          pricing_up_tgt_49_v3: Boolean(parsed.pricing_up_tgt_49_v3),
         };
       }
     } catch {
@@ -608,7 +654,7 @@ class AdminPhase3Store {
     const isFlagship125Mock = examId === '33333333-3333-4333-8333-333333333304';
     const isSeededBilingualMock = isFlagship125Mock || isPdfMock;
     const defaultPaid = isPdfMock;
-    const configuredPaidPrice = Math.max(1, Math.round(Number(this.state.settings.default_paid_price_inr ?? 1)));
+    const configuredPaidPrice = Math.max(1, Math.round(Number(this.state.settings.default_paid_price_inr ?? 49)));
     const configuredPaidMrp = Math.max(
       configuredPaidPrice,
       Math.round(Number(this.state.settings.default_paid_mrp_inr ?? 99))
@@ -624,7 +670,7 @@ class AdminPhase3Store {
             ? !existing.is_free_mock
             : defaultPaid;
       const priceInr = isPaid
-        ? Math.max(1, Number(existing.price_inr ?? (defaultPriceInr || 1)))
+        ? Math.max(1, Number(existing.price_inr ?? (defaultPriceInr || 49)))
         : 0;
       const mrpInr = isPaid
         ? Math.max(priceInr, Number(existing.mrp_inr ?? (defaultMrpInr || 99)))
@@ -640,8 +686,8 @@ class AdminPhase3Store {
         language: isSeededBilingualMock && existing.language === 'English' ? 'English & Hindi' : existing.language,
       };
     }
-    const defaultMarksForTest = isSeededBilingualMock ? 1 : this.state.settings.default_marks;
-    const defaultNegForTest = isSeededBilingualMock ? 0.25 : this.state.settings.default_negative_marks;
+    const defaultMarksForTest = this.state.settings.default_marks;
+    const defaultNegForTest = this.state.settings.default_negative_marks;
     return {
       exam_id: examId,
       status: isPublished ? 'published' : 'draft',

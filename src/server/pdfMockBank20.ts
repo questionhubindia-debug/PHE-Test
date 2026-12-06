@@ -96,11 +96,11 @@ export function buildPdfMockTests20Data(baseTimestamp = '2026-12-04T06:00:00.000
 
     exams.push({
       exam_id: examId,
-      category_id: '22222222-2222-4222-8222-222222222201',
+      category_id: '22222222-2222-4222-8222-222222222210',
       exam_name: rawTest.examName,
       duration_minutes: rawTest.durationMinutes,
-      total_marks: totalQuestions,
-      instructions: `${rawTest.instructions} Total ${totalQuestions} bilingual MCQs (English & Hindi). +1 mark for each correct answer, -0.25 negative marking for incorrect responses.`,
+      total_marks: totalQuestions * 3,
+      instructions: `${rawTest.instructions} Total ${totalQuestions} bilingual MCQs (English & Hindi). +3 marks for each correct answer, -1 negative marking for incorrect responses.`,
       is_published: true,
       created_at: createdAt,
     });
@@ -162,8 +162,8 @@ export function buildPdfMockTests20Data(baseTimestamp = '2026-12-04T06:00:00.000
         question_id: questionId,
         section_id: sectionId,
         question_number: q.num,
-        marks: 1,
-        negative_marks: 0.25,
+        marks: 3,
+        negative_marks: 1,
       });
     }
   });

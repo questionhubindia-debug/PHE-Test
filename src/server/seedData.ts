@@ -97,7 +97,7 @@ export function createSeedDatabase(): DatabaseState {
       category_id: IDS.categories.mockTests,
       category_name: 'Mock Tests',
       description:
-        'All bilingual Physical Education mock tests covering sports training, anatomy, physiology, psychology, health, and coaching.',
+        'General & topic-based Physical Education mock tests including History of Physical Education.',
     },
   ];
 

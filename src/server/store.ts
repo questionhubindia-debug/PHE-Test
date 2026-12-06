@@ -48,6 +48,7 @@ interface PersistedData {
   db: DatabaseState;
   credentials: StoredCredential[];
   claimed_admin_user_id: string | null;
+  up_tgt_migrated_v2?: boolean;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -260,12 +261,58 @@ class CbtStore {
       }
       for (const exam of this.state.db.exams) {
         if (legacyCatSet.has(exam.category_id)) {
-          exam.category_id = IDS.categories.mockTests;
+          exam.category_id = exam.exam_name.toLowerCase().includes('history of physical education')
+            ? IDS.categories.mockTests
+            : IDS.categories.upTgt;
         }
       }
       this.state.db.exam_categories = this.state.db.exam_categories.filter(
         (c) => !legacyCatSet.has(c.category_id)
       );
+      changed = true;
+    }
+
+    if (!this.state.up_tgt_migrated_v2) {
+      const upgradedExamIds = new Set<string>();
+      for (const exam of this.state.db.exams) {
+        const isHistory = exam.exam_name.toLowerCase().includes('history of physical education');
+        const desiredCat = isHistory ? IDS.categories.mockTests : IDS.categories.upTgt;
+        if (exam.category_id !== desiredCat) {
+          exam.category_id = desiredCat;
+          changed = true;
+        }
+        if (!isHistory) {
+          upgradedExamIds.add(exam.exam_id);
+        }
+      }
+      const countsByExam = new Map<string, number>();
+      for (const map of this.state.db.exam_question_map) {
+        countsByExam.set(map.exam_id, (countsByExam.get(map.exam_id) ?? 0) + 1);
+        if (upgradedExamIds.has(map.exam_id) && map.marks === 1 && map.negative_marks === 0.25) {
+          map.marks = 3;
+          map.negative_marks = 1;
+          changed = true;
+        }
+      }
+      for (const exam of this.state.db.exams) {
+        if (upgradedExamIds.has(exam.exam_id)) {
+          const sum = this.state.db.exam_question_map
+            .filter((m) => m.exam_id === exam.exam_id)
+            .reduce((acc, m) => acc + Number(m.marks || 0), 0);
+          if (sum > 0 && exam.total_marks !== sum) {
+            exam.total_marks = sum;
+            changed = true;
+          }
+          const nextInst = exam.instructions
+            .replace(/\+1 mark(s)?/gi, '+3 marks')
+            .replace(/-0\.25 negative mark(ing)?/gi, '-1 negative marking');
+          if (nextInst !== exam.instructions) {
+            exam.instructions = nextInst;
+            changed = true;
+          }
+        }
+      }
+      this.state.up_tgt_migrated_v2 = true;
       changed = true;
     }
 
@@ -1059,8 +1106,8 @@ class CbtStore {
         exam_id: input.assign_exam_id,
         question_id: questionId,
         section_id: input.assign_section_id,
-        marks: input.marks ?? 1,
-        negative_marks: input.negative_marks ?? 0.25,
+        marks: input.marks ?? 3,
+        negative_marks: input.negative_marks ?? 1,
       });
     }
 

@@ -1,13 +1,13 @@
 {
   "pass_config": {
     "pass_id": "all_access_pe_pro",
-    "name": "Physical Education Pro — All-Access Pass",
-    "tagline": "Unlock all 20+ bilingual TGT, PGT, KVS, NVS, DSSSB & UGC NET PDF mock tests in real NTA CBT format.",
+    "name": "UP TGT Physical Education — Complete Test Series",
+    "tagline": "Unlock all 20+ UP TGT (+3 / -1) bilingual mock test sets in real NTA CBT format.",
     "price_inr": 299,
     "mrp_inr": 999,
     "validity_days": 365,
     "is_active": true,
-    "updated_at": "2026-12-04T18:18:03.196Z"
+    "updated_at": "2026-12-06T05:15:07.292Z"
   },
   "coupons": [
     {
@@ -47,5 +47,6 @@
   ],
   "orders": [],
   "entitlements": [],
-  "redemptions": []
+  "redemptions": [],
+  "pass_up_tgt_v1": true
 }

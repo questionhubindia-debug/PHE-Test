@@ -205,7 +205,7 @@ export function PublicHomePage({
       cardRows: [
         { label: 'Total Questions', value: `${flagshipTest?.question_count ?? 125} MCQs` },
         { label: 'Exam Duration', value: `${flagshipTest?.duration_minutes ?? 120} Minutes` },
-        { label: 'Marking Scheme', value: '+1 / -0.25' },
+        { label: 'Marking Scheme', value: '+3 / -1' },
         { label: 'Medium', value: 'English & हिन्दी' },
       ],
       ctaLabel: 'Attempt Mock Test Now',
@@ -588,11 +588,11 @@ export function PublicHomePage({
                       Mock Tests
                     </span>
                     <span className="rounded border border-[#BFDBFE] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
-                      All Present PE Sets
+                      Topic &amp; General Sets
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#4B5563]">
-                    Consolidated bilingual mock test library covering full-length PE practice sets.
+                    Dedicated mock test folder including History of Physical Education &amp; general practice sets.
                   </p>
                 </div>
               </div>

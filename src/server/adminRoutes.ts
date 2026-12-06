@@ -116,8 +116,8 @@ function validateQuestionPayload(body: Record<string, unknown>): {
     throw new Error('Exactly one correct option (0–3) must be selected.');
   }
 
-  const marks = body.marks !== undefined ? Number(body.marks) : 1;
-  const negative_marks = body.negative_marks !== undefined ? Number(body.negative_marks) : 0.25;
+  const marks = body.marks !== undefined ? Number(body.marks) : 3;
+  const negative_marks = body.negative_marks !== undefined ? Number(body.negative_marks) : 1;
   if (!Number.isFinite(marks) || marks <= 0) throw new Error('Marks must be a positive number.');
   if (!Number.isFinite(negative_marks) || negative_marks < 0) throw new Error('Negative marks must be 0 or greater.');
 
@@ -997,7 +997,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         const defaults = adminPhase3Store.getSettings();
         const isPaid = Boolean(body.is_paid);
         const priceInr = isPaid
-          ? Math.max(1, Math.min(100000, Math.round(Number(body.price_inr ?? defaults.default_paid_price_inr ?? 1) || 1)))
+          ? Math.max(1, Math.min(100000, Math.round(Number(body.price_inr ?? defaults.default_paid_price_inr ?? 49) || 49)))
           : 0;
         const mrpInr = isPaid
           ? Math.max(priceInr, Math.min(200000, Math.round(Number(body.mrp_inr ?? defaults.default_paid_mrp_inr ?? 99) || 99)))
@@ -1162,7 +1162,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
 
       const isPaidProvided = typeof body.is_paid === 'boolean';
       const isPaid = isPaidProvided ? Boolean(body.is_paid) : false;
-      const priceInr = isPaid ? Math.max(1, Math.round(Number(body.price_inr ?? 1) || 1)) : 0;
+      const priceInr = isPaid ? Math.max(1, Math.round(Number(body.price_inr ?? 49) || 49)) : 0;
       const mrpInr = isPaid ? Math.max(priceInr, Math.round(Number(body.mrp_inr ?? 99) || 99)) : 0;
 
       const meta = adminPhase3Store.upsertTestMeta(
@@ -1773,7 +1773,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         resource_id: 'platform',
         metadata: {
           platform_name: updated.platform_name,
-          default_paid_price_inr: updated.default_paid_price_inr ?? 1,
+          default_paid_price_inr: updated.default_paid_price_inr ?? 49,
         },
       });
       await adminPhase3Store.flushRemoteConfig();

@@ -454,7 +454,7 @@ export class SupabaseCbtStore {
     await upsertChunked('exam_categories', seed.exam_categories, 'category_id');
     await client
       .from('exams')
-      .update({ category_id: IDS.categories.mockTests })
+      .update({ category_id: IDS.categories.upTgt })
       .in('category_id', [...LEGACY_CATEGORY_IDS]);
     await client
       .from('exam_categories')
@@ -501,6 +501,119 @@ export class SupabaseCbtStore {
       .from('exams')
       .update({ category_id: IDS.categories.mockTests })
       .in('category_id', [...LEGACY_CATEGORY_IDS]);
+
+    await client
+      .from('exam_categories')
+      .delete()
+      .in('category_id', [...LEGACY_CATEGORY_IDS]);
+
+    invalidateCatalogCaches();
+    return true;
+  }
+
+  public async moveAllTestsExceptHistoryIntoUpTgt(): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const client = getAdminClient();
+    const seed = createSeedDatabase();
+
+    await client
+      .from('exam_categories')
+      .upsert(seed.exam_categories as never[], { onConflict: 'category_id' });
+
+    const { data: examsData, error: examsErr } = await client
+      .from('exams')
+      .select('exam_id, exam_name, category_id, instructions, total_marks');
+    if (examsErr) return false;
+
+    const examsList = (examsData ?? []) as Array<{
+      exam_id: string;
+      exam_name: string;
+      category_id: string;
+      instructions: string;
+      total_marks: number;
+    }>;
+    if (examsList.length === 0) return false;
+
+    const isHistoryTest = (name: string) =>
+      name.toLowerCase().includes('history of physical education');
+
+    const historyIdsToMove = examsList
+      .filter((e) => isHistoryTest(e.exam_name) && e.category_id !== IDS.categories.mockTests)
+      .map((e) => e.exam_id);
+
+    const upTgtExams = examsList.filter((e) => !isHistoryTest(e.exam_name));
+    const upTgtIdsToMove = upTgtExams
+      .filter((e) => e.category_id !== IDS.categories.upTgt)
+      .map((e) => e.exam_id);
+
+    if (historyIdsToMove.length > 0) {
+      await client
+        .from('exams')
+        .update({ category_id: IDS.categories.mockTests })
+        .in('exam_id', historyIdsToMove);
+    }
+
+    if (upTgtIdsToMove.length > 0) {
+      await client
+        .from('exams')
+        .update({ category_id: IDS.categories.upTgt })
+        .in('exam_id', upTgtIdsToMove);
+    }
+
+    const upTgtIds = upTgtExams.map((e) => e.exam_id);
+    if (upTgtIds.length > 0) {
+      const mapRows = await fetchAllRows<{
+        exam_id: string;
+        marks: number;
+        negative_marks: number;
+      }>((from, to) =>
+        client
+          .from('exam_question_map')
+          .select('exam_id, marks, negative_marks')
+          .in('exam_id', upTgtIds)
+          .order('exam_id')
+          .order('question_number')
+          .range(from, to)
+      );
+
+      const countByExam = new Map<string, number>();
+      const upgradeMarkingIds = new Set<string>();
+      for (const row of mapRows) {
+        countByExam.set(row.exam_id, (countByExam.get(row.exam_id) ?? 0) + 1);
+        if (Number(row.marks) === 1 && Number(row.negative_marks) === 0.25) {
+          upgradeMarkingIds.add(row.exam_id);
+        }
+      }
+
+      const upgradeIds = Array.from(upgradeMarkingIds);
+      if (upgradeIds.length > 0) {
+        await client
+          .from('exam_question_map')
+          .update({ marks: 3, negative_marks: 1 })
+          .in('exam_id', upgradeIds);
+
+        await Promise.all(
+          upgradeIds.map((examId) => {
+            const examRow = upTgtExams.find((e) => e.exam_id === examId);
+            const qCount = countByExam.get(examId) ?? 0;
+            const nextInstructions = (examRow?.instructions || '')
+              .replace(/\+1 mark(s)?/gi, '+3 marks')
+              .replace(/-0\.25 negative mark(ing)?/gi, '-1 negative marking');
+            const patch: { total_marks?: number; instructions?: string } = {};
+            if (qCount > 0) patch.total_marks = qCount * 3;
+            if (nextInstructions && nextInstructions !== examRow?.instructions) {
+              patch.instructions = nextInstructions;
+            }
+            if (Object.keys(patch).length === 0) return Promise.resolve();
+            return client.from('exams').update(patch).eq('exam_id', examId);
+          })
+        );
+
+        for (const examId of upgradeIds) {
+          invalidateCacheKey(`exam_paper:${examId}`);
+        }
+      }
+    }
 
     await client
       .from('exam_categories')
@@ -1599,8 +1712,8 @@ export class SupabaseCbtStore {
         exam_id: input.assign_exam_id,
         question_id: questionId,
         section_id: input.assign_section_id,
-        marks: input.marks ?? 1,
-        negative_marks: input.negative_marks ?? 0.25,
+        marks: input.marks ?? 3,
+        negative_marks: input.negative_marks ?? 1,
       });
     }
 

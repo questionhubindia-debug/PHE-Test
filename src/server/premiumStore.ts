@@ -23,6 +23,7 @@ interface PremiumPersistedState {
   orders: PaymentOrderRecord[];
   entitlements: UserEntitlementRecord[];
   redemptions: CouponRedemptionRecord[];
+  pass_up_tgt_v1?: boolean;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -39,9 +40,9 @@ function buildDefaultState(): PremiumPersistedState {
   return {
     pass_config: {
       pass_id: 'all_access_pe_pro',
-      name: 'Physical Education Pro — All-Access Pass',
+      name: 'UP TGT Physical Education — Complete Test Series',
       tagline:
-        'Unlock all 20+ bilingual TGT, PGT, KVS, NVS, DSSSB & UGC NET PDF mock tests in real NTA CBT format.',
+        'Unlock all 20+ UP TGT (+3 / -1) bilingual mock test sets in real NTA CBT format.',
       price_inr: 299,
       mrp_inr: 999,
       validity_days: 365,
@@ -87,6 +88,7 @@ function buildDefaultState(): PremiumPersistedState {
     orders: [],
     entitlements: [],
     redemptions: [],
+    pass_up_tgt_v1: false,
   };
 }
 
@@ -248,6 +250,7 @@ class PremiumStore {
         const remote = await supabaseStore.loadGlobalConfigBlob<{
           pass_config?: AllAccessPassConfig;
           coupons?: CouponRecord[];
+          pass_up_tgt_v1?: boolean;
         }>('premium-global-config.json');
         if (remote && typeof remote === 'object') {
           if (remote.pass_config && typeof remote.pass_config === 'object') {
@@ -256,7 +259,25 @@ class PremiumStore {
           if (Array.isArray(remote.coupons)) {
             this.state.coupons = remote.coupons;
           }
+          if (typeof remote.pass_up_tgt_v1 === 'boolean') {
+            this.state.pass_up_tgt_v1 = remote.pass_up_tgt_v1;
+          }
           this.save();
+        }
+        if (!this.state.pass_up_tgt_v1) {
+          this.state.pass_config = {
+            ...this.state.pass_config,
+            name: 'UP TGT Physical Education — Complete Test Series',
+            tagline:
+              'Unlock all 20+ UP TGT (+3 / -1) bilingual mock test sets in real NTA CBT format.',
+            price_inr: 299,
+            mrp_inr: 999,
+            is_active: true,
+            updated_at: new Date().toISOString(),
+          };
+          this.state.pass_up_tgt_v1 = true;
+          this.save();
+          await this.flushGlobalConfig();
         }
         this.lastGlobalConfigHydratedAt = Date.now();
       } catch {
@@ -275,6 +296,7 @@ class PremiumStore {
     await supabaseStore.saveGlobalConfigBlob('premium-global-config.json', {
       pass_config: this.state.pass_config,
       coupons: this.state.coupons,
+      pass_up_tgt_v1: Boolean(this.state.pass_up_tgt_v1),
     });
   }
 
@@ -471,6 +493,7 @@ class PremiumStore {
           orders: Array.isArray(parsed.orders) ? parsed.orders : [],
           entitlements: Array.isArray(parsed.entitlements) ? parsed.entitlements : [],
           redemptions: Array.isArray(parsed.redemptions) ? parsed.redemptions : [],
+          pass_up_tgt_v1: Boolean(parsed.pass_up_tgt_v1),
         };
       }
     } catch {
@@ -624,7 +647,7 @@ class PremiumStore {
   ): { allowed: boolean; source: AccessSource | null; isPaid: boolean; priceInr: number } {
     const meta = adminPhase3Store.getTestMeta(examId, isPublished);
     const isPaid = Boolean(meta.is_paid) && Number(meta.price_inr ?? 0) > 0;
-    const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 1)) : 0;
+    const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 49)) : 0;
 
     if (user?.role === 'admin') {
       return { allowed: true, source: 'admin', isPaid, priceInr };

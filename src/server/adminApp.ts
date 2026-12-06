@@ -172,8 +172,8 @@ export function registerAdminBundleRoutes(app: Express): void {
         explanation,
         assign_exam_id: typeof assign_exam_id === 'string' ? assign_exam_id : undefined,
         assign_section_id: typeof assign_section_id === 'string' ? assign_section_id : undefined,
-        marks: typeof marks === 'number' && marks > 0 ? marks : 1,
-        negative_marks: typeof negative_marks === 'number' && negative_marks >= 0 ? negative_marks : 0.25,
+        marks: typeof marks === 'number' && marks > 0 ? marks : 3,
+        negative_marks: typeof negative_marks === 'number' && negative_marks >= 0 ? negative_marks : 1,
       };
 
       const created = isSupabaseConfigured()
@@ -250,8 +250,8 @@ export function registerAdminBundleRoutes(app: Express): void {
         exam_id: examId,
         question_id,
         section_id,
-        marks: typeof marks === 'number' && marks > 0 ? marks : 1,
-        negative_marks: typeof negative_marks === 'number' && negative_marks >= 0 ? negative_marks : 0.25,
+        marks: typeof marks === 'number' && marks > 0 ? marks : 3,
+        negative_marks: typeof negative_marks === 'number' && negative_marks >= 0 ? negative_marks : 1,
       };
       const mapping = isSupabaseConfigured()
         ? await supabaseStore.mapQuestionToExam(payload)

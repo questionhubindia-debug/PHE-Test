@@ -125,29 +125,40 @@
     }
   ],
   "question_meta": {},
-  "import_jobs": [],
-  "ai_jobs": [],
+  "json_imports": [],
   "test_meta": {},
   "student_meta": {},
   "admin_tiers": {},
-  "explanation_cache": {},
-  "ai_usage_logs": [],
   "audit_logs": [],
   "settings": {
     "platform_name": "PE CBT",
     "default_language": "English",
-    "default_marks": 1,
-    "default_negative_marks": 0.25,
-    "default_instructions": "Each question carries 1 mark.\n0.25 marks will be deducted for each incorrect answer.\nUse Mark for Review to revisit items before submission.\nThe test submits automatically when the timer reaches zero.",
+    "default_marks": 3,
+    "default_negative_marks": 1,
+    "default_instructions": "Each question carries 3 marks.\n1 mark will be deducted for each incorrect answer (-1 negative marking).\nUse Mark for Review to revisit items before submission.\nThe test submits automatically when the timer reaches zero.",
     "default_review_policy": "after_submit",
+    "default_paid_price_inr": 49,
+    "default_paid_mrp_inr": 99,
+    "target_exam_options": [
+      "UP TGT Physical Education",
+      "UP PGT Physical Education",
+      "UGC NET Physical Education",
+      "KVS / NVS / DSSSB PE",
+      "B.P.Ed / M.P.Ed Entrance"
+    ],
+    "support_email": "",
+    "announcement_banner": "",
+    "updated_at": "2026-12-02T11:36:36.070Z",
+    "updated_by": null,
     "ai_explanation_enabled": true,
     "ai_pdf_import_enabled": true,
     "ai_mcq_generator_enabled": true,
     "ai_mcq_provider": "nvidia",
     "nvidia_nim_model": "meta/llama-3.3-70b-instruct",
     "gemini_model": "gemini-4-hydrogen",
-    "ai_rate_limit_per_hour": 40,
-    "updated_at": "2026-12-02T11:36:36.070Z",
-    "updated_by": null
-  }
+    "ai_rate_limit_per_hour": 40
+  },
+  "catalog_organized_up_tgt_v1": true,
+  "catalog_moved_to_up_tgt_v2": true,
+  "pricing_up_tgt_49_v3": true
 }

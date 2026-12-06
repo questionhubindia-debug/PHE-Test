@@ -11,7 +11,7 @@ import type {
 
 export const BILINGUAL_MOCK_IDS = {
   examId: '33333333-3333-4333-8333-333333333304',
-  categoryId: '22222222-2222-4222-8222-222222222201', // Mock Tests
+  categoryId: '22222222-2222-4222-8222-222222222210', // UP TGT
   sections: [
     {
       section_id: '44444444-4444-4444-8444-444444444421',
@@ -1391,9 +1391,9 @@ export function buildBilingualMock125Data(createdAt: string): {
     category_id: BILINGUAL_MOCK_IDS.categoryId,
     exam_name: 'Physical Education Bilingual Mock Test (125 Qs — English & Hindi)',
     duration_minutes: 120,
-    total_marks: 125,
+    total_marks: 375,
     instructions:
-      'Bilingual Full-Length Physical Education Mock Test (English & हिन्दी) containing 125 multiple-choice questions divided into 5 sections (Section I to Section V, 25 questions each). Marking scheme: +1 mark for each correct response, -0.25 negative mark for each incorrect response, and 0 for unanswered questions. Use the language selector in the top bar to switch between Bilingual (English & Hindi), English only, or Hindi where translated. Pause & Resume is enabled, and answer keys unlock immediately upon submission.',
+      'UP TGT Pattern Bilingual Full-Length Physical Education Mock Test (English & हिन्दी) containing 125 multiple-choice questions divided into 5 sections (Section I to Section V, 25 questions each). Marking scheme: +3 marks for each correct response, -1 negative mark for each incorrect response, and 0 for unanswered questions. Use the language selector in the top bar to switch between Bilingual (English & Hindi), English only, or Hindi where translated. Pause & Resume is enabled, and answer keys unlock immediately upon submission.',
     is_published: true,
     created_at: createdAt,
   };
@@ -1454,8 +1454,8 @@ export function buildBilingualMock125Data(createdAt: string): {
       question_id: questionId,
       section_id: BILINGUAL_MOCK_IDS.sections[sectionIdx].section_id,
       question_number: raw.num,
-      marks: 1,
-      negative_marks: 0.25,
+      marks: 3,
+      negative_marks: 1,
     });
   }
 

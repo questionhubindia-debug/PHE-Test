@@ -205,7 +205,7 @@ export function StudentTestSeriesPage({
                   <div className="mt-0.5 text-xs text-[#5F6368]">
                     {isUpTgt
                       ? '+3 marks correct · -1 negative marking'
-                      : 'All bilingual PE mock tests'}
+                      : 'History of PE & general mock tests'}
                   </div>
                 </div>
                 <Award
