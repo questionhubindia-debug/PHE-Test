@@ -208,8 +208,8 @@ export function StudentHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white shadow-[0_1px_3px_rgba(26,29,61,0.04)]">
-      {/* Row 1: Brand + Global Search + Auth CTAs (matching Guidely top header rhythm) */}
-      <div className="mx-auto flex h-[64px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      {/* Row 1: Brand + Global Search + Auth CTAs */}
+      <div className="mx-auto flex h-[56px] sm:h-[64px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6 min-w-0">
           <BrandLogo onClick={() => go('/')} />
 

@@ -146,6 +146,7 @@ export function PublicHomePage({
   const [activeSlide, setActiveSlide] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [mobileQuickGroup, setMobileQuickGroup] = useState(0);
 
   const loadHome = useCallback(async () => {
     setLoading(true);
@@ -372,14 +373,14 @@ export function PublicHomePage({
 
   return (
     <div className="bg-[#F7F8FC] text-[#111827]">
-      {/* 1. Guidely-Style Trending Exams Ticker Strip */}
+      {/* 1. Trending Exams Strip */}
       <div className="border-b border-[#E5E7EB] bg-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8 no-scrollbar">
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FDF2FA] border border-[#F3D1EC] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#8A1C7C]">
+        <div className="mx-auto flex max-w-7xl items-center gap-2.5 overflow-x-auto px-3.5 py-1.5 sm:gap-3 sm:px-6 sm:py-2 lg:px-8 no-scrollbar">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FDF2FA] border border-[#F3D1EC] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#8A1C7C] sm:text-[11px]">
             <Flame className="h-3 w-3 text-[#8A1C7C]" />
             Trending
           </span>
-          <div className="flex items-center gap-4 text-[12px] font-medium text-[#374151] whitespace-nowrap">
+          <div className="flex items-center gap-3.5 text-[11.5px] font-medium text-[#374151] whitespace-nowrap sm:gap-4 sm:text-[12px]">
             {TRENDING_LINKS.map((item) => (
               <CrawlLink
                 key={item.label}
@@ -394,11 +395,11 @@ export function PublicHomePage({
         </div>
       </div>
 
-      {/* 2. Interactive Homepage Hero Slider (1. India's First · 2. UP TGT · 3. Free 125-Q · 4. UGC NET · 5. KVS/NVS/B.P.Ed.) */}
+      {/* 2. Interactive Homepage Hero Slider (Compact on Mobile, Full Split Showcase on Desktop) */}
       <section
         aria-roledescription="carousel"
         aria-label="Featured Physical Education Programs"
-        className="relative bg-white pt-4 pb-6"
+        className="relative bg-white pt-2.5 pb-3.5 sm:pt-4 sm:pb-6"
         onMouseEnter={() => setCarouselPaused(true)}
         onMouseLeave={() => setCarouselPaused(false)}
         onFocusCapture={() => setCarouselPaused(true)}
@@ -426,8 +427,8 @@ export function PublicHomePage({
           }
         }}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-2xl bg-[#141736] text-white shadow-[0_14px_34px_rgba(26,29,61,0.18)]">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-2xl bg-[#141736] text-white shadow-[0_10px_28px_rgba(26,29,61,0.16)] sm:shadow-[0_14px_34px_rgba(26,29,61,0.18)]">
             <div
               className={`flex transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
                 SLIDE_TRANSLATE_CLASSES[activeSlide] ?? 'translate-x-0'
@@ -451,45 +452,60 @@ export function PublicHomePage({
                       aria-hidden="true"
                     />
 
-                    <div className="relative grid items-center gap-7 px-6 py-8 sm:px-12 sm:py-10 lg:grid-cols-12 lg:px-16 lg:py-11">
-                      <div className="lg:col-span-7">
-                        <p className="text-[12px] font-semibold tracking-[0.02em] text-[#FDE68A]">
+                    <div className="relative grid items-center gap-4 px-4 py-4 sm:gap-7 sm:px-10 sm:py-9 lg:grid-cols-12 lg:px-16 lg:py-11">
+                      <div className="min-w-0 lg:col-span-7">
+                        <p className="truncate text-[11px] font-semibold tracking-[0.02em] text-[#FDE68A] sm:text-[12px]">
                           {slide.eyebrow}
                         </p>
 
-                        <HeadingTag className="mt-3 text-3xl font-extrabold leading-[1.12] tracking-[-0.03em] text-white [text-wrap:balance] sm:text-4xl lg:text-[42px]">
+                        <HeadingTag className="mt-1.5 text-[21px] font-extrabold leading-[1.15] tracking-[-0.025em] text-white [text-wrap:balance] sm:mt-3 sm:text-4xl lg:text-[42px]">
                           <span className="block text-[#FACC15]">{slide.highlightTop}</span>
-                          <span className="mt-1 block">{slide.highlightAccent}</span>
+                          <span className="mt-0.5 block sm:mt-1">{slide.highlightAccent}</span>
                         </HeadingTag>
 
-                        <p className="mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/90 sm:text-[15.5px]">
+                        <p className="mt-2 line-clamp-2 max-w-2xl text-[12.5px] leading-snug text-white/90 sm:mt-4 sm:line-clamp-none sm:text-[15.5px] sm:leading-relaxed">
                           {slide.subtitle}
                         </p>
 
-                        <div className="mt-6 flex flex-wrap items-center gap-3">
+                        {/* Compact 2x2 Key Specs inside mobile banner (replaces tall stacked white card on < lg) */}
+                        <div className="mt-3 grid grid-cols-2 gap-1.5 lg:hidden">
+                          {slide.cardRows.map((row) => (
+                            <div
+                              key={row.label}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 backdrop-blur-xs"
+                            >
+                              <span className="truncate text-[10.5px] text-white/75">{row.label}</span>
+                              <span className="shrink-0 text-[11px] font-bold text-[#FACC15] tabular-nums">
+                                {row.value}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="mt-3.5 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-3">
                           <CrawlLink
                             href={slide.ctaHref}
                             onNavigate={onNavigate}
                             tabIndex={isActive ? 0 : -1}
-                            className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-6 py-3 text-[13.5px] font-bold text-[#1A1D3D] shadow-sm transition hover:bg-[#FDE047] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#FACC15] px-4 py-2 text-[12px] font-bold text-[#1A1D3D] shadow-sm transition hover:bg-[#FDE047] whitespace-nowrap sm:px-6 sm:py-3 sm:text-[13.5px] sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                           >
                             {slide.ctaLabel}
-                            <ArrowRight className="h-4 w-4" />
+                            <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </CrawlLink>
                           <CrawlLink
                             href={slide.secondaryHref}
                             onNavigate={onNavigate}
                             tabIndex={isActive ? 0 : -1}
-                            className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[13.5px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-2 text-[12px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 whitespace-nowrap sm:px-5 sm:py-3 sm:text-[13.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                           >
                             {slide.secondaryLabel}
                           </CrawlLink>
                         </div>
                       </div>
 
-                      {/* Right crisp Exam Highlight card */}
-                      <div className="lg:col-span-5">
-                        <div className="rounded-2xl bg-white p-5 text-[#111827] shadow-xl sm:p-6">
+                      {/* Right crisp Exam Highlight card — Desktop only to keep mobile hero ultra-compact */}
+                      <div className="hidden lg:block lg:col-span-5">
+                        <div className="rounded-2xl bg-white p-6 text-[#111827] shadow-xl">
                           <div className="flex items-center justify-between gap-2 border-b border-[#EAECEF] pb-3">
                             <span className="text-xs font-bold tracking-[0.04em] text-[#8A1C7C]">
                               {slide.cardTitle}
@@ -530,7 +546,7 @@ export function PublicHomePage({
               })}
             </div>
 
-            {/* Carousel prev/next controls (desktop sides) */}
+            {/* Carousel prev/next controls (tablet/desktop sides) */}
             <button
               type="button"
               onClick={goToPrevSlide}
@@ -549,7 +565,7 @@ export function PublicHomePage({
             </button>
 
             {/* Bottom slide switcher bar + mobile arrow controls */}
-            <div className="relative flex items-center justify-between gap-3 border-t border-white/15 bg-black/25 px-4 py-2.5 sm:px-6">
+            <div className="relative flex items-center justify-between gap-2 border-t border-white/15 bg-black/25 px-3 py-2 sm:px-6 sm:py-2.5">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {heroSlides.map((slide, idx) => {
                   const isActive = activeSlide === idx;
@@ -559,7 +575,7 @@ export function PublicHomePage({
                       type="button"
                       onClick={() => setActiveSlide(idx)}
                       aria-current={isActive ? 'true' : undefined}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${
+                      className={`min-h-[34px] rounded-lg px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 sm:px-3 sm:py-1.5 sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${
                         isActive
                           ? 'bg-[#FACC15] text-[#1A1D3D]'
                           : 'bg-white/10 text-white/85 hover:bg-white/20 hover:text-white'
@@ -571,12 +587,12 @@ export function PublicHomePage({
                 })}
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
+              <div className="flex shrink-0 items-center gap-1 sm:hidden">
                 <button
                   type="button"
                   onClick={goToPrevSlide}
                   aria-label="Previous slide"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -584,7 +600,7 @@ export function PublicHomePage({
                   type="button"
                   onClick={goToNextSlide}
                   aria-label="Next slide"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -594,11 +610,63 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 3. Guidely-Style 4-Column Quick-Access Category Box */}
-      <section className="pb-12 pt-2">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_4px_18px_rgba(26,29,61,0.04)] sm:p-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-[#EAECEF]">
+      {/* 3. Quick-Access Category Box (Segmented Tabs on Mobile, 4-Column Grid on Tablet/Desktop) */}
+      <section className="pb-8 pt-1 sm:pb-12 sm:pt-2">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 shadow-[0_4px_18px_rgba(26,29,61,0.04)] sm:p-6">
+            {/* Mobile compact segmented view */}
+            <div className="md:hidden">
+              <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-[#F3F4F6] p-1 no-scrollbar">
+                {quickCategoryGroups.map((group, gIdx) => {
+                  const active = mobileQuickGroup === gIdx;
+                  return (
+                    <button
+                      key={group.heading}
+                      type="button"
+                      onClick={() => setMobileQuickGroup(gIdx)}
+                      className={`min-h-[36px] flex-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap shrink-0 transition ${
+                        active
+                          ? 'bg-white text-[#8A1C7C] shadow-xs'
+                          : 'text-[#4B5563] hover:text-[#1A1D3D]'
+                      }`}
+                    >
+                      {group.heading}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {quickCategoryGroups[mobileQuickGroup]?.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <CrawlLink
+                      key={item.label}
+                      href={item.href}
+                      onNavigate={onNavigate}
+                      className="group relative flex min-h-[70px] flex-col items-center justify-center rounded-xl border border-[#F3F4F6] bg-[#FAFAFC] p-2 text-center transition active:scale-[0.98] hover:border-[#F3D1EC] hover:bg-[#FDF2FA]/60"
+                    >
+                      {item.tag && (
+                        <span className="absolute top-1 right-1 rounded bg-[#8A1C7C] px-1 py-[1px] text-[8.5px] font-bold uppercase tracking-wide text-white">
+                          {item.tag}
+                        </span>
+                      )}
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.tint}`}
+                      >
+                        <Icon className="h-[17px] w-[17px]" />
+                      </span>
+                      <span className="mt-1.5 text-[11px] font-semibold leading-tight text-[#374151]">
+                        {item.label}
+                      </span>
+                    </CrawlLink>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tablet & Desktop 4-Column Quick-Access Box */}
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 lg:divide-x lg:divide-[#EAECEF]">
               {quickCategoryGroups.map((group, gIdx) => (
                 <div key={group.heading} className={gIdx > 0 ? 'lg:pl-6' : ''}>
                   <div className="flex items-baseline justify-between gap-2">
@@ -639,25 +707,25 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 4. Popular Mock Tests & Exam Tracks (Guidely 4-Column Package Cards) */}
-      <section className="border-t border-[#E5E7EB] bg-white py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      {/* 4. Popular Mock Tests & Exam Tracks */}
+      <section className="border-t border-[#E5E7EB] bg-white py-9 sm:py-14">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+          <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-8 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.09em] text-[#8A1C7C]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8A1C7C] sm:text-xs">
                 India’s First Physical Education CBT Test Series
               </p>
-              <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[28px]">
+              <h2 className="mt-1 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:mt-1.5 sm:text-[28px]">
                 Popular Mock Tests &amp; Exam Packages
               </h2>
-              <p className="mt-1 text-sm text-[#4B5563]">
+              <p className="mt-1 text-[13px] text-[#4B5563] sm:text-sm">
                 Real NTA-format bilingual CBT mock tests and structured test series built exclusively for Physical Education aspirants across India.
               </p>
             </div>
             <CrawlLink
               href="/mock-tests"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2 text-xs font-semibold text-[#8A1C7C] transition hover:bg-[#8A1C7C] hover:text-white sm:self-auto whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2 text-xs font-semibold text-[#8A1C7C] transition hover:bg-[#8A1C7C] hover:text-white sm:self-auto whitespace-nowrap shrink-0"
             >
               View All Mock Tests
               <ArrowRight className="h-3.5 w-3.5" />
@@ -665,25 +733,25 @@ export function PublicHomePage({
           </div>
 
           {/* Focused Exam Folders / Segments Strip */}
-          <div className="mb-7 grid gap-4 sm:grid-cols-2">
+          <div className="mb-6 grid gap-3 sm:mb-7 sm:grid-cols-2 sm:gap-4">
             <CrawlLink
               href="/mock-tests?segment=up-tgt"
               onNavigate={onNavigate}
-              className="group flex items-center justify-between gap-4 rounded-2xl border-2 border-[#8A1C7C]/25 bg-gradient-to-r from-[#FDF2FA] via-white to-white p-5 shadow-xs transition hover:border-[#8A1C7C] hover:shadow-md"
+              className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-[#8A1C7C]/25 bg-gradient-to-r from-[#FDF2FA] via-white to-white p-4 shadow-xs transition hover:border-[#8A1C7C] hover:shadow-md sm:gap-4 sm:p-5"
             >
-              <div className="flex items-start gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#8A1C7C] text-white shadow-xs">
+              <div className="flex items-start gap-3 sm:gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8A1C7C] text-white shadow-xs sm:h-11 sm:w-11">
                   <Target className="h-5 w-5" />
                 </span>
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-bold text-[#1A1D3D] group-hover:text-[#8A1C7C]">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-[15px] font-bold text-[#1A1D3D] group-hover:text-[#8A1C7C] sm:text-base">
                       UP TGT
                     </span>
                     <span className="rounded bg-[#8A1C7C] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                       Primary Focus
                     </span>
-                    <span className="rounded border border-[#F3D1EC] bg-white px-2 py-0.5 text-[11px] font-bold text-[#8A1C7C] tabular-nums">
+                    <span className="rounded border border-[#F3D1EC] bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#8A1C7C] tabular-nums sm:text-[11px]">
                       +3 / -1 Marking
                     </span>
                   </div>
@@ -698,18 +766,18 @@ export function PublicHomePage({
             <CrawlLink
               href="/mock-tests?segment=mock-tests"
               onNavigate={onNavigate}
-              className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-5 shadow-xs transition hover:border-[#2563EB] hover:bg-white hover:shadow-md"
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-4 shadow-xs transition hover:border-[#2563EB] hover:bg-white hover:shadow-md sm:gap-4 sm:p-5"
             >
-              <div className="flex items-start gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+              <div className="flex items-start gap-3 sm:gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] sm:h-11 sm:w-11">
                   <Layers className="h-5 w-5" />
                 </span>
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-bold text-[#1A1D3D] group-hover:text-[#2563EB]">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-[15px] font-bold text-[#1A1D3D] group-hover:text-[#2563EB] sm:text-base">
                       Mock Tests
                     </span>
-                    <span className="rounded border border-[#BFDBFE] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                    <span className="rounded border border-[#BFDBFE] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#1D4ED8] tabular-nums sm:text-[11px]">
                       Topic &amp; General Sets
                     </span>
                   </div>
@@ -807,12 +875,12 @@ export function PublicHomePage({
       </section>
 
       {/* 5. Guidely-Style "All-in-One Package" Dark Showcase Split Section */}
-      <section className="border-t border-[#E5E7EB] bg-[#F7F8FC] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-8 lg:grid-cols-12">
+      <section className="border-t border-[#E5E7EB] bg-[#F7F8FC] py-10 sm:py-16">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
             {/* Left Sleek Dark Midnight-Navy to Plum Showcase Card */}
             <div className="lg:col-span-5">
-              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1A1D3D] via-[#3A1554] to-[#7A186F] p-7 text-white shadow-[0_18px_40px_rgba(26,29,61,0.22)] sm:p-8">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1A1D3D] via-[#3A1554] to-[#7A186F] p-5 text-white shadow-[0_18px_40px_rgba(26,29,61,0.22)] sm:rounded-3xl sm:p-8">
                 <div
                   className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#2563EB]/25 blur-2xl"
                   aria-hidden="true"
@@ -828,11 +896,11 @@ export function PublicHomePage({
                     </div>
                   </div>
 
-                  <p className="mt-4 text-sm leading-relaxed text-white/85">
+                  <p className="mt-3 text-[13px] leading-relaxed text-white/85 sm:mt-4 sm:text-sm">
                     India’s first dedicated Physical Education test series platform with a real NTA Computer-Based Test (CBT) interface—bilingual mocks, topic drills, and deep score analytics in one place.
                   </p>
 
-                  <div className="mt-6 space-y-3">
+                  <div className="mt-4 grid gap-2 sm:mt-6 sm:space-y-0 sm:gap-3">
                     {[
                       { icon: FileText, text: `${flagshipTest?.question_count ?? 125}-Question Full-Length Bilingual CBT` },
                       { icon: Languages, text: 'Seamless English & हिन्दी Question Toggle' },
@@ -843,7 +911,7 @@ export function PublicHomePage({
                       return (
                         <div
                           key={row.text}
-                          className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-[13px] font-medium text-white backdrop-blur-xs"
+                          className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-[12.5px] font-medium text-white backdrop-blur-xs sm:px-4 sm:py-2.5 sm:text-[13px]"
                         >
                           <Icon className="h-4 w-4 shrink-0 text-[#FACC15]" />
                           <span>{row.text}</span>
@@ -855,19 +923,19 @@ export function PublicHomePage({
               </div>
             </div>
 
-            {/* Right Clean Feature Breakdown matching Guidely's Platinum Feature Grid */}
+            {/* Right Clean Feature Breakdown */}
             <div className="lg:col-span-7">
-              <p className="text-xs font-bold uppercase tracking-[0.09em] text-[#8A1C7C]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8A1C7C] sm:text-xs">
                 Exam-Ready Preparation Ecosystem
               </p>
-              <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[32px]">
+              <h2 className="mt-1 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:mt-1.5 sm:text-[32px]">
                 Get Complete Preparation for Every Physical Education Exam
               </h2>
-              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#4B5563]">
+              <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[#4B5563] sm:mt-2.5 sm:text-sm">
                 Quality content, smarter CBT practice, and authentic NTA exam timing—engineered for speed, zero lag on every question click, and persistent student accounts.
               </p>
 
-              <div className="mt-7 grid gap-5 sm:grid-cols-2">
+              <div className="mt-5 grid gap-4 sm:mt-7 sm:grid-cols-2 sm:gap-5">
                 {[
                   {
                     icon: FileText,
@@ -892,24 +960,24 @@ export function PublicHomePage({
                 ].map((feat) => {
                   const Icon = feat.icon;
                   return (
-                    <div key={feat.title} className="flex items-start gap-3.5">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2FA] border border-[#F3D1EC] text-[#8A1C7C]">
-                        <Icon className="h-[18px] w-[18px]" />
+                    <div key={feat.title} className="flex items-start gap-3 sm:gap-3.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDF2FA] border border-[#F3D1EC] text-[#8A1C7C] sm:h-10 sm:w-10">
+                        <Icon className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
                       </span>
                       <div>
-                        <h3 className="text-[14.5px] font-bold text-[#1A1D3D]">{feat.title}</h3>
-                        <p className="mt-1 text-[12.5px] leading-relaxed text-[#4B5563]">{feat.desc}</p>
+                        <h3 className="text-[14px] font-bold text-[#1A1D3D] sm:text-[14.5px]">{feat.title}</h3>
+                        <p className="mt-0.5 text-[12px] leading-relaxed text-[#4B5563] sm:mt-1 sm:text-[12.5px]">{feat.desc}</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3">
                 <CrawlLink
                   href={freeMockPath}
                   onNavigate={onNavigate}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6E1463]"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#6E1463] sm:px-6 sm:py-3 sm:text-sm"
                 >
                   Start Free Mock Test
                   <ArrowRight className="h-4 w-4" />
@@ -917,7 +985,7 @@ export function PublicHomePage({
                 <CrawlLink
                   href="/physical-education-exams"
                   onNavigate={onNavigate}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-5 py-3 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C]"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] sm:px-5 sm:py-3 sm:text-sm"
                 >
                   View Syllabus Guide
                 </CrawlLink>
@@ -928,24 +996,24 @@ export function PublicHomePage({
       </section>
 
       {/* 6. Subject-Wise Preparation Grid */}
-      <section className="border-t border-[#E5E7EB] bg-white py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <section className="border-t border-[#E5E7EB] bg-white py-9 sm:py-14">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+          <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-8 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.09em] text-[#2563EB]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#2563EB] sm:text-xs">
                 Structured Physical Education Syllabus
               </p>
-              <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[28px]">
+              <h2 className="mt-1 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:mt-1.5 sm:text-[28px]">
                 Subject-Wise Preparation
               </h2>
-              <p className="mt-1 text-sm text-[#4B5563]">
+              <p className="mt-1 text-[13px] text-[#4B5563] sm:text-sm">
                 Strengthen your command across every core Physical Education and Sports Science domain.
               </p>
             </div>
             <CrawlLink
               href="/practice-questions"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#1D4ED8] transition hover:bg-[#2563EB] hover:text-white sm:self-auto whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#1D4ED8] transition hover:bg-[#2563EB] hover:text-white sm:self-auto whitespace-nowrap shrink-0"
             >
               Explore All Subjects
               <ArrowRight className="h-3.5 w-3.5" />
@@ -977,57 +1045,58 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 7. Why The Physical Education? (Guidely 4-Card Strip) + Founder Khilesh Sethiya Spotlight */}
-      <section className="border-t border-[#E5E7EB] bg-[#F7F8FC] py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* 7. Why The Physical Education? + Founder Khilesh Sethiya Spotlight */}
+      <section className="border-t border-[#E5E7EB] bg-[#F7F8FC] py-10 sm:py-16">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
           <div className="text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A1C7C] sm:text-xs">
               Why The Physical Education?
             </p>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[32px]">
+            <h2 className="mt-1 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] [text-wrap:balance] sm:mt-1.5 sm:text-[32px]">
               India’s First Physical Education-Based Test Series Platform with Real CBT Format
             </h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm text-[#4B5563]">
+            <p className="mx-auto mt-2 max-w-2xl text-[13px] text-[#4B5563] sm:text-sm">
               Purpose-built for Physical Education aspirants—combining authentic NTA CBT exam simulation, academic depth, and live bilingual English &amp; हिन्दी support.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
             {WHY_PLATFORM_CARDS.map((card) => {
               const Icon = card.icon;
               return (
                 <div
                   key={card.title}
-                  className="flex flex-col items-center rounded-2xl border border-[#E5E7EB] bg-white p-6 text-center shadow-[0_3px_12px_rgba(26,29,61,0.04)]"
+                  className="flex flex-row items-start gap-3.5 rounded-2xl border border-[#E5E7EB] bg-white p-4 text-left shadow-[0_3px_12px_rgba(26,29,61,0.04)] sm:flex-col sm:items-center sm:p-6 sm:text-center"
                 >
-                  <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${card.bg} ${card.color}`}>
-                    <Icon className="h-6 w-6" />
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl ${card.bg} ${card.color}`}>
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
-                  <h3 className="mt-4 text-[15.5px] font-bold text-[#1A1D3D]">{card.title}</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-[#4B5563]">{card.desc}</p>
+                  <div className="min-w-0">
+                    <h3 className="text-[14.5px] font-bold text-[#1A1D3D] sm:mt-1 sm:text-[15.5px]">{card.title}</h3>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-[#4B5563] sm:mt-2 sm:text-[13px]">{card.desc}</p>
+                  </div>
                 </div>
               );
             })}
           </div>
 
           {/* Founder Khilesh Sethiya Academic Trust Card */}
-          <div className="mt-10 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_18px_rgba(26,29,61,0.05)]">
+          <div className="mt-7 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_18px_rgba(26,29,61,0.05)] sm:mt-10">
             <div className="grid items-center lg:grid-cols-12">
-              <div className="p-6 sm:p-8 lg:col-span-8">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF2FA] border border-[#F3D1EC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
-                  <GraduationCap className="h-3.5 w-3.5" />
+              <div className="p-5 sm:p-8 lg:col-span-8">
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
                   Meet Our Founder &amp; Academic Mentor
-                </span>
-                <h3 className="mt-3 text-2xl font-bold tracking-[-0.02em] text-[#1A1D3D]">
+                </p>
+                <h3 className="mt-2 text-xl font-bold tracking-[-0.02em] text-[#1A1D3D] sm:text-2xl">
                   Khilesh Sethiya — Founder, The Physical Education
                 </h3>
                 <p className="mt-1 text-xs font-semibold text-[#2563EB]">
                   B.P.Ed., M.P.Ed., Pursuing Ph.D. in Physical Education · UGC NET Qualified
                 </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#4B5563]">
+                <p className="mt-2.5 text-[13px] leading-relaxed text-[#4B5563] sm:mt-3 sm:text-sm">
                   With a strong academic foundation and hands-on experience in UGC NET, TGT, and PGT Physical Education recruitment examinations, Khilesh Sethiya founded The Physical Education to provide quality, affordable, and exam-oriented preparation resources to aspirants across India.
                 </p>
-                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#1A1D3D]">
+                <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-[#1A1D3D] sm:mt-4 sm:gap-x-5 sm:gap-y-2">
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
                     Bilingual Study Materials
@@ -1042,17 +1111,17 @@ export function PublicHomePage({
                   </span>
                 </div>
               </div>
-              <div className="flex h-full flex-col justify-center border-t border-[#EAECEF] bg-gradient-to-br from-[#FDF2FA] to-[#EFF6FF] p-6 sm:p-8 lg:col-span-4 lg:border-t-0 lg:border-l">
+              <div className="flex h-full flex-col justify-center border-t border-[#EAECEF] bg-gradient-to-br from-[#FDF2FA] to-[#EFF6FF] p-5 sm:p-8 lg:col-span-4 lg:border-t-0 lg:border-l">
                 <div className="text-xs font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
                   Our Mission &amp; Vision
                 </div>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#374151]">
+                <p className="mt-2 text-[12.5px] leading-relaxed text-[#374151] sm:text-[13px]">
                   Empowering Physical Education aspirants across India through authentic CBT mock tests, topic-wise practice MCQs, and clear academic guidance.
                 </p>
                 <CrawlLink
                   href="/about-us"
                   onNavigate={onNavigate}
-                  className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#1A1D3D] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#8A1C7C]"
+                  className="mt-4 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#1A1D3D] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#8A1C7C] sm:mt-5"
                 >
                   Read Founder Profile &amp; Mission
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -1061,62 +1130,62 @@ export function PublicHomePage({
             </div>
           </div>
 
-          {/* Guidely-Style 4-Metric Trust Strip (Honest, Real Platform Numbers) */}
-          <div className="mt-8 grid grid-cols-2 gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xs sm:grid-cols-4">
+          {/* 4-Metric Trust Strip */}
+          <div className="mt-6 grid grid-cols-2 gap-3.5 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs sm:mt-8 sm:grid-cols-4 sm:gap-4 sm:p-6">
             <div className="flex flex-col items-center text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FDF2FA] text-[#8A1C7C]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF2FA] text-[#8A1C7C] sm:h-11 sm:w-11">
                 <HelpCircle className="h-5 w-5" />
               </span>
-              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+              <div className="mt-2 text-lg font-extrabold text-[#1A1D3D] tabular-nums sm:mt-2.5 sm:text-xl">
                 {data?.stats.approved_questions ?? flagshipTest?.question_count ?? 125}+
               </div>
-              <div className="text-xs font-medium text-[#6B7280]">Verified Bilingual MCQs</div>
+              <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">Verified Bilingual MCQs</div>
             </div>
             <div className="flex flex-col items-center text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] sm:h-11 sm:w-11">
                 <Layers className="h-5 w-5" />
               </span>
-              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+              <div className="mt-2 text-lg font-extrabold text-[#1A1D3D] tabular-nums sm:mt-2.5 sm:text-xl">
                 {flagshipTest?.section_count ?? 5} Sections
               </div>
-              <div className="text-xs font-medium text-[#6B7280]">Structured Exam Blueprint</div>
+              <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">Structured Exam Blueprint</div>
             </div>
             <div className="flex flex-col items-center text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#D97706]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#D97706] sm:h-11 sm:w-11">
                 <Clock className="h-5 w-5" />
               </span>
-              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+              <div className="mt-2 text-lg font-extrabold text-[#1A1D3D] tabular-nums sm:mt-2.5 sm:text-xl">
                 {flagshipTest?.duration_minutes ?? 120} Min
               </div>
-              <div className="text-xs font-medium text-[#6B7280]">Timed NTA CBT Engine</div>
+              <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">Timed NTA CBT Engine</div>
             </div>
             <div className="flex flex-col items-center text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#0F766E]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#0F766E] sm:h-11 sm:w-11">
                 <Award className="h-5 w-5" />
               </span>
-              <div className="mt-2.5 text-xl font-extrabold text-[#1A1D3D] tabular-nums">
+              <div className="mt-2 text-lg font-extrabold text-[#1A1D3D] tabular-nums sm:mt-2.5 sm:text-xl">
                 8+ Exams
               </div>
-              <div className="text-xs font-medium text-[#6B7280]">NET, TGT, PGT, B.P.Ed, M.P.Ed</div>
+              <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">NET, TGT, PGT, B.P.Ed, M.P.Ed</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 8. Guidely Signature Full-Width Plum-Navy CTA Banner */}
-      <section className="bg-gradient-to-r from-[#8A1C7C] via-[#5E1A75] to-[#1A1D3D] py-12 text-white">
+      {/* 8. Full-Width Plum-Navy CTA Banner */}
+      <section className="bg-gradient-to-r from-[#8A1C7C] via-[#5E1A75] to-[#1A1D3D] py-9 text-white sm:py-12">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold tracking-[-0.025em] sm:text-3xl">
+          <h2 className="text-xl font-bold tracking-[-0.025em] [text-wrap:balance] sm:text-3xl">
             Practice on India’s First Real-CBT Physical Education Platform
           </h2>
-          <p className="mt-2.5 text-sm text-white/85 sm:text-base">
+          <p className="mt-2 text-[13px] text-white/85 sm:mt-2.5 sm:text-base">
             Experience real exam-hall CBT testing for UGC NET, TGT, PGT, and B.P.Ed./M.P.Ed. entrances. Prepare Smart. Practice More. Achieve Success.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:mt-6 sm:gap-3">
             <CrawlLink
               href={user ? '/dashboard' : '/register'}
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-bold text-[#8A1C7C] shadow-md transition hover:bg-[#FDF2FA]"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-6 py-2.5 text-[13px] font-bold text-[#8A1C7C] shadow-md transition hover:bg-[#FDF2FA] sm:px-7 sm:py-3 sm:text-sm"
             >
               {user ? 'Open Student Dashboard' : 'Sign Up Free Now'}
               <ArrowRight className="h-4 w-4" />
@@ -1124,7 +1193,7 @@ export function PublicHomePage({
             <CrawlLink
               href={freeMockPath}
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/35 bg-white/10 px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-white/20 sm:px-6 sm:py-3 sm:text-sm"
             >
               Try Free 125-Q Mock Test
             </CrawlLink>
@@ -1132,11 +1201,11 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 9. Guidely-Style Categorized Exam Directory & Quick Access Cards */}
-      <section className="border-b border-[#E5E7EB] bg-white py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="grid gap-6 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3">
+      {/* 9. Categorized Exam Directory & Quick Access Cards */}
+      <section className="border-b border-[#E5E7EB] bg-white py-9 sm:py-14">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+            <div className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:col-span-8 lg:grid-cols-3">
               <div>
                 <h3 className="flex items-center gap-2 text-[14px] font-bold text-[#1A1D3D]">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDF2FA] text-[#8A1C7C]">
@@ -1231,7 +1300,7 @@ export function PublicHomePage({
               </div>
             </div>
 
-            {/* Right Quick Access Cards matching Guidely's bottom right column */}
+            {/* Right Quick Access Cards */}
             <div className="space-y-3 lg:col-span-4">
               <div className="text-xs font-bold uppercase tracking-[0.08em] text-[#6B7280]">
                 Quick Access
@@ -1266,7 +1335,7 @@ export function PublicHomePage({
                       key={qa.title}
                       href={qa.href}
                       onNavigate={onNavigate}
-                      className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FC] p-3 transition hover:border-[#F3D1EC] hover:bg-white"
+                      className="flex min-h-[58px] items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FC] p-3 transition hover:border-[#F3D1EC] hover:bg-white"
                     >
                       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${qa.bg}`}>
                         <Icon className="h-4 w-4" />
@@ -1285,22 +1354,22 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 10. Frequently Asked Questions (Synced 1:1 with FAQPage JSON-LD) */}
-      <section className="bg-[#F7F8FC] py-14">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+      {/* 10. Frequently Asked Questions */}
+      <section className="bg-[#F7F8FC] py-9 sm:py-14">
+        <div className="mx-auto max-w-3xl px-3.5 sm:px-6 lg:px-8">
           <div className="text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A1C7C] sm:text-xs">
               Help &amp; Guidance
             </p>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[28px]">
+            <h2 className="mt-1 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:mt-1.5 sm:text-[28px]">
               Frequently Asked Questions
             </h2>
-            <p className="mt-1 text-sm text-[#4B5563]">
+            <p className="mt-1 text-[13px] text-[#4B5563] sm:text-sm">
               Answers about Physical Education mock tests, bilingual English/Hindi switching, scoring, and persistent sessions.
             </p>
           </div>
 
-          <div className="mt-7 divide-y divide-[#EAECEF] rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
+          <div className="mt-5 divide-y divide-[#EAECEF] rounded-2xl border border-[#E5E7EB] bg-white shadow-xs sm:mt-7">
             {HOME_FAQS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -1309,7 +1378,7 @@ export function PublicHomePage({
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                     aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left text-[14px] font-semibold text-[#1A1D3D] transition hover:bg-[#FDF2FA]/50"
+                    className="flex min-h-[50px] w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-[13.5px] font-semibold text-[#1A1D3D] transition hover:bg-[#FDF2FA]/50 sm:px-6 sm:py-4 sm:text-[14px]"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
@@ -1319,7 +1388,7 @@ export function PublicHomePage({
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-6 pb-5 text-[13.5px] leading-relaxed text-[#4B5563]">
+                    <div className="px-4 pb-4 text-[13px] leading-relaxed text-[#4B5563] sm:px-6 sm:pb-5 sm:text-[13.5px]">
                       {item.a}
                     </div>
                   )}
