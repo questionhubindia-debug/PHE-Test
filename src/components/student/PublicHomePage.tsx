@@ -323,6 +323,7 @@ export function PublicHomePage({
   const quickCategoryGroups = [
     {
       heading: 'Popular',
+      mobileLabel: 'Popular',
       sub: 'Focused PE exam segments',
       items: [
         { label: 'UP TGT', tag: 'FOCUS', icon: Target, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: '/mock-tests?segment=up-tgt' },
@@ -335,6 +336,7 @@ export function PublicHomePage({
     },
     {
       heading: 'Core Subjects',
+      mobileLabel: 'Subjects',
       sub: 'Topic-wise syllabus drills',
       items: [
         { label: 'Anatomy', icon: HeartPulse, tint: 'bg-[#FEF2F2] text-[#DC2626]', href: '/practice-questions?search=Anatomy' },
@@ -347,6 +349,7 @@ export function PublicHomePage({
     },
     {
       heading: 'Free Practice',
+      mobileLabel: 'Free Prep',
       sub: 'Exam-pattern preparation tools',
       items: [
         { label: 'Practice MCQs', tag: 'FREE', icon: HelpCircle, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: '/practice-questions' },
@@ -359,6 +362,7 @@ export function PublicHomePage({
     },
     {
       heading: 'Platform',
+      mobileLabel: 'Platform',
       sub: 'Account & guidance',
       items: [
         { label: 'About Us', icon: GraduationCap, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: '/about-us' },
@@ -616,7 +620,7 @@ export function PublicHomePage({
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 shadow-[0_4px_18px_rgba(26,29,61,0.04)] sm:p-6">
             {/* Mobile compact segmented view */}
             <div className="md:hidden">
-              <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-[#F3F4F6] p-1 no-scrollbar">
+              <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#F3F4F6] p-1">
                 {quickCategoryGroups.map((group, gIdx) => {
                   const active = mobileQuickGroup === gIdx;
                   return (
@@ -624,13 +628,13 @@ export function PublicHomePage({
                       key={group.heading}
                       type="button"
                       onClick={() => setMobileQuickGroup(gIdx)}
-                      className={`min-h-[36px] flex-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap shrink-0 transition ${
+                      className={`min-h-[38px] rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold whitespace-nowrap truncate transition ${
                         active
                           ? 'bg-white text-[#8A1C7C] shadow-xs'
                           : 'text-[#4B5563] hover:text-[#1A1D3D]'
                       }`}
                     >
-                      {group.heading}
+                      {group.mobileLabel}
                     </button>
                   );
                 })}
