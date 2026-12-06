@@ -101,8 +101,8 @@ export function createSeedDatabase(): DatabaseState {
     },
   ];
 
-  const bilingual = buildBilingualMock125Data('2026-12-03T10:00:00.000Z');
-  const pdf20 = buildPdfMockTests20Data('2026-12-04T06:00:00.000Z');
+  const bilingual = buildBilingualMock125Data('2026-12-06T03:00:00.000Z');
+  const pdf20 = buildPdfMockTests20Data('2026-12-06T02:59:00.000Z');
 
   return {
     profiles: [],

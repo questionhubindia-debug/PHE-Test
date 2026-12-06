@@ -128,7 +128,9 @@
   "json_imports": [],
   "test_meta": {},
   "student_meta": {},
-  "admin_tiers": {},
+  "admin_tiers": {
+    "00000000-0000-4000-8000-000000000001": "super_admin"
+  },
   "audit_logs": [],
   "settings": {
     "platform_name": "PE CBT",

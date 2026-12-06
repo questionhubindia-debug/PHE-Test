@@ -324,10 +324,20 @@ class CbtStore {
       }
     }
 
-    const existingExamIds = new Set(this.state.db.exams.map((e) => e.exam_id));
+    const existingExamsById = new Map(this.state.db.exams.map((e) => [e.exam_id, e]));
     for (const exam of seed.exams) {
-      if (!existingExamIds.has(exam.exam_id)) {
+      const existingExam = existingExamsById.get(exam.exam_id);
+      if (!existingExam) {
         this.state.db.exams.unshift(exam);
+        changed = true;
+      } else if (
+        existingExam.exam_name !== exam.exam_name ||
+        existingExam.instructions !== exam.instructions ||
+        existingExam.created_at !== exam.created_at
+      ) {
+        existingExam.exam_name = exam.exam_name;
+        existingExam.instructions = exam.instructions;
+        existingExam.created_at = exam.created_at;
         changed = true;
       }
     }

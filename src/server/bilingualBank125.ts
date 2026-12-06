@@ -1389,11 +1389,11 @@ export function buildBilingualMock125Data(createdAt: string): {
   const exam: Exam = {
     exam_id: BILINGUAL_MOCK_IDS.examId,
     category_id: BILINGUAL_MOCK_IDS.categoryId,
-    exam_name: 'Physical Education Bilingual Mock Test (125 Qs — English & Hindi)',
+    exam_name: 'Free Mock 1',
     duration_minutes: 120,
     total_marks: 375,
     instructions:
-      'UP TGT Pattern Bilingual Full-Length Physical Education Mock Test (English & हिन्दी) containing 125 multiple-choice questions divided into 5 sections (Section I to Section V, 25 questions each). Marking scheme: +3 marks for each correct response, -1 negative mark for each incorrect response, and 0 for unanswered questions. Use the language selector in the top bar to switch between Bilingual (English & Hindi), English only, or Hindi where translated. Pause & Resume is enabled, and answer keys unlock immediately upon submission.',
+      'Free Mock 1 — UP TGT Pattern Bilingual Full-Length Physical Education Mock Test (English & हिन्दी) containing 125 multiple-choice questions divided into 5 sections (Section I to Section V, 25 questions each). Marking scheme: +3 marks for each correct response, -1 negative mark for each incorrect response, and 0 for unanswered questions. Use the language selector in the top bar to switch between Bilingual (English & Hindi), English only, or Hindi where translated. Pause & Resume is enabled, and answer keys unlock immediately upon submission.',
     is_published: true,
     created_at: createdAt,
   };

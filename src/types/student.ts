@@ -181,6 +181,8 @@ export interface StudentTestsListPayload {
   total_pages: number;
   categories: Array<{ category_id: string; category_name: string }>;
   subjects: Array<{ subject_id: string; name: string; slug: string }>;
+  all_access_pass?: AllAccessPassSummary;
+  has_all_access_pass?: boolean;
 }
 
 export interface StudentDashboardPayload {

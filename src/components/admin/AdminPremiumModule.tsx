@@ -52,7 +52,7 @@ export function AdminPremiumModule({
   // All-Access Pass state
   const [passName, setPassName] = useState('');
   const [passTagline, setPassTagline] = useState('');
-  const [passPrice, setPassPrice] = useState(299);
+  const [passPrice, setPassPrice] = useState(279);
   const [passMrp, setPassMrp] = useState(999);
   const [passValidityDays, setPassValidityDays] = useState('365');
   const [passActive, setPassActive] = useState(true);

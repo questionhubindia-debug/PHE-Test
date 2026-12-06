@@ -726,12 +726,16 @@ export function registerStudentPlatformRoutes(
         };
       });
 
+      const passSummary = premiumStore.getPassSummary();
+
       if (req.user) {
         const nowMs = Date.now();
         const user = req.user;
         await premiumStore.ensureUserHydrated(user.user_id);
         const enriched: StudentTestsListPayload = {
           ...basePayload,
+          all_access_pass: passSummary,
+          has_all_access_pass: premiumStore.hasAllAccessPass(user.user_id, nowMs),
           items: basePayload.items.map((item) => ({
             ...item,
             has_access: premiumStore.checkExamAccess(user, item.exam_id, true, nowMs).allowed,
@@ -743,7 +747,11 @@ export function registerStudentPlatformRoutes(
       }
 
       res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=180');
-      res.json(basePayload);
+      res.json({
+        ...basePayload,
+        all_access_pass: passSummary,
+        has_all_access_pass: false,
+      });
     } catch {
       res.status(500).json({ error: 'Unable to load test series.' });
     }

@@ -89,7 +89,7 @@ function pdfOptionId(testNumber: number, qNum: number, optOrder: number): string
 
 export const PDF_MOCK_20_EXAM_IDS: string[] = RAW_PDF_TESTS.map((t) => pdfTestExamId(t.testNumber));
 
-export function buildPdfMockTests20Data(baseTimestamp = '2026-12-04T06:00:00.000Z'): {
+export function buildPdfMockTests20Data(baseTimestamp = '2026-12-06T02:59:00.000Z'): {
   exams: Exam[];
   sections: ExamSection[];
   questions: Question[];
@@ -107,17 +107,19 @@ export function buildPdfMockTests20Data(baseTimestamp = '2026-12-04T06:00:00.000
 
   RAW_PDF_TESTS.forEach((rawTest, testIdx) => {
     const examId = pdfTestExamId(rawTest.testNumber);
-    const createdAt = rawTest.createdAt ?? new Date(baseMs + testIdx * 60_000).toISOString();
+    const displayNumber = testIdx + 1;
+    const examTitle = `UP TGT Mock Test ${displayNumber}`;
+    const createdAt = new Date(baseMs - testIdx * 60_000).toISOString();
     const totalQuestions = rawTest.questions.length;
     const splitPoint = Math.min(25, Math.ceil(totalQuestions / 2));
 
     exams.push({
       exam_id: examId,
       category_id: '22222222-2222-4222-8222-222222222210',
-      exam_name: rawTest.examName,
+      exam_name: examTitle,
       duration_minutes: rawTest.durationMinutes,
       total_marks: totalQuestions * 3,
-      instructions: `${rawTest.instructions} Total ${totalQuestions} bilingual MCQs (English & Hindi). +3 marks for each correct answer, -1 negative marking for incorrect responses.`,
+      instructions: `${rawTest.examName} — ${rawTest.instructions} Total ${totalQuestions} bilingual MCQs (English & Hindi). +3 marks for each correct answer, -1 negative marking for incorrect responses.`,
       is_published: true,
       created_at: createdAt,
     });

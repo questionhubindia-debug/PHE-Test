@@ -785,6 +785,7 @@ export default function App() {
               {route.kind === 'mock_tests' && (
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                   <StudentTestSeriesPage
+                    user={null}
                     initialSearch={route.search.get('search') || ''}
                     initialCategory={route.search.get('segment') || route.search.get('category') || 'all'}
                     initialSort={safeSort}
@@ -856,6 +857,7 @@ export default function App() {
 
           {route.kind === 'mock_tests' && (
             <StudentTestSeriesPage
+              user={user}
               initialSearch={route.search.get('search') || ''}
               initialCategory={route.search.get('segment') || route.search.get('category') || 'all'}
               initialSort={safeSort}

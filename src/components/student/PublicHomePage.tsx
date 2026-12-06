@@ -224,14 +224,14 @@ export function PublicHomePage({
       highlightTop: 'UP TGT Physical Education',
       highlightAccent: `${upTgtCount} Bilingual Sets · +3 / -1 Marking`,
       subtitle:
-        'Dedicated UP TGT mock test series built on the official +3 marks per question and -1 negative marking pattern. Unlock single sets at ₹49 or the complete series pass at ₹299 (MRP ₹999).',
+        'Dedicated UP TGT mock test series built on the official +3 marks per question and -1 negative marking pattern. Unlock single sets at ₹49 or all UP TGT tests in just ₹279 (MRP ₹999).',
       cardTitle: 'UP TGT Test Series',
-      cardMeta: '₹999 MRP · ₹299 Pass',
+      cardMeta: '₹999 MRP · ₹279 Offer',
       cardRows: [
         { label: 'UP TGT Sets', value: `${upTgtCount} Live Mocks` },
         { label: 'Marking Scheme', value: '+3 / -1 Pattern' },
         { label: 'Single Set', value: '₹49 per Set' },
-        { label: 'Complete Series', value: '₹299 All-Access' },
+        { label: 'Unlock All UP TGT', value: 'Just ₹279' },
       ],
       ctaLabel: 'Open UP TGT Test Series',
       ctaHref: '/mock-tests?segment=up-tgt',
@@ -792,7 +792,7 @@ export function PublicHomePage({
                 {upTgtCount} Tests
               </div>
               <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
-                +3 / -1 Marking · ₹49 Set · ₹299 Pass
+                +3 / -1 Marking · ₹49 Set · ₹279 All-Tests Offer
               </div>
             </CrawlLink>
 

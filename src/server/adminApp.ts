@@ -9,7 +9,7 @@ import { BILINGUAL_MOCK_IDS } from './bilingualBank125.ts';
 import { invalidateCatalogCaches } from './cache.ts';
 import { PDF_MOCK_20_EXAM_IDS } from './pdfMockBank20.ts';
 import { registerAdminPremiumRoutes } from './premiumRoutes.ts';
-import { DEPRECATED_SEED_EXAM_IDS } from './seedData.ts';
+import { createSeedDatabase, DEPRECATED_SEED_EXAM_IDS } from './seedData.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -20,13 +20,30 @@ export async function ensureSupabaseCatalogSynced(): Promise<void> {
   try {
     const pruned = await supabaseStore.pruneDeprecatedSeedCatalog();
     const existingExams = await supabaseStore.listExams(true);
+    const existingById = new Map(existingExams.map((e) => [e.exam_id, e]));
     const existingIdSet = new Set(existingExams.map((e) => e.exam_id));
     const hasDeprecated = existingExams.some((e) =>
       (DEPRECATED_SEED_EXAM_IDS as readonly string[]).includes(e.exam_id)
     );
     const hasBilingual125 = existingIdSet.has(BILINGUAL_MOCK_IDS.examId);
     const missingPdf20 = PDF_MOCK_20_EXAM_IDS.some((id) => !existingIdSet.has(id));
-    if (pruned || hasDeprecated || existingExams.length === 0 || !hasBilingual125 || missingPdf20) {
+    const seed = createSeedDatabase();
+    const hasExamMetadataDrift = seed.exams.some((se) => {
+      const current = existingById.get(se.exam_id);
+      return (
+        !current ||
+        current.exam_name !== se.exam_name ||
+        Date.parse(current.created_at) !== Date.parse(se.created_at)
+      );
+    });
+    if (
+      pruned ||
+      hasDeprecated ||
+      existingExams.length === 0 ||
+      !hasBilingual125 ||
+      missingPdf20 ||
+      hasExamMetadataDrift
+    ) {
       await supabaseStore.seedCatalogToSupabase();
       console.log(`Synchronized Supabase catalog: 125-Q Mock + ${PDF_MOCK_20_EXAM_IDS.length} PDF Bilingual Mock Tests active.`);
     }

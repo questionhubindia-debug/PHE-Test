@@ -24,6 +24,7 @@ interface PremiumPersistedState {
   entitlements: UserEntitlementRecord[];
   redemptions: CouponRedemptionRecord[];
   pass_up_tgt_v1?: boolean;
+  pass_up_tgt_279?: boolean;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -42,8 +43,8 @@ function buildDefaultState(): PremiumPersistedState {
       pass_id: 'all_access_pe_pro',
       name: 'UP TGT Physical Education — Complete Test Series',
       tagline:
-        'Unlock all 20+ UP TGT (+3 / -1) bilingual mock test sets in real NTA CBT format.',
-      price_inr: 299,
+        'Unlock all tests inside UP TGT (+3 / -1) bilingual mock test series in real NTA CBT format.',
+      price_inr: 279,
       mrp_inr: 999,
       validity_days: 365,
       is_active: true,
@@ -88,7 +89,8 @@ function buildDefaultState(): PremiumPersistedState {
     orders: [],
     entitlements: [],
     redemptions: [],
-    pass_up_tgt_v1: false,
+    pass_up_tgt_v1: true,
+    pass_up_tgt_279: true,
   };
 }
 
@@ -251,6 +253,7 @@ class PremiumStore {
           pass_config?: AllAccessPassConfig;
           coupons?: CouponRecord[];
           pass_up_tgt_v1?: boolean;
+          pass_up_tgt_279?: boolean;
         }>('premium-global-config.json');
         if (remote && typeof remote === 'object') {
           if (remote.pass_config && typeof remote.pass_config === 'object') {
@@ -262,20 +265,24 @@ class PremiumStore {
           if (typeof remote.pass_up_tgt_v1 === 'boolean') {
             this.state.pass_up_tgt_v1 = remote.pass_up_tgt_v1;
           }
+          if (typeof remote.pass_up_tgt_279 === 'boolean') {
+            this.state.pass_up_tgt_279 = remote.pass_up_tgt_279;
+          }
           this.save();
         }
-        if (!this.state.pass_up_tgt_v1) {
+        if (!this.state.pass_up_tgt_279) {
           this.state.pass_config = {
             ...this.state.pass_config,
             name: 'UP TGT Physical Education — Complete Test Series',
             tagline:
-              'Unlock all 20+ UP TGT (+3 / -1) bilingual mock test sets in real NTA CBT format.',
-            price_inr: 299,
+              'Unlock all tests inside UP TGT (+3 / -1) bilingual mock test series in real NTA CBT format.',
+            price_inr: 279,
             mrp_inr: 999,
             is_active: true,
             updated_at: new Date().toISOString(),
           };
           this.state.pass_up_tgt_v1 = true;
+          this.state.pass_up_tgt_279 = true;
           this.save();
           await this.flushGlobalConfig();
         }
@@ -297,6 +304,7 @@ class PremiumStore {
       pass_config: this.state.pass_config,
       coupons: this.state.coupons,
       pass_up_tgt_v1: Boolean(this.state.pass_up_tgt_v1),
+      pass_up_tgt_279: Boolean(this.state.pass_up_tgt_279),
     });
   }
 
@@ -487,13 +495,20 @@ class PremiumStore {
         const raw = fs.readFileSync(PREMIUM_FILE, 'utf8');
         const parsed = JSON.parse(raw) as Partial<PremiumPersistedState>;
         const defaults = buildDefaultState();
+        const has279 = Boolean(parsed.pass_up_tgt_279);
+        const mergedPass = { ...defaults.pass_config, ...(parsed.pass_config ?? {}) };
+        if (!has279) {
+          mergedPass.price_inr = 279;
+          mergedPass.mrp_inr = 999;
+        }
         return {
-          pass_config: { ...defaults.pass_config, ...(parsed.pass_config ?? {}) },
+          pass_config: mergedPass,
           coupons: Array.isArray(parsed.coupons) ? parsed.coupons : defaults.coupons,
           orders: Array.isArray(parsed.orders) ? parsed.orders : [],
           entitlements: Array.isArray(parsed.entitlements) ? parsed.entitlements : [],
           redemptions: Array.isArray(parsed.redemptions) ? parsed.redemptions : [],
           pass_up_tgt_v1: Boolean(parsed.pass_up_tgt_v1),
+          pass_up_tgt_279: has279,
         };
       }
     } catch {
