@@ -1,0 +1,1422 @@
+[
+  {
+    "testNumber": 139,
+    "categoryId": "22222222-2222-4222-8222-222222222210",
+    "examName": "UP TGT Psychology, Learning & Philosophy Mock Test – Set 139 (Bilingual)",
+    "instructions": "Focused UP TGT Physical Education bilingual CBT mock test on Sports Psychology, Somatotypes, Big Five Traits, Play Theories, Motivation, Learning Laws & Conditioning, and Educational Philosophies.",
+    "durationMinutes": 60,
+    "createdAt": "2026-12-06T00:02:00.000Z",
+    "questions": [
+      {
+        "num": 1,
+        "question_text": "What is the age range of the Puberty stage? / यौवनारंभ (Puberty) अवस्था की आयु सीमा कितनी होती है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "11 to 16 years / 11 से 16 वर्ष",
+          "19 years and above / 19 वर्ष और उससे अधिक",
+          "7 to 11 years / 7 से 11 वर्ष",
+          "16 to 19 years / 16 से 19 वर्ष"
+        ],
+        "correctIndex": 0,
+        "explanation": "Puberty is the stage of sexual maturity (ages 11–16 years) and is a part of Adolescence, whereas Adulthood (19+ years) marks full physical and intellectual maturity. / यौवनारंभ 11–16 वर्ष की आयु में लैंगिक परिपक्वता की अवस्था है और किशोरावस्था का हिस्सा है, जबकि वयस्कता (19+ वर्ष) में पूर्ण शारीरिक व बौद्धिक परिपक्वता आती है।"
+      },
+      {
+        "num": 2,
+        "question_text": "The word \"Personality\" is derived from which Latin word meaning \"Mask\"? / \"व्यक्तित्व\" (Personality) शब्द लैटिन के किस शब्द से बना है जिसका अर्थ \"मुखौटा\" (Mask) है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Persona / परसोना",
+          "Mover / मूवर",
+          "Gestalt / गेस्टाल्ट",
+          "Libido / लिबिडो"
+        ],
+        "correctIndex": 0,
+        "explanation": "Derived from the Latin word 'Persona' (mask), personality refers to the combination of characteristics or qualities forming an individual's distinctive character. / लैटिन शब्द 'परसोना' (मुखौटा) से उत्पन्न व्यक्तित्व किसी व्यक्ति के विशिष्ट चरित्र का निर्माण करने वाले गुणों या विशेषताओं का संयोजन है।"
+      },
+      {
+        "num": 3,
+        "question_text": "According to Galen's classification based on temperament, which type is \"Emotionally weak, bodily strong, easy tempted, mood always swing and behave like a leader\"? / स्वभाव (Temperament) के आधार पर गैलेन के वर्गीकरण के अनुसार, कौन सा प्रकार \"भावनात्मक रूप से कमजोर, शारीरिक रूप से मजबूत, आसानी से प्रलोभित होने वाला, मूड बदलने वाला और नेता की तरह व्यवहार करने वाला\" होता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Melancholic / मेलैंकोलिक",
+          "Phlegmatic / फ्लेगमैटिक",
+          "Sanguine / सैंग्विन",
+          "Choleric / कोलेरिक"
+        ],
+        "correctIndex": 3,
+        "explanation": "Galen classified temperament into Choleric (leader-like, mood swings), Melancholic (thoughtful, innovative), Phlegmatic (lazy attitude, independent), and Sanguine (energetic, friendly). / गैलेन ने स्वभाव को कोलेरिक (नेता जैसा व्यवहार), मेलैंकोलिक (विचारशील, नवाचारी), फ्लेगमैटिक (आलसी प्रवृत्ति), और सैंग्विन (ऊर्जावान, मिलनसार) में बाँटा है।"
+      },
+      {
+        "num": 4,
+        "question_text": "According to Kretschmer's classification based on physical features, which type is \"tall, weak and lean built\"? / शारीरिक विशेषताओं के आधार पर क्रेचमर (Kretschmer) के वर्गीकरण के अनुसार, कौन सा प्रकार \"लंबा, कमजोर और दुबला-पतला\" होता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Aesthetic / एस्थेटिक",
+          "Athletic / एथलेटिक",
+          "Pyknic / पाइकनिक",
+          "Dysplastic / डिस्प्लास्टिक"
+        ],
+        "correctIndex": 0,
+        "explanation": "Kretschmer classified body types into Aesthetic (tall, weak, lean), Athletic (muscular, balanced body), Pyknic (short height, round body, fatty), and Dysplastic (mix of all three). / क्रेचमर ने शारीरिक बनावट के आधार पर एस्थेटिक (लंबा, कमजोर, दुबला), एथलेटिक (मांसपेशीय, संतुलित), पाइकनिक (छोटा कद, गोल शरीर, वसायुक्त) और डिस्प्लास्टिक (तीनों का मिश्रण) प्रकार बताए हैं।"
+      },
+      {
+        "num": 5,
+        "question_text": "In Sheldon's somatotype scale (1 to 7 for each of the three types), what is the score of a pure Mesomorph? / शेल्डन के सोमैटो टाइप स्केल (तीनों प्रकारों में से प्रत्येक के लिए 1 से 7) में शुद्ध मेसोमोर्फ (Mesomorph) का स्कोर क्या होता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "1-7-1",
+          "7-1-1",
+          "1-1-7",
+          "4-4-4"
+        ],
+        "correctIndex": 0,
+        "explanation": "Sheldon rated Endomorph (1st digit), Mesomorph (2nd digit), and Ectomorph (3rd digit) on a 1–7 scale: pure endomorph is 7-1-1, pure mesomorph is 1-7-1, and pure ectomorph is 1-1-7. / शेल्डन ने 1–7 के पैमाने पर एंडोमोर्फ (पहला अंक), मेसोमोर्फ (दूसरा अंक) और एक्टोमोर्फ (तीसरा अंक) को मापा: शुद्ध एंडोमोर्फ 7-1-1, शुद्ध मेसोमोर्फ 1-7-1 और शुद्ध एक्टोमोर्फ 1-1-7 होता है।"
+      },
+      {
+        "num": 6,
+        "question_text": "Which body type in Sheldon's classification is characterized by \"Narrow hips, Lean and thin, Long limbs, Thin built\"? / शेल्डन के वर्गीकरण में किस शारीरिक प्रकार की विशेषता \"संकीर्ण कूल्हे, दुबला और पतला, लंबे अंग, पतली बनावट\" है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Endomorph / एंडोमोर्फ",
+          "Mesomorph / मेसोमोर्फ",
+          "Ectomorph / एक्टोमोर्फ",
+          "Pyknic / पाइकनिक"
+        ],
+        "correctIndex": 2,
+        "explanation": "Ectomorph features narrow hips, lean/thin build, and long limbs; Mesomorph features athletic, muscular build, and narrow waist; Endomorph features fatty/roundness, thick rib cage, and wide hips. / एक्टोमोर्फ में संकीर्ण कूल्हे, दुबली बनावट और लंबे अंग होते हैं; मेसोमोर्फ एथलेटिक और मांसपेशीय होता है; एंडोमोर्फ गोल-मटोल और चौड़े कूल्हों वाला होता है।"
+      },
+      {
+        "num": 7,
+        "question_text": "Which of the following is NOT one of the Big Five personality traits listed in the notes? / नोट्स में दिए गए 'बिग फाइव' (Big Five) व्यक्तित्व लक्षणों में से कौन सा एक नहीं है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Openness / ओपननेस",
+          "Extraversion/Introversion / एक्स्ट्रावर्जन / इंट्रोवर्जन",
+          "Agreeableness / एग्रीएबलनेस",
+          "Aggressiveness / एग्रेसिवनेस"
+        ],
+        "correctIndex": 3,
+        "explanation": "The five traits listed are 1. Openness, 2. Extraversion/Introversion, 3. Agreeableness, 4. Conscientiousness, and 5. Neuroticism. / सूचीबद्ध पाँच लक्षण हैं: 1. ओपननेस, 2. एक्स्ट्रावर्जन/इंट्रोवर्जन, 3. एग्रीएबलनेस, 4. कॉन्शिएंशियसनेस, और 5. न्यूरोटिसिज़्म।"
+      },
+      {
+        "num": 8,
+        "question_text": "Under the \"Extraversion/Introversion\" personality trait, who coined the Extraversion/Introversion classification mentioned in the notes? / \"एक्स्ट्रावर्जन/इंट्रोवर्जन\" व्यक्तित्व लक्षण के अंतर्गत, नोट्स में उल्लिखित एक्स्ट्रावर्जन/इंट्रोवर्जन वर्गीकरण किसने दिया है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Sigmund Freud / सिगमंड फ्रायड",
+          "Carl Jung / कार्ल जुंग",
+          "Clark Hull / क्लार्क हल",
+          "B.F. Skinner / बी.एफ. स्किनर"
+        ],
+        "correctIndex": 1,
+        "explanation": "Jung's Classification notes that extraversion involves high social qualities, while introversion involves very low social qualities; Neuroticism includes anxiety, depression, and emotional instability. / जुंग के वर्गीकरण के अनुसार बहिर्मुखता (Extraversion) में उच्च सामाजिक गुण और अंतर्मुखता (Introversion) में निम्न सामाजिक गुण होते हैं; न्यूरोटिसिज़्म में चिंता और अवसाद शामिल हैं।"
+      },
+      {
+        "num": 9,
+        "question_text": "Who proposed the \"Surplus Energy Theory\" of play? / खेल के \"अतिरिक्त ऊर्जा सिद्धांत\" (Surplus Energy Theory) का प्रतिपादन किसने किया था?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Carl Groose / कार्ल ग्रूस",
+          "Herbert Spencer and Van Schiller / हर्बर्ट स्पेंसर और वान शिलर",
+          "Stanley Hall / स्टेनली हॉल",
+          "William McDougall / विलियम मैकडूगल"
+        ],
+        "correctIndex": 1,
+        "explanation": "Herbert Spencer and Van Schiller stated that play is the expression of surplus energy utilized by children in goal-less activities that aid development. / हर्बर्ट स्पेंसर और वान शिलर के अनुसार खेल अतिरिक्त ऊर्जा की अभिव्यक्ति है जिसे बच्चे लक्ष्यहीन गतिविधियों में लगाकर अपना विकास करते हैं।"
+      },
+      {
+        "num": 10,
+        "question_text": "According to which play theory do children play roles like teacher, doctor, husband, or wife as a rehearsal for serious life business? / किस खेल सिद्धांत के अनुसार बच्चे जीवन के गंभीर कार्यों की तैयारी हेतु शिक्षक, डॉक्टर, पति या पत्नी जैसी भूमिकाएं निभाते हैं?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Recreational Theory / मनोरंजन सिद्धांत",
+          "Recapitalization Theory / पुनरावलोकन सिद्धांत",
+          "Anticipatory Theory / प्रत्याशा सिद्धांत (Anticipatory Theory)",
+          "Cathartic Theory / कैथार्टिक सिद्धांत"
+        ],
+        "correctIndex": 2,
+        "explanation": "Given by Carl Groose, the Anticipatory Theory views play as pre-exercise and rehearsal for future adult life roles. / कार्ल ग्रूस द्वारा दिया गया प्रत्याशा सिद्धांत खेल को भविष्य के जीवन की भूमिकाओं के पूर्वाभ्यास के रूप में देखता है।"
+      },
+      {
+        "num": 11,
+        "question_text": "Who proposed the \"Recreational Theory\" of play? / खेल के \"मनोरंजन सिद्धांत\" (Recreational Theory) का प्रतिपादन किसने किया था?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Lord Kames and G.W. Patrick / लॉर्ड केम्स और जी.डब्ल्यू. पैट्रिक",
+          "Aristotle and Anna Freud / अरस्तू और अन्ना फ्रायड",
+          "Lamley and Plato / लैमले और प्लेटो",
+          "Sigmund Freud / सिगमंड फ्रायड"
+        ],
+        "correctIndex": 0,
+        "explanation": "Lord Kames and G.W. Patrick stated that recreation recharges the energy spent in serious work. / लॉर्ड केम्स और जी.डब्ल्यू. पैट्रिक के अनुसार मनोरंजन गंभीर कार्यों में खर्च हुई ऊर्जा को पुनः भरने (रिचार्ज करने) का माध्यम है।"
+      },
+      {
+        "num": 12,
+        "question_text": "Which play theory states that a child repeats the social past rather than anticipating the future? / कौन सा खेल सिद्धांत यह कहता है कि बच्चा भविष्य की तैयारी करने के बजाय सामाजिक अतीत को दोहराता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Instinct Theory / सहज प्रवृत्ति सिद्धांत",
+          "Recapitalization Theory / पुनरावलोकन सिद्धांत (Recapitalization Theory)",
+          "Social Contact Theory / सामाजिक संपर्क सिद्धांत",
+          "Psychoanalytic Theory / मनोविश्लेषणात्मक सिद्धांत"
+        ],
+        "correctIndex": 1,
+        "explanation": "Given by Stanley Hall, the Recapitalization Theory states that play repeats the past rather than rehearsing the future. / स्टेनली हॉल द्वारा प्रतिपादित पुनरावलोकन सिद्धांत के अनुसार खेल भविष्य का पूर्वाभ्यास न होकर अतीत की पुनरावृत्ति है।"
+      },
+      {
+        "num": 13,
+        "question_text": "Which two thinkers are associated with the \"Cathartic Theory\" of play? / खेल के \"कैथार्टिक सिद्धांत\" (Cathartic Theory) से कौन से दो विचारक जुड़े हैं?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Aristotle and Anna Freud / अरस्तू और अन्ना फ्रायड",
+          "Herbert Spencer and Carl Groose / हर्बर्ट स्पेंसर और कार्ल ग्रूस",
+          "Plato and Rousseau / प्लेटो और रूसो",
+          "Skinner and Hull / स्किनर और हल"
+        ],
+        "correctIndex": 0,
+        "explanation": "Aristotle and Anna Freud proposed the Cathartic Theory, stating that play is emotional in nature and helps overcome emotions. / अरस्तू और अन्ना फ्रायड ने कैथार्टिक सिद्धांत दिया, जिसके अनुसार खेल संवेगात्मक प्रकृति का है और संवेगों को संतुलित करने का माध्यम है।"
+      },
+      {
+        "num": 14,
+        "question_text": "Who gave the \"Instinct Theory\" of play, stating instincts are prime movers of behaviour? / खेल का \"सहज प्रवृत्ति सिद्धांत\" (Instinct Theory) किसने दिया, जिसमें कहा गया कि सहज प्रवृत्तियाँ व्यवहार की मुख्य प्रेरक हैं?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "William McDougall / विलियम मैकडूगल",
+          "Stanley Hall / स्टेनली हॉल",
+          "Albert Bandura / अल्बर्ट बंडुरा",
+          "Edward Thorndike / एडवर्ड थार्नडाइक"
+        ],
+        "correctIndex": 0,
+        "explanation": "William McDougall proposed the Instinct Theory of play, attributing play to prematurely developing instincts in humans and animals. / विलियम मैकडूगल ने खेल का सहज प्रवृत्ति सिद्धांत दिया, जिसके अनुसार अपरिपक्व रूप से विकसित होती प्रवृत्तियाँ खेल को जन्म देती हैं।"
+      },
+      {
+        "num": 15,
+        "question_text": "Who gave the \"Social Contact Theory\" of play? / खेल का \"सामाजिक संपर्क सिद्धांत\" (Social Contact Theory) किसने दिया था?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Lamley and Plato / लैमले और प्लेटो",
+          "G.W. Patrick / जी.डब्ल्यू. पैट्रिक",
+          "Ivan Pavlov / इवान पावलोव",
+          "Wolfgang Kohler / वोल्फगैंग कोहलर"
+        ],
+        "correctIndex": 0,
+        "explanation": "Lamley and Plato gave the Social Contact Theory, stating that play brings individuals together and strengthens group behaviour. / लैमले और प्लेटो ने सामाजिक संपर्क सिद्धांत दिया, जिसके अनुसार खेल व्यक्तियों को जोड़ता है और समूह व्यवहार को सुदृढ़ करता है।"
+      },
+      {
+        "num": 16,
+        "question_text": "According to Sigmund Freud's Psychoanalytic Theory of play, what drives the child to indulge in play activities to satisfy beings? / सिगमंड फ्रायड के खेल के मनोविश्लेषणात्मक सिद्धांत के अनुसार, क्या बच्चे को संतुष्टि के लिए खेल गतिविधियों में लिप्त होने के लिए प्रेरित करता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Libido (Sex energy) / लिबिडो (कामोर्जा / सेक्स एनर्जी)",
+          "Surplus energy / अतिरिक्त ऊर्जा",
+          "Primary drives / प्राथमिक प्रणोद",
+          "Observational learning / अवलोकनात्मक अधिगम"
+        ],
+        "correctIndex": 0,
+        "explanation": "Sigmund Freud stated that play outlets tension and anxiety, reflects the inner self on an outside screen, and is driven by Libido (sex energy). / सिगमंड फ्रायड के अनुसार खेल तनाव और चिंता का विरेचन है, आंतरिक स्व को बाहर दर्शाता है, और लिबिडो से प्रेरित होता है।"
+      },
+      {
+        "num": 17,
+        "question_text": "The word \"Motivation\" is derived from the Latin word \"mover\" which means: / \"अभिप्रेरणा\" (Motivation) शब्द लैटिन शब्द \"mover\" से बना है, जिसका अर्थ है:",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "To think / सोचना",
+          "To move / गति करना या प्रेरित होना",
+          "To observe / अवलोकन करना",
+          "To repeat / दोहराना"
+        ],
+        "correctIndex": 1,
+        "explanation": "Motivation comes from the Latin word \"mover\" (\"to move\"), is not directly observable, and represents a general arousal to act. / अभिप्रेरणा लैटिन शब्द \"mover\" (\"गति करना\") से बना है; यह प्रत्यक्ष रूप से अवलोकनीय नहीं है और कार्य करने की सामान्य उत्तेजना है।"
+      },
+      {
+        "num": 18,
+        "question_text": "Performing an activity for its own sake and internal satisfaction without external reward is called: / बिना किसी बाहरी पुरस्कार के स्वयं की संतुष्टि या गतिविधि के आनंद के लिए किया जाने वाला कार्य कहलाता है:",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Extrinsic Motivation / बाह्य अभिप्रेरणा",
+          "Intrinsic Motivation / आंतरिक अभिप्रेरणा",
+          "Incentive Motivation / प्रोत्साहन अभिप्रेरणा",
+          "Drive Motivation / प्रणोद अभिप्रेरणा"
+        ],
+        "correctIndex": 1,
+        "explanation": "Intrinsic motivation arises from within for personal satisfaction, whereas extrinsic motivation relies on external rewards (money, fame, grades, praise) or avoiding punishment. / आंतरिक अभिप्रेरणा भीतर से उत्पन्न होती है, जबकि बाह्य अभिप्रेरणा धन, यश, ग्रेड, प्रशंसा या दंड से बचने जैसे बाहरी कारकों पर आधारित होती है।"
+      },
+      {
+        "num": 19,
+        "question_text": "Match the Motivation Theories with their proponents: 1. Drive Reduction Theory — a) Abraham Maslow, 2. Need Theory — b) Clark Hull, 3. Incentive Theory — c) Victor H. Vroom, 4. Expectancy Theory — d) Skinner / अभिप्रेरणा के सिद्धांतों को उनके प्रतिपादकों से सुमेलित कीजिए: 1. प्रणोद न्यूनता सिद्धांत — a) अब्राहम मैस्लो, 2. आवश्यकता सिद्धांत — b) क्लार्क हल, 3. प्रोत्साहन सिद्धांत — c) विक्टर एच. ब्रूम, 4. प्रत्याशा सिद्धांत — d) स्किनर",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "1-b, 2-a, 3-d, 4-c",
+          "1-a, 2-b, 3-c, 4-d",
+          "1-b, 2-d, 3-a, 4-c",
+          "1-c, 2-a, 3-d, 4-b"
+        ],
+        "correctIndex": 0,
+        "explanation": "Notes list: Instinct theory (McDougall), Drive Reduction theory (Clark Hull), Need theory (Abraham Maslow), Psycho analytic (Sigmund Freud), Incentive theory (Skinner), and Expectancy theory (Victor H. Vroom). / नोट्स के अनुसार: सहज प्रवृत्ति (मैकडूगल), प्रणोद न्यूनता (क्लार्क हल), आवश्यकता (अब्राहम मैस्लो), मनोविश्लेषणात्मक (सिगमंड फ्रायड), प्रोत्साहन (स्किनर) और प्रत्याशा (विक्टर एच. ब्रूम)।"
+      },
+      {
+        "num": 20,
+        "question_text": "In Maslow's Needs Theory (1943), which of the following is the lowest/foundational level of the hierarchy? / मैस्लो के आवश्यकता सिद्धांत (1943) में पदानुक्रम का सबसे निचला/आधारभूत स्तर निम्नलिखित में से कौन सा है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Safety needs / सुरक्षा आवश्यकताएं",
+          "Physiological needs / दैहिक (शारीरिक) आवश्यकताएं",
+          "Love and belonging / स्नेह और अपनेपन की आवश्यकता",
+          "Esteem / सम्मान की आवश्यकता"
+        ],
+        "correctIndex": 1,
+        "explanation": "Maslow's 1943 hierarchy from bottom to top is: 1. Physiological needs (air, water, food, shelter, sleep, clothing, reproduction) -> 2. Safety needs -> 3. Love and belonging -> 4. Esteem -> 5. Self-actualization. / मैस्लो का 1943 पदानुक्रम नीचे से ऊपर की ओर है: 1. दैहिक आवश्यकताएं (वायु, जल, भोजन, आवास, निद्रा, वस्त्र, प्रजनन) -> 2. सुरक्षा -> 3. स्नेह व अपनापन -> 4. सम्मान -> 5. आत्म-सिद्धि।"
+      },
+      {
+        "num": 21,
+        "question_text": "In Sigmund Freud's Psychoanalytic structure of personality, which component is unconscious, selfish, and driven by the Pleasure principle? / सिगमंड फ्रायड के व्यक्तित्व के मनोविश्लेषणात्मक ढांचे में कौन सा घटक अचेतन, स्वार्थी और सुख सिद्धांत (Pleasure principle) से संचालित होता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Id / इदम् (Id)",
+          "Ego / अहम् (Ego)",
+          "Superego / परा-अहम् (Superego)",
+          "Preconscious / पूर्वचेतन"
+        ],
+        "correctIndex": 0,
+        "explanation": "Id is unconscious, selfish, pleasure-oriented, and seeks to satisfy basic sexual and aggressive drives; Ego is conscious, reality-driven, and balances Id and Superego; Superego develops last and governs moral values (right or wrong). / इदम् अचेतन और सुख सिद्धांत पर आधारित है; अहम् चेतन और यथार्थ सिद्धांत पर आधारित है; परा-अहम् सबसे अंत में विकसित होता है और नैतिक मूल्यों को नियंत्रित करता है।"
+      },
+      {
+        "num": 22,
+        "question_text": "In early 1900, who introduced the three Primary Laws of Learning? / प्रारंभिक 1900 में अधिगम के तीन प्राथमिक नियमों (Primary Laws of Learning) का प्रतिपादन किसने किया था?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Ivan Pavlov / इवान पावलोव",
+          "Edward L. Thorndike / एडवर्ड एल. थार्नडाइक",
+          "B.F. Skinner / बी.एफ. स्किनर",
+          "John Watson / जॉन वाटसन"
+        ],
+        "correctIndex": 1,
+        "explanation": "Edward L. Thorndike introduced the three Primary Laws of Learning: Law of Readiness, Law of Exercise (divided into Law of Use and Law of Disuse), and Law of Effect (law of pleasure and pain/satisfaction and annoyance). / एडवर्ड एल. थार्नडाइक ने तीन प्राथमिक नियम दिए: तत्परता का नियम, अभ्यास का नियम (उपयोग और अनुपयोग के नियम), और प्रभाव का नियम (संतोष और कष्ट का नियम)।"
+      },
+      {
+        "num": 23,
+        "question_text": "Which of the following is a Secondary Law of Learning according to the notes? / नोट्स के अनुसार निम्नलिखित में से कौन सा अधिगम का द्वितीयक नियम (Secondary Law of Learning) है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Law of Readiness / तत्परता का नियम",
+          "Law of Exercise / अभ्यास का नियम",
+          "Law of Primacy / प्राथमिकता का नियम (Law of Primacy)",
+          "Law of Effect / प्रभाव का नियम"
+        ],
+        "correctIndex": 2,
+        "explanation": "The Secondary Laws of Learning are Law of Primacy (beginning/first impression is lasting), Law of Intensity (real stimulus/full effort/intense material aids retention), and Law of Recency (most recently learned material is best remembered). / द्वितीयक नियम हैं: प्राथमिकता का नियम (प्रथम प्रभाव स्थायी होता है), तीव्रता का नियम, और नवीनता का नियम (हाल ही में सीखी गई बातें सबसे अच्छी याद रहती हैं)।"
+      },
+      {
+        "num": 24,
+        "question_text": "Who gave the \"Classical Theory\" of learning, the oldest theory stating new learning builds on old/previous knowledge? / अधिगम का \"शास्त्रीय सिद्धांत\" (Classical Theory) किसने दिया, जो सबसे पुराना सिद्धांत है और बताता है कि नया ज्ञान पुराने/पिछले ज्ञान पर आधारित होता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Plato / प्लेटो",
+          "Aristotle / अरस्तू",
+          "Thorndike / थार्नडाइक",
+          "Bandura / बंडुरा"
+        ],
+        "correctIndex": 0,
+        "explanation": "Classical Theory was given by Plato, is the oldest learning theory, and states that individuals learn new things based on old or previous knowledge. / शास्त्रीय सिद्धांत प्लेटो ने दिया था; यह सबसे पुराना सिद्धांत है जिसके अनुसार व्यक्ति पुराने ज्ञान के आधार पर नई चीजें सीखता है।"
+      },
+      {
+        "num": 25,
+        "question_text": "Who coined the term \"Behaviorism\" and is regarded as its founder? / \"व्यवहारवाद\" (Behaviorism) शब्द किसने गढ़ा और किसे इसका संस्थापक माना जाता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "B.F. Skinner / बी.एफ. स्किनर",
+          "John Watson / जॉन वाटसन",
+          "Ivan Pavlov / इवान पावलोव",
+          "Clark Hull / क्लार्क हल"
+        ],
+        "correctIndex": 1,
+        "explanation": "John Watson coined \"behaviorism\" and founded it as an objective experimental branch of natural science aimed at predicting and controlling behaviour. / जॉन वाटसन ने \"व्यवहारवाद\" शब्द गढ़ा और इसे व्यवहार की भविष्यवाणी व नियंत्रण के उद्देश्य से एक वस्तुनिष्ठ प्रयोगात्मक शाखा के रूप में स्थापित किया।"
+      },
+      {
+        "num": 26,
+        "question_text": "In Ivan Pavlov's Classical Conditioning theory, what is the sequence and nature of the learner? / इवान पावलोव के शास्त्रीय अनुबंधन (Classical Conditioning) सिद्धांत में अनुक्रम और शिक्षार्थी की भूमिका कैसी होती है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Response then Stimulus; learner is active / अनुक्रिया फिर उद्दीपन; शिक्षार्थी सक्रिय",
+          "Stimulus then Response; teacher-centric and student is passive / उद्दीपन फिर अनुक्रिया; शिक्षक-केंद्रित और छात्र निष्क्रिय",
+          "Insight then Trial; child-centric / अंतर्दृष्टि फिर प्रयास; बाल-केंद्रित",
+          "Modeling then Reinforcement; self-directed / अनुकरण फिर पुनर्बलन; स्व-निर्देशित"
+        ],
+        "correctIndex": 1,
+        "explanation": "Pavlov's Classical Conditioning follows Stimulus -> Response, is teacher-centric with a passive student, and showed dogs salivating to a bell associated with food delivery. / पावलोव का शास्त्रीय अनुबंधन उद्दीपन -> अनुक्रिया क्रम पर आधारित है, शिक्षक-केंद्रित है (छात्र निष्क्रिय), और घंटी व भोजन के साहचर्य से लार स्राव पर आधारित है।"
+      },
+      {
+        "num": 27,
+        "question_text": "B.F. Skinner's Operant Conditioning is also known as: / बी.एफ. स्किनर के क्रियाप्रसूत अनुबंधन (Operant Conditioning) को किस अन्य नाम से भी जाना जाता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Connectionism / संयोजनवाद",
+          "Instrumental Conditioning / नैमित्तिक अनुबंधन (Instrumental Conditioning)",
+          "Social Modeling / सामाजिक प्रतिरूपण",
+          "Classical Theory / शास्त्रीय सिद्धांत"
+        ],
+        "correctIndex": 1,
+        "explanation": "Given by B.F. Skinner (rat experiment), Operant/Instrumental Conditioning is teacher-centric with active student participation, following Response -> Stimulus -> Reinforcement. / बी.एफ. स्किनर (चूहे पर प्रयोग) द्वारा दिया गया क्रियाप्रसूत/नैमित्तिक अनुबंधन शिक्षक-केंद्रित है पर इसमें छात्र सक्रिय भागीदारी करते हैं और क्रम अनुक्रिया -> उद्दीपन -> पुनर्बलन होता है।"
+      },
+      {
+        "num": 28,
+        "question_text": "Who gave the \"Gestalt / Insight Theory\" of learning and conducted experiments with the chimpanzee named Sultan? / अधिगम का \"गेस्टाल्ट / अंतर्दृष्टि सिद्धांत\" किसने दिया और सुल्तान नामक चिंपैंजी पर प्रयोग किए?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Wolfgang Kohler / वोल्फगैंग कोहलर",
+          "Albert Bandura / अल्बर्ट बंडुरा",
+          "Edward Thorndike / एडवर्ड थार्नडाइक",
+          "Ivan Pavlov / इवान पावलोव"
+        ],
+        "correctIndex": 0,
+        "explanation": "Wolfgang Kohler gave the child-centric Gestalt/Insight Theory, where Sultan joined sticks/manipulated objects inside a cage to reach food outside. / वोल्फगैंग कोहलर ने बाल-केंद्रित गेस्टाल्ट/अंतर्दृष्टि सिद्धांत दिया, जिसमें चिंपैंजी सुल्तान ने पिंजरे के बाहर रखे भोजन तक पहुँचने के लिए छड़ियों को जोड़कर समस्या हल की।"
+      },
+      {
+        "num": 29,
+        "question_text": "Who proposed the \"Social Cognitive Theory\" of learning? / अधिगम के \"सामाजिक संज्ञानात्मक सिद्धांत\" (Social Cognitive Theory) का प्रतिपादन किसने किया था?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Albert Bandura / अल्बर्ट बंडुरा",
+          "John Watson / जॉन वाटसन",
+          "B.F. Skinner / बी.एफ. स्किनर",
+          "Clark Hull / क्लार्क हल"
+        ],
+        "correctIndex": 0,
+        "explanation": "Albert Bandura proposed the child-centric Social Cognitive Theory, stating learning occurs in a social environment by observing others and modeling behaviour. / अल्बर्ट बंडुरा ने बाल-केंद्रित सामाजिक संज्ञानात्मक सिद्धांत दिया, जिसके अनुसार दूसरों का अवलोकन और व्यवहार का अनुकरण (modeling) करके सामाजिक परिवेश में सीखना होता है।"
+      },
+      {
+        "num": 30,
+        "question_text": "In Edward Thorndike's Trial and Error puzzle-box experiment with a cat, what were the Stimulus, Motivation, and Drive? / एडवर्ड थार्नडाइक के बिल्ली पर किए गए प्रयास एवं त्रुटि (Trial and Error) पहेली-बक्से प्रयोग में उद्दीपन (Stimulus), अभिप्रेरणा (Motivation) और प्रणोद (Drive) क्या थे?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Stimulus: Bell; Motivation: Sound; Drive: Fear / उद्दीपन: घंटी; अभिप्रेरणा: ध्वनि; प्रणोद: भय",
+          "Stimulus: Fish; Motivation: Smell; Drive: Hunger / उद्दीपन: मछली; अभिप्रेरणा: गंध; प्रणोद: भूख",
+          "Stimulus: Lever; Motivation: Light; Drive: Thirst / उद्दीपन: लीवर; अभिप्रेरणा: प्रकाश; प्रणोद: प्यास",
+          "Stimulus: Stick; Motivation: Sight; Drive: Curiosity / उद्दीपन: छड़ी; अभिप्रेरणा: दृष्टि; प्रणोद: जिज्ञासा"
+        ],
+        "correctIndex": 1,
+        "explanation": "In Thorndike's Trial and Error (Stimulus-Response / Connectionism) experiment, the subject was a cat, stimulus was fish, motivation was smell, and drive was hunger. / थार्नडाइक के प्रयास एवं त्रुटि (उद्दीपन-अनुक्रिया / संयोजनवाद) प्रयोग में विषय बिल्ली, उद्दीपन मछली, अभिप्रेरणा गंध और प्रणोद भूख थी।"
+      },
+      {
+        "num": 31,
+        "question_text": "What is the main difference between Hostile Aggression and Instrumental Aggression in sports? / खेलों में शत्रुतापूर्ण आक्रामकता (Hostile Aggression) और साधनात्मक आक्रामकता (Instrumental Aggression) के बीच मुख्य अंतर क्या है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Hostile aims to win; Instrumental aims to harm the opponent / शत्रुतापूर्ण का उद्देश्य जीतना है; साधनात्मक का उद्देश्य प्रतिद्वंद्वी को चोट पहुँचाना है",
+          "Hostile's prime motive is to harm the opponent; Instrumental uses aggression to execute a skill with the main aim to win or achieve a goal / शत्रुतापूर्ण का मुख्य उद्देश्य प्रतिद्वंद्वी को नुकसान पहुँचाना है; साधनात्मक में कौशल निष्पादन व लक्ष्य/जीत मुख्य उद्देश्य है",
+          "Both aim only to injure the opponent / दोनों का उद्देश्य केवल प्रतिद्वंद्वी को घायल करना है",
+          "Neither involves forceful behaviour / दोनों में बलपूर्वक व्यवहार शामिल नहीं है"
+        ],
+        "correctIndex": 1,
+        "explanation": "Aggression is forceful/hostile behaviour causing physical or emotional harm: Hostile aggression primarily seeks to harm the opponent, while Instrumental aggression executes a skill to win/achieve a goal. / आक्रामकता बलपूर्वक/शत्रुतापूर्ण व्यवहार है: शत्रुतापूर्ण आक्रामकता का मुख्य उद्देश्य प्रतिद्वंद्वी को हानि पहुँचाना है, जबकि साधनात्मक आक्रामकता का मुख्य उद्देश्य कौशल के माध्यम से जीत या लक्ष्य प्राप्त करना है।"
+      },
+      {
+        "num": 32,
+        "question_text": "The word \"Philosophy\" means: / \"दर्शनशास्त्र\" (Philosophy) शब्द का अर्थ है:",
+        "topic": "Physical Education Foundations",
+        "difficulty": "Easy",
+        "options": [
+          "Science of movement / गति का विज्ञान",
+          "Love of wisdom / ज्ञान के प्रति प्रेम (Love of Wisdom)",
+          "Study of mind / मन का अध्ययन",
+          "Art of teaching / शिक्षण की कला"
+        ],
+        "correctIndex": 1,
+        "explanation": "Philosophy means \"love of wisdom\", depends on experience and knowledge, and sets our \"Goals and Objective\". / दर्शनशास्त्र का अर्थ \"ज्ञान के प्रति प्रेम\" है, यह अनुभव और ज्ञान पर निर्भर करता है, और हमारे \"लक्ष्य और उद्देश्य\" निर्धारित करता है।"
+      },
+      {
+        "num": 33,
+        "question_text": "Who is the Father of Idealism, and which triad represents its highest aim in the notes? / आदर्शवाद (Idealism) के जनक कौन हैं, और नोट्स के अनुसार कौन सी त्रयी इसके सर्वोच्च लक्ष्य को दर्शाती है?",
+        "topic": "Physical Education Foundations",
+        "difficulty": "Easy",
+        "options": [
+          "Rousseau; \"Matter, Motion, Force\" / रूसो; \"पदार्थ, गति, बल\"",
+          "Plato; \"Truth, Beauty and Goodness (Satyam, Shivam and Sunderam)\" / प्लेटो; \"सत्य, शिवम और सुंदरम\"",
+          "Aristotle; \"Health, Wealth, Wisdom\" / अरस्तू; \"स्वास्थ्य, धन, ज्ञान\"",
+          "John Watson; \"Stimulus, Response, Habit\" / जॉन वाटसन; \"उद्दीपन, अनुक्रिया, आदत\""
+        ],
+        "correctIndex": 1,
+        "explanation": "Plato is the Father of Idealism; its highest aim is \"Truth, Beauty and Goodness\" (Satyam, Shivam and Sunderam), emphasizes \"Aesthetics, Athletics and Mathematics\", and places people above nature. / प्लेटो आदर्शवाद के जनक हैं; इसका सर्वोच्च लक्ष्य \"सत्यम, शिवम और सुंदरम\", मुख्य विषय \"सौंदर्यशास्त्र, एथलेटिक्स और गणित\" हैं, और यह मनुष्य को प्रकृति से ऊपर मानता है।"
+      },
+      {
+        "num": 34,
+        "question_text": "Who is the Father of Naturalism, and how is it characterized in the notes? / प्रकृतिवाद (Naturalism) के जनक कौन हैं, और नोट्स में इसकी क्या विशेषताएं बताई गई हैं?",
+        "topic": "Physical Education Foundations",
+        "difficulty": "Medium",
+        "options": [
+          "Plato; Believes in God and spiritualism / प्लेटो; ईश्वर और आध्यात्मवाद में विश्वास",
+          "Rousseau; Oldest philosophy based on \"Reality\", does not believe in God (\"Nature is everything\"), believes in matter, and is referred to as \"Materialistic\" / रूसो; \"यथार्थ\" पर आधारित सबसे पुराना दर्शन, ईश्वर में अविश्वास (\"प्रकृति ही सब कुछ है\"), पदार्थ में विश्वास और \"भौतिकवादी\" (Materialistic) कहा जाता है",
+          "Sigmund Freud; Based on unconscious dreams / सिगमंड फ्रायड; अचेतन स्वप्नों पर आधारित",
+          "B.F. Skinner; Based only on operant rewards / बी.एफ. स्किनर; केवल क्रियाप्रसूत पुरस्कारों पर आधारित"
+        ],
+        "correctIndex": 1,
+        "explanation": "Rousseau is the Father of Naturalism, described in the notes as the oldest philosophy based on \"Reality\", believing in matter (\"Materialistic\"), and holding that \"Nature is everything\" without belief in God. / रूसो प्रकृतिवाद के जनक हैं; नोट्स के अनुसार यह \"यथार्थ\" पर आधारित सबसे पुराना दर्शन है, पदार्थ में विश्वास रखता है (\"भौतिकवादी\"), और ईश्वर में विश्वास न कर \"प्रकृति को ही सब कुछ\" मानता है।"
+      },
+      {
+        "num": 35,
+        "question_text": "Which stage of development is described in the notes as \"Teen age\", \"stage of identity crisis\", and \"problem age\"? / विकास की किस अवस्था को नोट्स में \"किशोरावस्था (Teen age)\", \"पहचान संकट की अवस्था\" और \"समस्या आयु\" बताया गया है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Infancy / शैशवावस्था",
+          "Childhood / बाल्यावस्था",
+          "Adolescence / किशोरावस्था (Adolescence)",
+          "Adulthood / वयस्कता"
+        ],
+        "correctIndex": 2,
+        "explanation": "Adolescence is the teenage stage characterized as an identity crisis and problem age, encompassing Puberty (11–16 years) before Adulthood (19+ years). / किशोरावस्था किशोर आयु है जिसे पहचान संकट और समस्या आयु कहा जाता है; इसी के अंतर्गत यौवनारंभ (11–16 वर्ष) आता है और इसके बाद वयस्कता (19+ वर्ष) होती है।"
+      },
+      {
+        "num": 36,
+        "question_text": "In Sheldon's somatotype classification, which body type is characterized by \"Athletic\" and \"Muscular\" build with a \"Narrow waist\" and \"Upright posture\"? / शेल्डन के सोमैटोटाइप वर्गीकरण में किस शारीरिक प्रकार की विशेषता \"एथलेटिक\" और \"मांसपेशीय\" बनावट, \"संकीर्ण कमर\" और \"सीधी मुद्रा\" है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Ectomorph / एक्टोमोर्फ",
+          "Mesomorph / मेसोमोर्फ",
+          "Endomorph / एंडोमोर्फ",
+          "Dysplastic / डिस्प्लास्टिक"
+        ],
+        "correctIndex": 1,
+        "explanation": "Mesomorph is characterized by an athletic, muscular physique, narrow waist, and upright posture, with a pure somatotype rating of 1-7-1. / मेसोमोर्फ की पहचान एथलेटिक और मांसपेशीय शरीर, संकीर्ण कमर और सीधी मुद्रा से होती है, जिसका शुद्ध सोमैटोटाइप स्कोर 1-7-1 है।"
+      },
+      {
+        "num": 37,
+        "question_text": "Which of the following traits belongs to \"Conscientiousness\" in the Big Five personality traits? / 'बिग फाइव' व्यक्तित्व लक्षणों में से निम्नलिखित में से कौन सा गुण \"कॉन्शिएंशियसनेस\" (Conscientiousness) से संबंधित है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Creative and imaginative / रचनात्मक और कल्पनाशील",
+          "Self-discipline, manage day-by-day task or activity, dedicated toward goal, achievement, organized / आत्म-अनुशासन, दैनिक कार्य/गतिविधि का प्रबंधन, लक्ष्य के प्रति समर्पित, उपलब्धि, व्यवस्थित",
+          "Anxiety and over-reactor / चिंता और अति-प्रतिक्रियाशील",
+          "Modesty and trustfulness / विनम्रता और विश्वसनीयता"
+        ],
+        "correctIndex": 1,
+        "explanation": "Conscientiousness includes self-discipline, managing daily tasks, goal dedication, achievement, and being organized; Agreeableness includes modesty, helping others, trustfulness, and politeness. / कॉन्शिएंशियसनेस में आत्म-अनुशासन, दैनिक कार्य प्रबंधन, लक्ष्य के प्रति समर्पण, उपलब्धि और व्यवस्थित होना शामिल है; एग्रीएबलनेस में विनम्रता, सहायता, विश्वसनीयता और विनम्र व्यवहार आते हैं।"
+      },
+      {
+        "num": 38,
+        "question_text": "According to Thorndike's Law of Exercise, what is the difference between the Law of Use and the Law of Disuse? / थार्नडाइक के अभ्यास के नियम के अनुसार, उपयोग के नियम (Law of Use) और अनुपयोग के नियम (Law of Disuse) में क्या अंतर है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Law of Use states practice makes perfect; Law of Disuse states unrevised learned concepts have weak retention / उपयोग का नियम कहता है कि सही अभ्यास पूर्णता लाता है; अनुपयोग का नियम कहता है कि बिना दोहराए सीखी गई बातें कमजोर पड़ जाती हैं",
+          "Law of Use applies only to animals; Law of Disuse applies only to adults / उपयोग का नियम केवल जानवरों पर और अनुपयोग का नियम केवल वयस्कों पर लागू होता है",
+          "Law of Use is a secondary law; Law of Disuse is a motivational theory / उपयोग का नियम द्वितीयक नियम है और अनुपयोग का नियम अभिप्रेरणा सिद्धांत है",
+          "There is no difference between them / दोनों में कोई अंतर नहीं है"
+        ],
+        "correctIndex": 0,
+        "explanation": "Under Law of Exercise, repetition builds adequate response: Law of Use emphasizes that correct practice makes a person perfect, while Law of Disuse shows retention weakens without revision/repetition. / अभ्यास के नियम के तहत उपयोग का नियम बताता है कि सही अभ्यास पूर्णता लाता है, जबकि अनुपयोग का नियम बताता है कि पुनरावृत्ति न होने पर धारण शक्ति कमजोर हो जाती है।"
+      },
+      {
+        "num": 39,
+        "question_text": "Under Thorndike's Secondary Laws of Learning, what does the \"Law of Intensity\" emphasize? / थार्नडाइक के अधिगम के द्वितीयक नियमों के अंतर्गत, \"तीव्रता का नियम\" (Law of Intensity) किस बात पर बल देता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Learning at the very beginning is always best / शुरुआत में सीखी गई बात हमेशा सबसे अच्छी होती है",
+          "Real stimulus, starting activity with full efforts, and more intense material improve change in behaviour and retention / वास्तविक उद्दीपन, पूरे प्रयास से गतिविधि शुरू करना और गहन सामग्री व्यवहार परिवर्तन व धारण को बढ़ाते हैं",
+          "Only recently learned facts are retained / केवल हाल ही में सीखे गए तथ्य ही याद रहते हैं",
+          "Punishment is necessary for all learning / सभी प्रकार के अधिगम के लिए दंड आवश्यक है"
+        ],
+        "correctIndex": 1,
+        "explanation": "Law of Intensity states that when the stimulus is real, activity starts with full effort, and taught material is intense, behavioural change and retention are stronger. / तीव्रता का नियम बताता है कि यदि उद्दीपन वास्तविक हो, गतिविधि पूरे प्रयास से शुरू हो और सामग्री गहन हो, तो व्यवहार परिवर्तन और धारण अधिक प्रभावी होता है।"
+      },
+      {
+        "num": 40,
+        "question_text": "In Clark Hull's Drive Reduction Theory, how is \"drive\" defined in the notes? / क्लार्क हल के प्रणोद न्यूनता सिद्धांत (Drive Reduction Theory) में नोट्स के अनुसार \"प्रणोद\" (Drive) को कैसे परिभाषित किया गया है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "An external monetary bonus / एक बाहरी मौद्रिक बोनस",
+          "A stimulus arising from bodily needs for survival that stimulates behaviour to reduce internal tension / उत्तरजीविता हेतु शारीरिक आवश्यकताओं से उत्पन्न उद्दीपन जो आंतरिक तनाव कम करने के लिए व्यवहार को उत्तेजित करता है",
+          "An inherited moral value from society / समाज से प्राप्त वंशानुगत नैतिक मूल्य",
+          "A mirror reflection of unconscious childhood memories / अचेतन बाल्यकालीन स्मृतियों का दर्पण प्रतिबिंब"
+        ],
+        "correctIndex": 1,
+        "explanation": "In Drive Theory, people act to reduce internal tension, and Hull defined drive as a stimulus arising from bodily survival needs that stimulates behaviour. / प्रणोद सिद्धांत में व्यक्ति आंतरिक तनाव कम करने के लिए कार्य करता है, और हल ने प्रणोद को उत्तरजीविता की शारीरिक आवश्यकताओं से उत्पन्न उत्तेजक उद्दीपन बताया है।"
+      },
+      {
+        "num": 41,
+        "question_text": "According to Maslow's Needs Theory, which statement accurately distinguishes Primary and Secondary needs? / मैस्लो के आवश्यकता सिद्धांत के अनुसार, कौन सा कथन प्राथमिक और द्वितीयक आवश्यकताओं के बीच सही अंतर बताता है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Both primary and secondary needs are strictly inborn / प्राथमिक और द्वितीयक दोनों आवश्यकताएं पूर्णतः जन्मजात होती हैं",
+          "Primary needs are inborn, whereas secondary needs have an environmental orientation and are learnt / प्राथमिक आवश्यकताएं जन्मजात होती हैं, जबकि द्वितीयक आवश्यकताओं की पर्यावरणीय दिशा होती है और वे अर्जित की जाती हैं",
+          "Secondary needs are inborn, whereas primary needs are learnt in school / द्वितीयक आवश्यकताएं जन्मजात होती हैं, जबकि प्राथमिक आवश्यकताएं स्कूल में सीखी जाती हैं",
+          "Maslow's theory was given in 1900 without hierarchy levels / मैस्लो का सिद्धांत 1900 में बिना किसी स्तर के दिया गया था"
+        ],
+        "correctIndex": 1,
+        "explanation": "Maslow's 1943 Needs Theory states that primary needs are inborn, while secondary needs are environmentally oriented and learnt. / मैस्लो के 1943 के आवश्यकता सिद्धांत के अनुसार प्राथमिक आवश्यकताएं जन्मजात होती हैं, जबकि द्वितीयक आवश्यकताएं पर्यावरणीय रूप से उन्मुख और सीखी हुई (अर्जित) होती हैं।"
+      },
+      {
+        "num": 42,
+        "question_text": "Match the Play Theories with their key ideas in the notes: 1. Surplus Energy Theory — a) Recharger of energy spent in serious work, 2. Anticipatory Theory — b) Rehearsal of actual drama of life, 3. Recreational Theory — c) Energy used in goal-less activities, 4. Recapitalization Theory — d) Repetition of the social past / खेल के सिद्धांतों को नोट्स में दी गई उनकी मुख्य अवधारणाओं से सुमेलित कीजिए: 1. अतिरिक्त ऊर्जा सिद्धांत — a) गंभीर कार्य में खर्च ऊर्जा का रिचार्जर, 2. प्रत्याशा सिद्धांत — b) जीवन के वास्तविक नाटक का पूर्वाभ्यास, 3. मनोरंजन सिद्धांत — c) लक्ष्यहीन गतिविधियों में ऊर्जा का उपयोग, 4. पुनरावलोकन सिद्धांत — d) सामाजिक अतीत की पुनरावृत्ति",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "1-c, 2-b, 3-a, 4-d",
+          "1-b, 2-c, 3-d, 4-a",
+          "1-c, 2-d, 3-a, 4-b",
+          "1-a, 2-b, 3-c, 4-d"
+        ],
+        "correctIndex": 0,
+        "explanation": "Surplus Energy (goal-less activities using excess energy), Anticipatory (rehearsal for life roles), Recreational (recharging energy from serious work), and Recapitalization (repeating the social past). / अतिरिक्त ऊर्जा (लक्ष्यहीन गतिविधियों में ऊर्जा का उपयोग), प्रत्याशा (जीवन की भूमिकाओं का पूर्वाभ्यास), मनोरंजन (गंभीर कार्य की ऊर्जा को रिचार्ज करना), और पुनरावलोकन (सामाजिक अतीत को दोहराना)।"
+      },
+      {
+        "num": 43,
+        "question_text": "Consider the following statements about Motivation: 1. Motivation is directly observable. 2. Motivation is a general arousal to do action in an individual. 3. Incentive theory suggests people are motivated by external rewards such as monetary payment for work. / अभिप्रेरणा (Motivation) के संबंध में निम्नलिखित कथनों पर विचार कीजिए: 1. अभिप्रेरणा प्रत्यक्ष रूप से अवलोकनीय है। 2. अभिप्रेरणा किसी व्यक्ति में कार्य करने की सामान्य उत्तेजना है। 3. प्रोत्साहन सिद्धांत बताता है कि लोग बाहरी पुरस्कारों जैसे कार्य के बदले मौद्रिक भुगतान से प्रेरित होते हैं।",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "1 and 2 only / केवल 1 और 2",
+          "2 and 3 only / केवल 2 और 3",
+          "1 and 3 only / केवल 1 और 3",
+          "1, 2, and 3 / 1, 2 और 3 सभी"
+        ],
+        "correctIndex": 1,
+        "explanation": "Statement 1 is false because the notes explicitly state \"Motivation is not observable\", whereas statements 2 and 3 are accurate. / कथन 1 गलत है क्योंकि नोट्स में स्पष्ट लिखा है कि \"अभिप्रेरणा अवलोकनीय नहीं है\", जबकि कथन 2 और 3 सही हैं।"
+      },
+      {
+        "num": 44,
+        "question_text": "In McDougall's Instinct Theory, why are human beings even more influenced by instincts than animals according to the notes? / मैकडूगल के सहज प्रवृत्ति सिद्धांत में, नोट्स के अनुसार मनुष्य जानवरों की तुलना में सहज प्रवृत्तियों से अधिक प्रभावित क्यों होते हैं?",
+        "topic": "Sports Psychology",
+        "difficulty": "Hard",
+        "options": [
+          "Because humans have no biological instincts / क्योंकि मनुष्यों में जैविक सहज प्रवृत्तियाँ नहीं होतीं",
+          "Because humans are motivated not only by biological instincts but also psychological instincts like jealousy, sympathy, and sociability / क्योंकि मनुष्य केवल जैविक प्रवृत्तियों से ही नहीं बल्कि ईर्ष्या, सहानुभूति और सामाजिकता जैसी मनोवैज्ञानिक प्रवृत्तियों से भी प्रेरित होते हैं",
+          "Because humans never experience internal tension / क्योंकि मनुष्यों में कभी आंतरिक तनाव नहीं होता",
+          "Because instincts are learned only after adulthood / क्योंकि सहज प्रवृत्तियाँ केवल वयस्कता के बाद सीखी जाती हैं"
+        ],
+        "correctIndex": 1,
+        "explanation": "Notes state that all living beings are born with innate behaviour patterns, and humans are additionally driven by psychological instincts such as jealousy, sympathy, and sociability. / नोट्स के अनुसार सभी जीव जन्मजात व्यवहार पैटर्न के साथ जन्म लेते हैं, और मनुष्य ईर्ष्या, सहानुभूति और सामाजिकता जैसी मनोवैज्ञानिक प्रवृत्तियों से भी प्रेरित होते हैं।"
+      },
+      {
+        "num": 45,
+        "question_text": "In Freud's psychoanalytic structure, which role is specifically assigned to the Ego? / फ्रायड के मनोविश्लेषणात्मक ढांचे में अहम् (Ego) को विशेष रूप से कौन सी भूमिका सौंपी गई है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Driven by Pleasure principle and unconscious / सुख सिद्धांत से संचालित और अचेतन",
+          "Conscious, driven by Reality principle, and balances conflicting demands of the Id and Superego / चेतन, यथार्थ सिद्धांत से संचालित, और इदम् व परा-अहम् की परस्पर विरोधी मांगों में संतुलन बनाना",
+          "Formed first at birth before biological needs / जन्म के समय दैहिक आवश्यकताओं से पहले सबसे पहले बनना",
+          "Completely unconcerned with reality / यथार्थ से पूर्णतः असंबंधित होना"
+        ],
+        "correctIndex": 1,
+        "explanation": "The Ego operates consciously on the Reality principle and balances the conflicting demands of the Id and Superego. / अहम् चेतन स्तर पर यथार्थ सिद्धांत के अनुसार कार्य करता है और इदम् तथा परा-अहम् की परस्पर विरोधी मांगों के बीच संतुलन बनाता है।"
+      },
+      {
+        "num": 46,
+        "question_text": "Compare Classical Conditioning, Operant Conditioning, and Gestalt/Insight Theory based on the notes: 1. Classical Conditioning (Pavlov) and Operant Conditioning (Skinner) are teacher-centric, whereas Gestalt/Insight Theory (Kohler) is child-centric. 2. In Operant Conditioning, student participation is active, whereas in Classical Conditioning, the student is passive. / नोट्स के आधार पर शास्त्रीय अनुबंधन, क्रियाप्रसूत अनुबंधन और गेस्टाल्ट/अंतर्दृष्टि सिद्धांत की तुलना कीजिए: 1. शास्त्रीय अनुबंधन (पावलोव) और क्रियाप्रसूत अनुबंधन (स्किनर) शिक्षक-केंद्रित हैं, जबकि गेस्टाल्ट/अंतर्दृष्टि सिद्धांत (कोहलर) बाल-केंद्रित है। 2. क्रियाप्रसूत अनुबंधन में छात्र की भागीदारी सक्रिय होती है, जबकि शास्त्रीय अनुबंधन में छात्र निष्क्रिय होता है।",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Both statements accurately reflect the notes: Classical and Operant Conditioning are teacher-centric (passive vs. active student respectively), while Gestalt/Insight Theory and Social Cognitive Theory are child-centric. / दोनों कथन नोट्स के अनुसार सही हैं: शास्त्रीय और क्रियाप्रसूत अनुबंधन शिक्षक-केंद्रित हैं (क्रमशः निष्क्रिय व सक्रिय छात्र), जबकि गेस्टाल्ट/अंतर्दृष्टि और सामाजिक संज्ञानात्मक सिद्धांत बाल-केंद्रित हैं।"
+      },
+      {
+        "num": 47,
+        "question_text": "Which of the following statements about Gestalt / Insight Theory is/are correct according to the notes? 1. \"Gestalt\" means a combination of other theories like Trial and Error. 2. In Kohler's experiment, food was placed outside the cage, and Sultan figured out how to join sticks to get the food and apply insight to similar problems. / नोट्स के अनुसार गेस्टाल्ट / अंतर्दृष्टि सिद्धांत के बारे में निम्नलिखित में से कौन सा/से कथन सही है/हैं? 1. \"गेस्टाल्ट\" का अर्थ प्रयास एवं त्रुटि जैसे अन्य सिद्धांतों का संयोजन है। 2. कोहलर के प्रयोग में भोजन पिंजरे के बाहर रखा गया था, और सुल्तान ने छड़ियों को जोड़कर भोजन प्राप्त करना तथा समान समस्याओं में अंतर्दृष्टि का उपयोग करना सीखा।",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Both points are directly drawn from the notes on Wolfgang Kohler's Insightful Learning with Sultan. / दोनों बिंदु सुल्तान पर वोल्फगैंग कोहलर के अंतर्दृष्टिपूर्ण अधिगम के नोट्स से लिए गए हैं।"
+      },
+      {
+        "num": 48,
+        "question_text": "Consider the following statements comparing Idealism and Naturalism: 1. Idealism is associated with Plato and values \"Truth, Beauty and Goodness\", placing people above nature. 2. Naturalism is associated with Rousseau, is based on \"Reality\", is called \"Materialistic\", and does not believe in God (\"Nature is everything\"). / आदर्शवाद और प्रकृतिवाद की तुलना करने वाले निम्नलिखित कथनों पर विचार कीजिए: 1. आदर्शवाद प्लेटो से जुड़ा है और \"सत्य, शिवम और सुंदरम\" को महत्व देता है तथा मनुष्य को प्रकृति से ऊपर रखता है। 2. प्रकृतिवाद रूसो से जुड़ा है, \"यथार्थ\" पर आधारित है, \"भौतिकवादी\" कहलाता है, और ईश्वर में विश्वास नहीं करता (\"प्रकृति ही सब कुछ है\")।",
+        "topic": "Physical Education Foundations",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Both statements accurately summarize the Idealism and Naturalism comparison table in the notes. / दोनों कथन नोट्स में दी गई आदर्शवाद और प्रकृतिवाद की तुलना तालिका को सटीक रूप से प्रस्तुत करते हैं।"
+      },
+      {
+        "num": 49,
+        "question_text": "Which of the following pairs of Learning Theory / Concept and Theorist is INCORRECTLY matched? / अधिगम सिद्धांत / अवधारणा और सिद्धांतकार का निम्नलिखित में से कौन सा युग्म गलत सुमेलित है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Easy",
+        "options": [
+          "Classical Theory — Plato / शास्त्रीय सिद्धांत — प्लेटो",
+          "Behaviorism — John Watson / व्यवहारवाद — जॉन वाटसन",
+          "Social Cognitive Theory — Albert Bandura / सामाजिक संज्ञानात्मक सिद्धांत — अल्बर्ट बंडुरा",
+          "Trial and Error Theory — B.F. Skinner / प्रयास एवं त्रुटि सिद्धांत — बी.एफ. स्किनर"
+        ],
+        "correctIndex": 3,
+        "explanation": "Trial and Error Theory (also called Stimulus-Response theory or connectionism) was given by Edward Thorndike, whereas B.F. Skinner gave Operant/Instrumental Conditioning. / प्रयास एवं त्रुटि सिद्धांत एडवर्ड थार्नडाइक ने दिया था, जबकि बी.एफ. स्किनर ने क्रियाप्रसूत/नैमित्तिक अनुबंधन दिया था।"
+      },
+      {
+        "num": 50,
+        "question_text": "Which sequence correctly matches the stages/concepts in the notes from pages 46 to 55? / पृष्ठ 46 से 55 तक के नोट्स में दिए गए चरणों/अवधारणाओं का कौन सा क्रम सही है?",
+        "topic": "Sports Psychology",
+        "difficulty": "Medium",
+        "options": [
+          "Puberty & Adulthood -> Personality & Somatotypes -> Play Theories -> Motivation & Learning Theories -> Aggression & Philosophies / यौवनारंभ व वयस्कता -> व्यक्तित्व व सोमैटोटाइप -> खेल सिद्धांत -> अभिप्रेरणा व अधिगम सिद्धांत -> आक्रामकता व दर्शनशास्त्र",
+          "Philosophies -> Aggression -> Puberty -> Play Theories -> Motivation / दर्शनशास्त्र -> आक्रामकता -> यौवनारंभ -> खेल सिद्धांत -> अभिप्रेरणा",
+          "Motivation -> Learning Theories -> Puberty -> Personality -> Philosophies / अभिप्रेरणा -> अधिगम सिद्धांत -> यौवनारंभ -> व्यक्तित्व -> दर्शनशास्त्र",
+          "Play Theories -> Philosophies -> Personality -> Learning Theories -> Motivation / खेल सिद्धांत -> दर्शनशास्त्र -> व्यक्तित्व -> अधिगम सिद्धांत -> अभिप्रेरणा"
+        ],
+        "correctIndex": 0,
+        "explanation": "Pages 46–55 cover Puberty/Adulthood (p. 46), Personality & Somatotypes (pp. 46–48), Play Theories (pp. 48–49), Motivation & Personality Structure (pp. 49–51), Learning & Learning Theories (pp. 51–55), Aggression (p. 55), and Philosophies (p. 55). / पृष्ठ 46–55 में यौवनारंभ/वयस्कता (पृ. 46), व्यक्तित्व व सोमैटोटाइप (पृ. 46–48), खेल सिद्धांत (पृ. 48–49), अभिप्रेरणा व व्यक्तित्व संरचना (पृ. 49–51), अधिगम व अधिगम सिद्धांत (पृ. 51–55), आक्रामकता (पृ. 55) और दर्शनशास्त्र (पृ. 55) शामिल हैं।"
+      }
+    ]
+  },
+  {
+    "testNumber": 140,
+    "categoryId": "22222222-2222-4222-8222-222222222210",
+    "examName": "UP TGT PE History, Institutions & Sports Awards Mock Test – Set 140 (Bilingual)",
+    "instructions": "Focused UP TGT Physical Education bilingual CBT mock test on Ancient Greece & Rome, European Gymnastics Movements, Indian PE Institutions (YMCA, HVPM, LNIPE, NIS, SAI), and National & Olympic Sports Awards.",
+    "durationMinutes": 60,
+    "createdAt": "2026-12-06T00:03:00.000Z",
+    "questions": [
+      {
+        "num": 1,
+        "question_text": "In Sparta, what was the formal system of education called? / स्पार्टा में औपचारिक शिक्षा प्रणाली को क्या कहा जाता था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Palestra / पैलेस्ट्रा",
+          "Agoge / एगोगे",
+          "Didascaleum / डिडास्केलियम",
+          "Platanistas / प्लैटानिस्टास"
+        ],
+        "correctIndex": 1,
+        "explanation": "Agoge was the rigorous Spartan education and training system supervised by the state official known as Paedonomous, aimed at producing strong soldiers (\"Soldiers of City\"). / एगोगे स्पार्टा की कठोर शिक्षा प्रणाली थी जिसकी देखरेख पेडोनोमस (Paedonomous) द्वारा की जाती थी, जिसका उद्देश्य राज्य के लिए सैनिक तैयार करना था।"
+      },
+      {
+        "num": 2,
+        "question_text": "In which year were the Ancient Olympic Games first held? / प्राचीन ओलंपिक खेलों का आयोजन पहली बार किस वर्ष किया गया था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "776 BC / 776 ईसा पूर्व",
+          "393 AD / 393 ईस्वी",
+          "1894 AD / 1894 ईस्वी",
+          "1896 AD / 1896 ईस्वी"
+        ],
+        "correctIndex": 0,
+        "explanation": "The Ancient Olympic Games began in 776 BC in Olympia in honour of God Zeus (God of Sky) and lasted for 5 days in August. / प्राचीन ओलंपिक खेल 776 ईसा पूर्व में भगवान ज़्यूस (आकाश के देवता) के सम्मान में शुरू हुए थे और अगस्त में 5 दिनों तक चलते थे।"
+      },
+      {
+        "num": 3,
+        "question_text": "Who was the Physical Education teacher known as during the Early Athenian Period? / प्रारंभिक एथेनियन काल के दौरान शारीरिक शिक्षा के शिक्षक को किस नाम से जाना जाता था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Paedonomous / पेडोनोमस",
+          "Paidotribe / पेडोट्राइब",
+          "Gymnastes / जिमनास्टेस",
+          "Sophist / सोफिस्ट"
+        ],
+        "correctIndex": 1,
+        "explanation": "In Early Athens, boys entered Palestra (wrestling/boxing school) after age 7, where the physical education instructor was called Paidotribe, while Didascaleum was the music school. / प्रारंभिक एथेंस में 7 वर्ष की आयु के बाद लड़के पैलेस्ट्रा (कुश्ती/मुक्केबाजी विद्यालय) में प्रवेश करते थे, जहाँ शारीरिक शिक्षा शिक्षक को पेडोट्राइब कहा जाता था।"
+      },
+      {
+        "num": 4,
+        "question_text": "The Pythian Games were held in honour of which Greek God? / पाइथियन खेल (Pythian Games) किस यूनानी देवता के सम्मान में आयोजित किए जाते थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Zeus / ज़्यूस",
+          "Poseidon / पोसाइडन",
+          "Apollo / अपोलो",
+          "Hermes / हर्मीस"
+        ],
+        "correctIndex": 2,
+        "explanation": "Held at Delphi, the Pythian Games honoured God Apollo (God of Music), featuring chariot/horse racing and music festivals, with a Laurel Wreath as the prize. / डेल्फी में आयोजित पाइथियन खेल भगवान अपोलो (संगीत के देवता) को समर्पित थे, जिसमें रथ/घुड़दौड़ और संगीत प्रतियोगिताएं होती थीं तथा पुरस्कार के रूप में लॉरेल की माला दी जाती थी।"
+      },
+      {
+        "num": 5,
+        "question_text": "What was the prize awarded to the winners of the Ancient Olympic Games? / प्राचीन ओलंपिक खेलों के विजेताओं को पुरस्कार के रूप में क्या दिया जाता था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Laurel Wreath / लॉरेल की माला",
+          "Wild Celery / जंगली अजवाइन (वाइल्ड सेलेरी)",
+          "Pine Wreath / चीड़ की माला (पाइन)",
+          "Olive Leaf (Kotinos) / जैतून के पत्तों का मुकुट (कोटिनोस)"
+        ],
+        "correctIndex": 3,
+        "explanation": "The sacred olive wreath known as Kotinos was the sole official prize awarded to champions at the Ancient Olympic Games. / प्राचीन ओलंपिक खेलों के विजेताओं को सम्मान स्वरूप जैतून के पत्तों का मुकुट (कोटिनोस) प्रदान किया जाता था।"
+      },
+      {
+        "num": 6,
+        "question_text": "Which place in Early Rome was used for military training of Roman youth? / प्रारंभिक रोम में रोमन युवाओं के सैन्य प्रशिक्षण के लिए किस स्थान का उपयोग किया जाता था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Colosseum / कोलोसियम",
+          "Thermae / थर्मे",
+          "Campus Martius / कैंपस मार्टियस",
+          "Opera Nazionale / ओपेरा नाज़ियोनेल"
+        ],
+        "correctIndex": 2,
+        "explanation": "In the Early Roman Period, physical exercise prepared youth for war, and Campus Martius served as the primary training ground where handball was also popular. / प्रारंभिक रोमन काल में शारीरिक व्यायाम युवाओं को युद्ध के लिए तैयार करता था, और कैंपस मार्टियस वह मुख्य स्थान था जहाँ रोमन युवा प्रशिक्षण प्राप्त करते थे।"
+      },
+      {
+        "num": 7,
+        "question_text": "Who is regarded as the \"Father of Modern Physical Education\" in Germany? / जर्मनी में \"आधुनिक शारीरिक शिक्षा का जनक\" किसे माना जाता है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Friedrich Ludwig Jahn / फ्रेडरिक लुडविग जाह्न",
+          "Johann Bernhard Basedow / जोहान बर्नहार्ड बेस्डो",
+          "Christian Gothief Salzman / क्रिश्चियन गोथिएफ साल्ज़मैन",
+          "Franz Nachtegall / फ्रांज नाचटेगाल"
+        ],
+        "correctIndex": 1,
+        "explanation": "Johann Bernhard Basedow founded the naturalistic school Philanthropinum in Germany, where J. Simon was appointed as the first physical education teacher. / जोहान बर्नहार्ड बेस्डो ने जर्मनी में फिलैंथ्रोपिनम (Philanthropinum) नामक प्रकृतिवादी स्कूल की स्थापना की, जहाँ जे. साइमन पहले शारीरिक शिक्षा शिक्षक बने।"
+      },
+      {
+        "num": 8,
+        "question_text": "Who is known as the \"Father of Gymnastics\"? / \"जिमनास्टिक का जनक\" (Father of Gymnastics) किसे कहा जाता है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Per Henrik Ling / पेर हेनरिक लिंग",
+          "Hjalmar Ling / हजलमार लिंग",
+          "Friedrich Ludwig Jahn / फ्रेडरिक लुडविग जाह्न",
+          "Guts Muths / गट्स मथ्स"
+        ],
+        "correctIndex": 2,
+        "explanation": "Friedrich Ludwig Jahn started the Turnverein movement in Germany and authored the famous book \"German Gymnastics\", while Guts Muths is remembered as the Grandfather of German Gymnastics. / फ्रेडरिक लुडविग जाह्न ने जर्मनी में टर्नवेरिन आंदोलन की शुरुआत की और \"जर्मन जिमनास्टिक\" पुस्तक लिखी, जबकि गट्स मथ्स को जर्मन जिमनास्टिक का ग्रैंडफादर कहा जाता है।"
+      },
+      {
+        "num": 9,
+        "question_text": "In which year was the YMCA founded at the international level by Sir George Williams? / सर जॉर्ज विलियम्स द्वारा अंतर्राष्ट्रीय स्तर पर YMCA की स्थापना किस वर्ष की गई थी?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "1844",
+          "1870",
+          "1894",
+          "1920"
+        ],
+        "correctIndex": 0,
+        "explanation": "Sir George Williams founded the YMCA on 6 June 1844; its international headquarters is located in Geneva, Switzerland. / सर जॉर्ज विलियम्स ने 6 जून 1844 को YMCA की स्थापना की थी; इसका अंतर्राष्ट्रीय मुख्यालय जिनेवा, स्विट्जरलैंड में स्थित है।"
+      },
+      {
+        "num": 10,
+        "question_text": "Who founded the YMCA College of Physical Education in Madras (Chennai) in 1920? / 1920 में मद्रास (चेन्नई) में YMCA कॉलेज ऑफ फिजिकल एजुकेशन की स्थापना किसने की थी?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Captain T.H. Baker / कैप्टन टी.एच. बेकर",
+          "H.C. Buck / एच.सी. बक",
+          "E.W. Ted Mumby / ई.डब्ल्यू. टेड मम्बी",
+          "Dr. Annie Besant / डॉ. एनी बेसेंट"
+        ],
+        "correctIndex": 1,
+        "explanation": "H.C. Buck established the YMCA College of Physical Education in Madras in 1920, laying the foundation for modern physical education teacher training in India. / एच.सी. बक ने 1920 में मद्रास में YMCA कॉलेज ऑफ फिजिकल एजुकेशन की स्थापना कर भारत में आधुनिक शारीरिक शिक्षा प्रशिक्षण की नींव रखी।"
+      },
+      {
+        "num": 11,
+        "question_text": "Which Mughal ruler died while playing Chaugan (Polo)? / किस शासक की मृत्यु चौगान (पोलो) खेलते समय हुई थी?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Babur / बाबर",
+          "Akbar / अकबर",
+          "Qutubuddin Aibak / कुतुबुद्दीन ऐबक",
+          "Humayun / हुमायूँ"
+        ],
+        "correctIndex": 2,
+        "explanation": "During the Medieval Period, Chaugan, Chopar, and Pachisi were popular games; Qutubuddin Aibak died after falling from his horse while playing Chaugan. / मध्यकाल में चौगान, चौपड़ और पचीसी प्रसिद्ध खेल थे; चौगान खेलते समय घोड़े से गिरने के कारण कुतुबुद्दीन ऐबक की मृत्यु हो गई थी।"
+      },
+      {
+        "num": 12,
+        "question_text": "In which year was the National Cadet Corps (NCC) established in India? / भारत में राष्ट्रीय कैडेट कोर (NCC) की स्थापना किस वर्ष की गई थी?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "1948",
+          "1950",
+          "1953",
+          "1954"
+        ],
+        "correctIndex": 0,
+        "explanation": "NCC was founded in 1948, and its official motto \"Unity and Discipline\" (एकता और अनुशासन) was adopted in 1980. / NCC की स्थापना 1948 में हुई थी और इसका आदर्श वाक्य \"एकता और अनुशासन\" 1980 में अपनाया गया था।"
+      },
+      {
+        "num": 13,
+        "question_text": "Where is the Lakshmibai National Institute of Physical Education (LNIPE) located? / लक्ष्मीबाई राष्ट्रीय शारीरिक शिक्षा संस्थान (LNIPE) कहाँ स्थित है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Patiala / पटियाला",
+          "New Delhi / नई दिल्ली",
+          "Gwalior / ग्वालियर",
+          "Lucknow / लखनऊ"
+        ],
+        "correctIndex": 2,
+        "explanation": "LNIPE was founded in 1957 in Gwalior under Vikram University, Ujjain, and was granted Deemed University status in 1995. / LNIPE की स्थापना 1957 में ग्वालियर में विक्रम विश्वविद्यालय, उज्जैन के अंतर्गत की गई थी और 1995 में इसे डीम्ड यूनिवर्सिटी का दर्जा प्राप्त हुआ।"
+      },
+      {
+        "num": 14,
+        "question_text": "On which date is National Sports Day celebrated in India? / भारत में राष्ट्रीय खेल दिवस किस तिथि को मनाया जाता है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "14 July / 14 जुलाई",
+          "29 August / 29 अगस्त",
+          "7 May / 7 मई",
+          "25 January / 25 जनवरी"
+        ],
+        "correctIndex": 1,
+        "explanation": "National Sports Day began on 29 August 1995 to commemorate the birth anniversary of hockey legend Major Dhyan Chand. / हॉकी के जादूगर मेजर ध्यानचंद की जयंती के उपलक्ष्य में 29 अगस्त 1995 से राष्ट्रीय खेल दिवस मनाने की शुरुआत हुई।"
+      },
+      {
+        "num": 15,
+        "question_text": "Where is the headquarters of the Sports Authority of India (SAI) located? / भारतीय खेल प्राधिकरण (SAI) का मुख्यालय कहाँ स्थित है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Patiala / पटियाला",
+          "Gwalior / ग्वालियर",
+          "JLN Stadium, New Delhi / जे.एल.एन. स्टेडियम, नई दिल्ली",
+          "Mumbai / मुंबई"
+        ],
+        "correctIndex": 2,
+        "explanation": "SAI was founded on 25 January 1984 under the Department of Sports, Ministry of Youth Affairs and Sports, with its headquarters at Jawaharlal Nehru Stadium, New Delhi. / SAI की स्थापना 25 जनवरी 1984 को युवा कार्यक्रम और खेल मंत्रालय के अंतर्गत की गई थी और इसका मुख्यालय जवाहरलाल नेहरू स्टेडियम, नई दिल्ली में है।"
+      },
+      {
+        "num": 16,
+        "question_text": "When was the World Health Organization (WHO) formed? / विश्व स्वास्थ्य संगठन (WHO) का गठन कब हुआ था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "7 April 1948 / 7 अप्रैल 1948",
+          "23 June 1894 / 23 जून 1894",
+          "25 January 1984 / 25 जनवरी 1984",
+          "7 May 1961 / 7 मई 1961"
+        ],
+        "correctIndex": 0,
+        "explanation": "WHO was formed on 7 April 1948 (celebrated annually as World Health Day) with its headquarters in Geneva, Switzerland. / WHO की स्थापना 7 अप्रैल 1948 को हुई थी (जिसे विश्व स्वास्थ्य दिवस के रूप में मनाया जाता है) और इसका मुख्यालय जिनेवा, स्विट्जरलैंड में है।"
+      },
+      {
+        "num": 17,
+        "question_text": "Which award is the highest sporting honour in India? / भारत का सर्वोच्च खेल सम्मान कौन सा है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Arjuna Award / अर्जुन पुरस्कार",
+          "Dronacharya Award / द्रोणाचार्य पुरस्कार",
+          "Major Dhyan Chand Khel Ratna Award / मेजर ध्यानचंद खेल रत्न पुरस्कार",
+          "Dhyan Chand Award / ध्यानचंद पुरस्कार"
+        ],
+        "correctIndex": 2,
+        "explanation": "Instituted in 1991–92, it is the highest sporting honour in India, carrying a cash prize of ₹25 Lakh. / 1991–92 में शुरू किया गया यह भारत का सर्वोच्च खेल सम्मान है, जिसमें 25 लाख रुपये की नकद राशि दी जाती है।"
+      },
+      {
+        "num": 18,
+        "question_text": "Who was the first recipient of the Rajiv Gandhi Khel Ratna (now Major Dhyan Chand Khel Ratna) Award? / राजीव गांधी खेल रत्न (अब मेजर ध्यानचंद खेल रत्न) पुरस्कार के प्रथम प्राप्तकर्ता कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Abhinav Bindra / अभिनव बिंद्रा",
+          "Viswanathan Anand / विश्वनाथन आनंद",
+          "Salim Durrani / सलीम दुर्रानी",
+          "Sachin Tendulkar / सचिन तेंदुलकर"
+        ],
+        "correctIndex": 1,
+        "explanation": "Chess Grandmaster Viswanathan Anand was the first recipient of this award, while Abhinav Bindra is the youngest recipient. / शतरंज ग्रैंडमास्टर विश्वनाथन आनंद इस पुरस्कार के पहले प्राप्तकर्ता थे, जबकि अभिनव बिंद्रा सबसे कम उम्र के प्राप्तकर्ता हैं।"
+      },
+      {
+        "num": 19,
+        "question_text": "What is the cash prize currently associated with the Major Dhyan Chand Khel Ratna Award? / मेजर ध्यानचंद खेल रत्न पुरस्कार के साथ वर्तमान में कितनी नकद पुरस्कार राशि दी जाती है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "₹15 Lakh / 15 लाख रुपये",
+          "₹20 Lakh / 20 लाख रुपये",
+          "₹25 Lakh / 25 लाख रुपये",
+          "₹10 Lakh / 10 लाख रुपये"
+        ],
+        "correctIndex": 2,
+        "explanation": "The Khel Ratna Award carries ₹25 Lakh, whereas the Arjuna Award, Dronacharya Award, MAKA Trophy, and Dhyan Chand Award each carry ₹15 Lakh. / खेल रत्न पुरस्कार में 25 लाख रुपये दिए जाते हैं, जबकि अर्जुन, द्रोणाचार्य, माका (MAKA) ट्रॉफी और ध्यानचंद पुरस्कार में 15 लाख रुपये दिए जाते हैं।"
+      },
+      {
+        "num": 20,
+        "question_text": "Which award is known as the \"Oscar Award of Sports\"? / किस पुरस्कार को \"खेलों का ऑस्कर पुरस्कार\" कहा जाता है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Laureus World Sports Award / लॉरियस वर्ल्ड स्पोर्ट्स अवार्ड",
+          "Olympic Order / ओलंपिक ऑर्डर",
+          "James E. Sullivan Award / जेम्स ई. सुलिवन पुरस्कार",
+          "Pierre de Coubertin Medal / पियरे डी कोबर्टिन पदक"
+        ],
+        "correctIndex": 2,
+        "explanation": "Started in 1930 by the American AAU (Amateur Athletic Union), the James E. Sullivan Award is known as the Oscar Award of Sports and is given to the most outstanding amateur athlete in the USA. / 1930 में अमेरिकन AAU द्वारा शुरू किए गए जेम्स ई. सुलिवन पुरस्कार को खेलों का ऑस्कर कहा जाता है और यह अमेरिका के सर्वश्रेष्ठ शौकिया एथलीट को दिया जाता है।"
+      },
+      {
+        "num": 21,
+        "question_text": "In Sparta, abnormal or weak infants were thrown from which mountain? / स्पार्टा में असामान्य या कमजोर नवजात शिशुओं को किस पर्वत से फेंक दिया जाता था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Mount Olympus / माउंट ओलंपस",
+          "Mount Taygetos / माउंट टायगेटोस",
+          "Mount Pelion / माउंट पेलियन",
+          "Mount Parnassus / माउंट परनासस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Healthy Spartan children lived with their parents up to the age of 7 years, whereas abnormal children were left at Mount Taygetos, and their playground was called Platanistas. / स्पार्टा में स्वस्थ बच्चे 7 वर्ष की आयु तक माता-पिता के साथ रहते थे, जबकि कमजोर बच्चों को माउंट टायगेटोस से फेंक दिया जाता था; स्पार्टा के खेल के मैदान को प्लैटानिस्टास कहा जाता था।"
+      },
+      {
+        "num": 22,
+        "question_text": "Match the Pan-Hellenic Games with their respective locations: 1. Olympic Games — a) Delphi, 2. Pythian Games — b) Corinth, 3. Isthmian Games — c) Olympia, 4. Nemean Games — d) Argolis / पैन-हेलेनिक खेलों (Pan-Hellenic Games) को उनके संबंधित स्थानों से सुमेलित कीजिए: 1. ओलंपिक खेल — a) डेल्फी, 2. पाइथियन खेल — b) कोरिंथ, 3. इस्थमियन खेल — c) ओलंपिया, 4. नेमियन खेल — d) अर्गोलिस",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "1-c, 2-a, 3-b, 4-d",
+          "1-a, 2-c, 3-d, 4-b",
+          "1-c, 2-b, 3-a, 4-d",
+          "1-d, 2-a, 3-b, 4-c"
+        ],
+        "correctIndex": 0,
+        "explanation": "The 4 national athletics contests of Greece (Pan-Hellenic Games) were held at Olympia (Olympic), Delphi (Pythian), Corinth (Isthmian), and Argolis (Nemean). / यूनान की चार राष्ट्रीय एथलेटिक्स प्रतियोगिताओं (पैन-हेलेनिक गेम्स) का आयोजन ओलंपिया (ओलंपिक), डेल्फी (पाइथियन), कोरिंथ (इस्थमियन) और अर्गोलिस (नेमियन) में होता था।"
+      },
+      {
+        "num": 23,
+        "question_text": "Which period of Greek history is also known as the \"Age of Transition\" or \"Golden Period\"? / यूनानी इतिहास के किस काल को \"संक्रमण का युग\" (Age of Transition) या \"स्वर्ण काल\" भी कहा जाता है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Homeric Period / होमर काल",
+          "Spartan Period / स्पार्टा काल",
+          "Early Athenian Period / प्रारंभिक एथेनियन काल",
+          "Later Athenian Period / उत्तर एथेनियन काल"
+        ],
+        "correctIndex": 3,
+        "explanation": "The Later Athenian Period is also known as the Period of Philosophies, featuring great philosophers like Socrates, Plato, and Aristotle. / उत्तर एथेनियन काल को दर्शनशास्त्र का काल (Period of Philosophies) भी कहा जाता है, जिसमें सुकरात, प्लेटो और अरस्तू जैसे महान दार्शनिक हुए।"
+      },
+      {
+        "num": 24,
+        "question_text": "Who was the greatest authority on medical gymnastics during the Later Athenian Period? / उत्तर एथेनियन काल के दौरान चिकित्सा जिमनास्टिक (Medical Gymnastics) के सबसे बड़े विशेषज्ञ कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Galen / गैलेन",
+          "Hippocrates / हिप्पोक्रेट्स",
+          "Socrates / सुकरात",
+          "Plato / प्लेटो"
+        ],
+        "correctIndex": 1,
+        "explanation": "Hippocrates was the greatest authority on medical gymnastics in Later Athens, whereas Galen was a famous philosopher and medical student during the Later Roman Period. / उत्तर एथेनियन काल में हिप्पोक्रेट्स चिकित्सा जिमनास्टिक के सबसे बड़े विद्वान थे, जबकि गैलेन उत्तर रोमन काल के प्रसिद्ध दार्शनिक और चिकित्सा छात्र थे।"
+      },
+      {
+        "num": 25,
+        "question_text": "What was the public bathing place in Later Rome called? / उत्तर रोमन काल में सार्वजनिक स्नानागार को क्या कहा जाता था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Campus Martius / कैंपस मार्टियस",
+          "Thermae / थर्मे",
+          "Palestra / पैलेस्ट्रा",
+          "Platanistas / प्लैटानिस्टास"
+        ],
+        "correctIndex": 1,
+        "explanation": "In Later Rome, Thermae was the public bathing place, and the Colosseum was also used as a bathing place alongside gladiatorial combats. / उत्तर रोम में थर्मे (Thermae) सार्वजनिक स्नानागार था, और कोलोसियम का उपयोग भी स्नान स्थल और ग्लैडीऐटर युद्धों के लिए किया जाता था।"
+      },
+      {
+        "num": 26,
+        "question_text": "Which naturalistic school was opened by Johann Bernhard Basedow in Germany? / जर्मनी में जोहान बर्नहार्ड बेस्डो द्वारा कौन सा प्रकृतिवादी स्कूल खोला गया था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Schnepfenthal Educational Institute / श्नेपफेंथल शैक्षणिक संस्थान",
+          "Philanthropinum / फिलैंथ्रोपिनम",
+          "Turnverein / टर्नवेरिन",
+          "Folk High School / फोक हाई स्कूल"
+        ],
+        "correctIndex": 1,
+        "explanation": "Basedow opened Philanthropinum, integrating physical education directly into the school curriculum. / बेस्डो ने फिलैंथ्रोपिनम की स्थापना की, जिसमें शारीरिक शिक्षा को स्कूली पाठ्यक्रम का अभिन्न अंग बनाया गया।"
+      },
+      {
+        "num": 27,
+        "question_text": "Who was the first teacher of physical education at the Philanthropinum school? / फिलैंथ्रोपिनम स्कूल में शारीरिक शिक्षा के पहले शिक्षक कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Guts Muths / गट्स मथ्स",
+          "J. Simon / जे. साइमन",
+          "Friedrich Ludwig Jahn / फ्रेडरिक लुडविग जाह्न",
+          "Adolph Spiess / एडॉल्फ स्पीस"
+        ],
+        "correctIndex": 1,
+        "explanation": "J. Simon served as the first physical education teacher at Basedow's Philanthropinum, while Adolph Spiess later wrote \"System of Gymnastics\" and \"Manual of Gymnastics for School\". / जे. साइमन बेस्डो के फिलैंथ्रोपिनम में पहले शारीरिक शिक्षा शिक्षक थे, जबकि एडॉल्फ स्पीस ने बाद में \"सिस्टम ऑफ जिमनास्टिक\" और \"मैनुअल ऑफ जिमनास्टिक फॉर स्कूल\" लिखी।"
+      },
+      {
+        "num": 28,
+        "question_text": "Per Henrik Ling classified Swedish Gymnastics into how many categories? / पेर हेनरिक लिंग ने स्वीडिश जिमनास्टिक को कितनी श्रेणियों में वर्गीकृत किया था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "correctIndex": 2,
+        "explanation": "Per Henrik Ling classified gymnastics into 4 categories: 1. Educational, 2. Military, 3. Medical, and 4. Aesthetic Gymnastics; its present form was developed by his son Hjalmar Ling. / पेर हेनरिक लिंग ने जिमनास्टिक को 4 श्रेणियों में बाँटा: 1. शैक्षणिक, 2. सैन्य, 3. चिकित्सा, और 4. सौंदर्यपरक जिमनास्टिक; इसके वर्तमान स्वरूप का विकास उनके पुत्र हजलमार लिंग ने किया।"
+      },
+      {
+        "num": 29,
+        "question_text": "Who laid the foundation of modern physical education in Denmark and wrote \"Manual of Gymnastics\"? / डेनमार्क में आधुनिक शारीरिक शिक्षा की नींव किसने रखी और \"मैनुअल ऑफ जिमनास्टिक\" पुस्तक लिखी?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Niels Bukh / नील्स बुख",
+          "Franz Nachtegall / फ्रांज नाचटेगाल",
+          "Per Henrik Ling / पेर हेनरिक लिंग",
+          "Hjalmar Ling / हजलमार लिंग"
+        ],
+        "correctIndex": 1,
+        "explanation": "Franz Nachtegall wrote \"Manual of Gymnastics\" and \"Gymnastics for Secondary School\", while Niels Bukh founded the first athletic folk high school in Ollerup, Denmark. / फ्रांज नाचटेगाल ने \"मैनुअल ऑफ जिमनास्टिक\" और \"जिमनास्टिक फॉर सेकेंडरी स्कूल\" लिखी, जबकि नील्स बुख ने ओलेरुप, डेनमार्क में पहले एथलेटिक फोक हाई स्कूल की स्थापना की।"
+      },
+      {
+        "num": 30,
+        "question_text": "In which year was the Hanuman Vyayam Prasarak Mandal (HVPM), Amravati founded by the Vaidya brothers? / वैद्य बंधुओं द्वारा हनुमान व्यायाम प्रसारक मंडल (HVPM), अमरावती की स्थापना किस वर्ष की गई थी?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "1914",
+          "1916",
+          "1920",
+          "1924"
+        ],
+        "correctIndex": 0,
+        "explanation": "Founded in 1914 by the Vaidya brothers, HVPM started a 5-week summer course in 1924, demonstrated at the 1936 Olympic Games, and received autonomous college status in 1986. / 1914 में वैद्य बंधुओं द्वारा स्थापित HVPM ने 1924 में 5-सप्ताह का ग्रीष्मकालीन पाठ्यक्रम शुरू किया, 1936 ओलंपिक में प्रदर्शन किया, और 1986 में स्वायत्त कॉलेज का दर्जा प्राप्त किया।"
+      },
+      {
+        "num": 31,
+        "question_text": "Who was the first Chairman of the All India Council of Sports (AICS) established in 1954? / 1954 में स्थापित अखिल भारतीय खेल परिषद (AICS) के प्रथम अध्यक्ष कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Maulana Abul Kalam Azad / मौलाना अबुल कलाम आज़ाद",
+          "Dr. Tara Chand / डॉ. तारा चंद",
+          "K.M. Cariappa / के.एम. करियप्पा",
+          "Rajkumari Amrit Kaur / राजकुमारी अमृत कौर"
+        ],
+        "correctIndex": 2,
+        "explanation": "AICS was founded in 1954 by Maulana Abul Kalam Azad to establish a link between the government and national sports federations, with K.M. Cariappa as its first Chairman. / सरकार और राष्ट्रीय खेल महासंघों के बीच समन्वय हेतु 1954 में मौलाना अबुल कलाम आज़ाद द्वारा AICS की स्थापना की गई, जिसके पहले अध्यक्ष के.एम. करियप्पा थे।"
+      },
+      {
+        "num": 32,
+        "question_text": "Who was the first Director of the Lakshmibai College of Physical Education (LNIPE), Gwalior? / लक्ष्मीबाई शारीरिक शिक्षा महाविद्यालय (LNIPE), ग्वालियर के प्रथम निदेशक कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "P.M. Joseph / पी.एम. जोसेफ",
+          "M.K. Kaul / एम.के. कौल",
+          "Colonel Raj Singh Bishnoi / कर्नल राज सिंह बिश्नोई",
+          "K.L. Shrimali / के.एल. श्रीमाली"
+        ],
+        "correctIndex": 1,
+        "explanation": "M.K. Kaul is recorded as the First Director of LNIPE, with its Bangalore branch opening in 1975 and Calcutta branch in 1983. / एम.के. कौल को LNIPE का प्रथम निदेशक दर्ज किया गया है; इसकी बैंगलोर शाखा 1975 में और कलकत्ता शाखा 1983 में खुली।"
+      },
+      {
+        "num": 33,
+        "question_text": "In which year was the National Institute of Sports (NIS), Patiala merged with the Sports Authority of India (SAI)? / राष्ट्रीय खेल संस्थान (NIS), पटियाला का भारतीय खेल प्राधिकरण (SAI) में विलय किस वर्ष हुआ था?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "1961",
+          "1973",
+          "1984",
+          "1987"
+        ],
+        "correctIndex": 3,
+        "explanation": "NIS was founded on 7 May 1961 by K.L. Shrimali, renamed Netaji Subhas National Institute of Sports (NSNIS) on 23 January 1973, and merged with SAI in 1987. / NIS की स्थापना 7 मई 1961 को के.एल. श्रीमाली द्वारा की गई थी, 23 जनवरी 1973 को इसका नाम नेताजी सुभाष राष्ट्रीय खेल संस्थान (NSNIS) रखा गया और 1987 में इसका SAI में विलय हो गया।"
+      },
+      {
+        "num": 34,
+        "question_text": "Who was the first Director-General of the World Health Organization (WHO)? / विश्व स्वास्थ्य संगठन (WHO) के प्रथम महानिदेशक कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Marcolino Gomes Candau / मार्कोलिनो गोम्स कैंडौ",
+          "Dr. George Brock Chisholm / डॉ. जॉर्ज ब्रॉक चिशोल्म",
+          "Halfdan T. Mahler / हाल्फडन टी. महलर",
+          "Tedros Adhanom Ghebreyesus / टेड्रोस अदनोम घेब्रेयेसस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Dr. George Brock Chisholm served as the first WHO Director-General (1948–1953), while Tedros Adhanom Ghebreyesus has served since 2017. / डॉ. जॉर्ज ब्रॉक चिशोल्म WHO के पहले महानिदेशक (1948–1953) थे, जबकि टेड्रोस अदनोम घेब्रेयेसस 2017 से इस पद पर कार्यरत हैं।"
+      },
+      {
+        "num": 35,
+        "question_text": "Who was the first cricketer to receive the Arjuna Award (started in 1961)? / अर्जुन पुरस्कार (1961 में शुरू) प्राप्त करने वाले पहले क्रिकेटर कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "Mansoor Ali Khan Pataudi / मंसूर अली खान पटौदी",
+          "Salim Durrani / सलीम दुर्रानी",
+          "Vijay Hazare / विजय हजारे",
+          "Sunil Gavaskar / सुनील गावस्कर"
+        ],
+        "correctIndex": 1,
+        "explanation": "Started in 1961, the Arjuna Award is given for consistently outstanding performance over four years and includes a bronze statue of Arjuna and ₹15 Lakh cash prize. / 1961 में शुरू हुआ अर्जुन पुरस्कार लगातार चार वर्षों तक उत्कृष्ट प्रदर्शन के लिए दिया जाता है; इसमें अर्जुन की कांस्य प्रतिमा और 15 लाख रुपये नकद दिए जाते हैं।"
+      },
+      {
+        "num": 36,
+        "question_text": "Who was the first recipient of the Pierre de Coubertin Medal (started in 1964)? / पियरे डी कोबर्टिन पदक (1964 में शुरू) के प्रथम प्राप्तकर्ता कौन थे?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Jesse Owens / जेसी ओवेन्स",
+          "Luz Long / लुज़ लॉन्ग",
+          "Emil Zatopek / एमिल ज़ातोपेक",
+          "Abebe Bikila / अबेबे बिकिला"
+        ],
+        "correctIndex": 1,
+        "explanation": "Instituted by the IOC in 1964 as the \"True Spirit of Sportsmanship\" medal, it was first awarded to German long jumper Luz Long. / IOC द्वारा 1964 में \"खेल भावना की सच्ची मिसाल\" पदक के रूप में शुरू किया गया यह सम्मान सर्वप्रथम लुज़ लॉन्ग को दिया गया था।"
+      },
+      {
+        "num": 37,
+        "question_text": "When was the Rajiv Gandhi Khel Ratna Award officially renamed as the Major Dhyan Chand Khel Ratna Award? / राजीव गांधी खेल रत्न पुरस्कार का नाम आधिकारिक तौर पर बदलकर मेजर ध्यानचंद खेल रत्न पुरस्कार कब किया गया?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Easy",
+        "options": [
+          "29 August 2021 / 29 अगस्त 2021",
+          "6 August 2021 / 6 अगस्त 2021",
+          "15 August 2020 / 15 अगस्त 2020",
+          "26 January 2022 / 26 जनवरी 2022"
+        ],
+        "correctIndex": 1,
+        "explanation": "The Government of India officially renamed the Rajiv Gandhi Khel Ratna Award as the Major Dhyan Chand Khel Ratna Award on 6 August 2021. / भारत सरकार ने 6 अगस्त 2021 को राजीव गांधी खेल रत्न पुरस्कार का नाम बदलकर मेजर ध्यानचंद खेल रत्न पुरस्कार कर दिया।"
+      },
+      {
+        "num": 38,
+        "question_text": "Who started the Laureus World Sports Award in 1999? / 1999 में लॉरियस वर्ल्ड स्पोर्ट्स अवार्ड की शुरुआत किसने की थी?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Pierre de Coubertin / पियरे डी कोबर्टिन",
+          "American AAU / अमेरिकन AAU",
+          "Daimler & Richemont / डेमलर और रिचमोंट",
+          "International Olympic Committee / अंतर्राष्ट्रीय ओलंपिक समिति"
+        ],
+        "correctIndex": 2,
+        "explanation": "Started in 1999 by Daimler and Richemont, the Laureus World Sports Award honours men and women from around the world for sporting achievements from the previous calendar year. / 1999 में डेमलर और रिचमोंट द्वारा शुरू किया गया लॉरियस अवार्ड पिछले कैलेंडर वर्ष की उपलब्धियों के लिए विश्व भर के खिलाड़ियों को दिया जाता है।"
+      },
+      {
+        "num": 39,
+        "question_text": "Consider the following statements regarding the Isthmian and Nemean Games: 1. The Isthmian Games were held in honour of Poseidon, and the prize was a Pine wreath. 2. The Nemean Games were held at Argolis in honour of Zeus, and the prize was Wild Celery. / इस्थमियन और नेमियन खेलों के संबंध में निम्नलिखित कथनों पर विचार कीजिए: 1. इस्थमियन खेल भगवान पोसाइडन के सम्मान में आयोजित किए जाते थे, और पुरस्कार चीड़ (पाइन) की माला थी। 2. नेमियन खेल अर्गोलिस में भगवान ज़्यूस के सम्मान में आयोजित किए जाते थे, और पुरस्कार जंगली अजवाइन (वाइल्ड सेलेरी) थी।",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Isthmian Games (at Corinth) featured athletic, equestrian, and musical events for Poseidon (Prize: Pine), while Nemean Games (at Argolis) honoured Zeus (Prize: Wild Celery). / इस्थमियन खेल (कोरिंथ) भगवान पोसाइडन के सम्मान में (पुरस्कार: पाइन) तथा नेमियन खेल (अर्गोलिस) भगवान ज़्यूस के सम्मान में (पुरस्कार: वाइल्ड सेलेरी) आयोजित होते थे।"
+      },
+      {
+        "num": 40,
+        "question_text": "Arrange the following historical events in Germany in chronological order: 1. Founding of Schnepfenthal Educational Institute by Christian Gothief Salzman, 2. Starting of the Turnverein movement by Friedrich Ludwig Jahn, 3. Founding of the German Sports Federation, 4. Opening of Philanthropinum by Basedow / जर्मनी की निम्नलिखित ऐतिहासिक घटनाओं को कालानुक्रमिक (सही समय) क्रम में व्यवस्थित कीजिए: 1. क्रिश्चियन गोथिएफ साल्ज़मैन द्वारा श्नेपफेंथल शैक्षणिक संस्थान की स्थापना, 2. फ्रेडरिक लुडविग जाह्न द्वारा टर्नवेरिन आंदोलन की शुरुआत, 3. जर्मन स्पोर्ट्स फेडरेशन की स्थापना, 4. बेस्डो द्वारा फिलैंथ्रोपिनम की स्थापना",
+        "topic": "History & Principles of PE",
+        "difficulty": "Hard",
+        "options": [
+          "4 - 1 - 2 - 3",
+          "1 - 4 - 2 - 3",
+          "4 - 2 - 1 - 3",
+          "2 - 4 - 1 - 3"
+        ],
+        "correctIndex": 0,
+        "explanation": "Philanthropinum (1774) -> Schnepfenthal Educational Institute (1785) -> Turnverein movement (1811) -> German Sports Federation (1950). / फिलैंथ्रोपिनम (1774) -> श्नेपफेंथल शैक्षणिक संस्थान (1785) -> टर्नवेरिन आंदोलन (1811) -> जर्मन स्पोर्ट्स फेडरेशन (1950)।"
+      },
+      {
+        "num": 41,
+        "question_text": "Which Indian institution participated in the Second Lingiad held in Stockholm in 1949 and gave a demonstration of the Indian system of Physical Education? / 1949 में स्टॉकहोम में आयोजित द्वितीय लिंगियाड (Second Lingiad) में किस भारतीय संस्थान ने भाग लिया और भारतीय शारीरिक शिक्षा प्रणाली का प्रदर्शन किया?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "YMCA College of Physical Education, Madras / YMCA कॉलेज ऑफ फिजिकल एजुकेशन, मद्रास",
+          "Hanuman Vyayam Prasarak Mandal (HVPM), Amravati / हनुमान व्यायाम प्रसारक मंडल (HVPM), अमरावती",
+          "Training Institute of Physical Education, Kandivali / प्रशिक्षण शारीरिक शिक्षा संस्थान, कांदिवली",
+          "Lakshmibai College of Physical Education, Gwalior / लक्ष्मीबाई शारीरिक शिक्षा महाविद्यालय, ग्वालियर"
+        ],
+        "correctIndex": 1,
+        "explanation": "Lingiad was started in 1939 in Stockholm to mark the death anniversary of Per Henrik Ling; in the 1949 Second Lingiad, the team from HVPM Amravati showcased traditional Indian physical culture. / पेर हेनरिक लिंग की पुण्यतिथि पर 1939 में स्टॉकहोम में लिंगियाड शुरू हुआ; 1949 के द्वितीय लिंगियाड में HVPM अमरावती की टीम ने भारतीय शारीरिक शिक्षा प्रणाली का प्रदर्शन किया।"
+      },
+      {
+        "num": 42,
+        "question_text": "Match the Indian Physical Education institutions with their respective years of establishment: 1. Christian College of Physical Education, Lucknow — a) 1938, 2. Training Institute of Physical Education, Kandivali — b) 1932, 3. YMCA College of Physical Education, Madras — c) 1927, 4. Indian Olympic Association (IOA) — d) 1920 / भारतीय शारीरिक शिक्षा संस्थानों को उनकी स्थापना के वर्षों से सुमेलित कीजिए: 1. क्रिश्चियन कॉलेज ऑफ फिजिकल एजुकेशन, लखनऊ — a) 1938, 2. प्रशिक्षण शारीरिक शिक्षा संस्थान, कांदिवली — b) 1932, 3. YMCA कॉलेज ऑफ फिजिकल एजुकेशन, मद्रास — c) 1927, 4. भारतीय ओलंपिक संघ (IOA) — d) 1920",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "1-b, 2-a, 3-d, 4-c",
+          "1-a, 2-b, 3-c, 4-d",
+          "1-b, 2-d, 3-a, 4-c",
+          "1-c, 2-a, 3-d, 4-b"
+        ],
+        "correctIndex": 0,
+        "explanation": "YMCA Madras (1920), IOA (1927), Christian College Lucknow (founded in 1932 with the help of E.W. Ted Mumby), and Kandivali Mumbai (1938). / YMCA मद्रास (1920), IOA (1927), क्रिश्चियन कॉलेज लखनऊ (1932 में ई.डब्ल्यू. टेड मम्बी के सहयोग से स्थापित), और कांदिवली मुंबई (1938)।"
+      },
+      {
+        "num": 43,
+        "question_text": "Which of the following statements about the Rajkumari Amrit Kaur Coaching Scheme is INCORRECT? / राजकुमारी अमृत कौर कोचिंग योजना के बारे में निम्नलिखित में से कौन सा कथन गलत है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "It was launched in the year 1953. / इसे वर्ष 1953 में शुरू किया गया था।",
+          "Rajkumari Amrit Kaur was the first Health Minister of independent India. / राजकुमारी अमृत कौर स्वतंत्र भारत की पहली स्वास्थ्य मंत्री थीं।",
+          "She was a renowned badminton player. / वह एक प्रसिद्ध बैडमिंटन खिलाड़ी थीं।",
+          "It was the first organized national coaching scheme in India. / यह भारत की पहली संगठित राष्ट्रीय कोचिंग योजना थी।"
+        ],
+        "correctIndex": 2,
+        "explanation": "Rajkumari Amrit Kaur was independent India's first Health Minister and a skilled tennis player (not badminton); her coaching scheme launched in 1953. / राजकुमारी अमृत कौर स्वतंत्र भारत की पहली स्वास्थ्य मंत्री थीं और एक टेनिस खिलाड़ी थीं (बैडमिंटन नहीं); उनकी कोचिंग योजना 1953 में शुरू हुई थी।"
+      },
+      {
+        "num": 44,
+        "question_text": "Arrange the following Indian committees and schemes in chronological order of their inception: 1. Kunzru Committee, 2. Dr. Tara Chand Committee, 3. Kothari Commission, 4. Ad-hoc Inquiry Committee / निम्नलिखित भारतीय समितियों और योजनाओं को उनकी स्थापना के कालानुक्रमिक क्रम में व्यवस्थित कीजिए: 1. कुंजरू समिति, 2. डॉ. तारा चंद समिति, 3. कोठारी आयोग, 4. तदर्थ जांच समिति (Ad-hoc Inquiry Committee)",
+        "topic": "History & Principles of PE",
+        "difficulty": "Hard",
+        "options": [
+          "2 - 4 - 1 - 3",
+          "2 - 1 - 4 - 3",
+          "4 - 2 - 1 - 3",
+          "1 - 2 - 4 - 3"
+        ],
+        "correctIndex": 0,
+        "explanation": "Dr. Tara Chand Committee (1948) -> Ad-hoc Inquiry Committee (1958) -> Kunzru Committee (1959, chaired by Dr. Hridaynath Kunzru) -> Kothari Commission (14 July 1964). / डॉ. तारा चंद समिति (1948) -> तदर्थ जांच समिति (1958) -> कुंजरू समिति (1959, अध्यक्ष डॉ. हृदयनाथ कुंजरू) -> कोठारी आयोग (14 जुलाई 1964)।"
+      },
+      {
+        "num": 45,
+        "question_text": "What is the correct age group targeted under the SAI \"National Sports Talent Contest Scheme (NTC)\" and \"Army Boys Sports Company\"? / SAI की \"राष्ट्रीय खेल प्रतिभा खोज योजना (NTC)\" और \"आर्मी बॉयज स्पोर्ट्स कंपनी\" के अंतर्गत लक्षित सही आयु वर्ग क्या है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "12–18 years / 12–18 वर्ष",
+          "8–14 years / 8–14 वर्ष",
+          "14–19 years / 14–19 वर्ष",
+          "10–16 years / 10–16 वर्ष"
+        ],
+        "correctIndex": 1,
+        "explanation": "Both NTC and Army Boys Sports Company target the 8–14 years age group, whereas the SAI Training Center (STC) scheme targets the 12–18 years age group. / NTC और आर्मी बॉयज स्पोर्ट्स कंपनी दोनों 8–14 वर्ष आयु वर्ग के लिए हैं, जबकि SAI ट्रेनिंग सेंटर (STC) योजना 12–18 वर्ष आयु वर्ग के लिए है।"
+      },
+      {
+        "num": 46,
+        "question_text": "Consider the institutional milestones of LNIPE, Gwalior: 1. Founded in 1957 under Vikram University, Ujjain. 2. Affiliated with Jiwaji University, Gwalior in 1964. 3. Granted Autonomous College status in 1982. 4. Granted Deemed University status in 1995. / LNIPE, ग्वालियर के संस्थागत मील के पत्थरों पर विचार कीजिए: 1. 1957 में विक्रम विश्वविद्यालय, उज्जैन के अंतर्गत स्थापना। 2. 1964 में जीवाजी विश्वविद्यालय, ग्वालियर से संबद्धता। 3. 1982 में स्वायत्त कॉलेज (Autonomous College) का दर्जा। 4. 1995 में डीम्ड विश्वविद्यालय (Deemed University) का दर्जा।",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "1 and 2 only / केवल 1 और 2",
+          "2, 3, and 4 only / केवल 2, 3 और 4",
+          "1, 3, and 4 only / केवल 1, 3 और 4",
+          "1, 2, 3, and 4 / 1, 2, 3 और 4 सभी"
+        ],
+        "correctIndex": 3,
+        "explanation": "All four chronological milestones—1957 (Vikram Univ.), 1964 (Jiwaji Univ.), 1982 (Autonomous), and 1995 (Deemed University)—accurately trace the evolution of LNIPE, Gwalior. / चारों कालानुक्रमिक चरण—1957 (विक्रम विवि), 1964 (जीवाजी विवि), 1982 (स्वायत्त), और 1995 (डीम्ड विवि)—LNIPE, ग्वालियर के विकास को सटीक रूप से दर्शाते हैं।"
+      },
+      {
+        "num": 47,
+        "question_text": "Which of the following pairs of Dronacharya Award inaugural recipients (1985) and their respective sports is INCORRECTLY matched? / द्रोणाचार्य पुरस्कार के प्रथम प्राप्तकर्ताओं (1985) और उनके संबंधित खेलों का निम्नलिखित में से कौन सा युग्म गलत सुमेलित है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Bhalachandra Bhaskar Bhagwat — Wrestling / भालचंद्र भास्कर भागवत — कुश्ती",
+          "Om Prakash Bhardwaj — Boxing / ओम प्रकाश भारद्वाज — मुक्केबाजी",
+          "O.M. Nambiar — Athletics / ओ.एम. नांबियार — एथलेटिक्स",
+          "M.K. Kaul — Hockey / एम.के. कौल — हॉकी"
+        ],
+        "correctIndex": 3,
+        "explanation": "Started in 1985 for coaches (₹15 Lakh + bronze statue of Dronacharya), the first three recipients were B.B. Bhagwat (Wrestling), O.P. Bhardwaj (Boxing), and O.M. Nambiar (Athletics). / कोचों के लिए 1985 में शुरू किए गए द्रोणाचार्य पुरस्कार (15 लाख रुपये + द्रोणाचार्य की कांस्य प्रतिमा) के पहले तीन विजेता बी.बी. भागवत (कुश्ती), ओ.पी. भारद्वाज (मुक्केबाजी) और ओ.एम. नांबियार (एथलेटिक्स) थे।"
+      },
+      {
+        "num": 48,
+        "question_text": "Who among the following were the inaugural recipients of the Dhyan Chand Award for Lifetime Achievement in 2002? 1. Shahuraj Birajdar (Boxing), 2. Ashok Diwan (Hockey), 3. Aparna Ghosh (Basketball), 4. O.M. Nambiar (Athletics) / 2002 में लाइफटाइम अचीवमेंट के लिए ध्यानचंद पुरस्कार के प्रथम प्राप्तकर्ता निम्नलिखित में से कौन थे? 1. शाहुराज बिराजदार (मुक्केबाजी), 2. अशोक दीवान (हॉकी), 3. अपर्णा घोष (बास्केटबॉल), 4. ओ.एम. नांबियार (एथलेटिक्स)",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "1 and 2 only / केवल 1 और 2",
+          "1, 2, and 3 only / केवल 1, 2 और 3",
+          "2, 3, and 4 only / केवल 2, 3 और 4",
+          "1, 3, and 4 only / केवल 1, 3 और 4"
+        ],
+        "correctIndex": 1,
+        "explanation": "Instituted in 2002 with a ₹15 Lakh cash prize for Lifetime Achievement in Sports and Games, the first three recipients were Shahuraj Birajdar, Ashok Diwan, and Aparna Ghosh. / खेलों में आजीवन उपलब्धि के लिए 2002 में शुरू किए गए इस पुरस्कार (नकद राशि 15 लाख रुपये) के पहले तीन प्राप्तकर्ता शाहुराज बिराजदार, अशोक दीवान और अपर्णा घोष थे।"
+      },
+      {
+        "num": 49,
+        "question_text": "Which of the following Olympic awards was started in 1906 by Pierre de Coubertin and is awarded to an institution or association with a record of merit in developing the Olympic movement? / निम्नलिखित में से कौन सा ओलंपिक पुरस्कार 1906 में पियरे डी कोबर्टिन द्वारा शुरू किया गया था और ओलंपिक आंदोलन को सक्रिय रूप से विकसित करने वाले संस्थान या संघ को दिया जाता है?",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "Olympic Order / ओलंपिक ऑर्डर",
+          "Olympic Laurel / ओलंपिक लॉरेल",
+          "Olympic Cup / ओलंपिक कप",
+          "Pierre de Coubertin Medal / पियरे डी कोबर्टिन पदक"
+        ],
+        "correctIndex": 2,
+        "explanation": "The Olympic Cup was instituted in 1906 by Pierre de Coubertin specifically to recognize institutions or associations with a distinguished record of developing the Olympic movement. / ओलंपिक कप की शुरुआत 1906 में पियरे डी कोबर्टिन द्वारा उन संस्थानों या संघों को सम्मानित करने के लिए की गई थी जिनका ओलंपिक आंदोलन के विकास में उत्कृष्ट योगदान रहा हो।"
+      },
+      {
+        "num": 50,
+        "question_text": "Match the International Olympic Awards with the year they were instituted: 1. Olympic Cup — a) 2016, 2. Pierre de Coubertin Medal — b) 1975, 3. Olympic Order — c) 1964, 4. Olympic Laurel — d) 1906 / अंतर्राष्ट्रीय ओलंपिक पुरस्कारों को उनकी स्थापना के वर्ष से सुमेलित कीजिए: 1. ओलंपिक कप — a) 2016, 2. पियरे डी कोबर्टिन पदक — b) 1975, 3. ओलंपिक ऑर्डर — c) 1964, 4. ओलंपिक लॉरेल — d) 1906",
+        "topic": "History & Principles of PE",
+        "difficulty": "Medium",
+        "options": [
+          "1-d, 2-c, 3-b, 4-a",
+          "1-c, 2-d, 3-a, 4-b",
+          "1-d, 2-b, 3-c, 4-a",
+          "1-b, 2-c, 3-d, 4-a"
+        ],
+        "correctIndex": 0,
+        "explanation": "Olympic Cup (1906), Pierre de Coubertin Medal (1964), Olympic Order (1975 — for contributions to the Olympic Movement), and Olympic Laurel (2016 — for achievements in Education, Culture, Development, and Peace through sports). / ओलंपिक कप (1906), पियरे डी कोबर्टिन पदक (1964), ओलंपिक ऑर्डर (1975 — ओलंपिक आंदोलन में योगदान हेतु), और ओलंपिक लॉरेल (2016 — खेलों के माध्यम से शिक्षा, संस्कृति, विकास और शांति में उपलब्धियों हेतु)।"
+      }
+    ]
+  }
+]

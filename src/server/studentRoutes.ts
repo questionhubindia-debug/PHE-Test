@@ -345,6 +345,20 @@ export function registerStudentPlatformRoutes(
           .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
           .slice(0, 4);
 
+        const openLiveCards = cards.filter((c) => c.availability_state === 'open');
+        const liveSorted = [...(openLiveCards.length > 0 ? openLiveCards : cards)].sort(
+          (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
+        );
+        const folderCounts = categories.map((cat) => {
+          const matching = openLiveCards.filter((c) => c.category_id === cat.category_id);
+          return {
+            category_id: cat.category_id,
+            category_name: cat.category_name,
+            test_count: matching.length,
+            question_count: matching.reduce((acc, item) => acc + item.question_count, 0),
+          };
+        });
+
         return {
           featured_tests: featured,
           latest_tests: latest,
@@ -358,6 +372,13 @@ export function registerStudentPlatformRoutes(
             published_tests: cards.length,
             active_subjects: subjects.length,
             approved_questions: totalApprovedQuestions,
+          },
+          live_tests_summary: {
+            total_live_tests: openLiveCards.length,
+            free_tests_count: openLiveCards.filter((c) => c.is_free_mock).length,
+            paid_tests_count: openLiveCards.filter((c) => c.is_paid).length,
+            folder_counts: folderCounts,
+            live_tests: liveSorted.slice(0, 8),
           },
         };
       });

@@ -1,0 +1,1422 @@
+[
+  {
+    "testNumber": 137,
+    "categoryId": "22222222-2222-4222-8222-222222222210",
+    "examName": "UP TGT Communicable & Non-Communicable Diseases Mock Test – Set 137 (Bilingual)",
+    "instructions": "Focused UP TGT Physical Education bilingual CBT mock test on Communicable & Non-Communicable Diseases, pathogens, vaccines, eye defects, and heavy-metal disorders.",
+    "durationMinutes": 60,
+    "createdAt": "2026-12-06T00:00:00.000Z",
+    "questions": [
+      {
+        "num": 1,
+        "question_text": "Which of the following is a viral disease? / निम्नलिखित में से कौन सा एक विषाणुजनित (वायरल) रोग है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Whooping Cough / काली खांसी",
+          "Chicken Pox / चेचक (छोटी माता)",
+          "Malaria / मलेरिया",
+          "Ringworm / दाद"
+        ],
+        "correctIndex": 1,
+        "explanation": "Chicken Pox is a viral disease caused by the Varicella Zoster virus, whereas Whooping Cough is bacterial, Malaria is protozoan, and Ringworm is fungal. / छोटी माता (चिकन पॉक्स) वैरीसेला जोस्टर वायरस से होने वाला विषाणुजनित रोग है, जबकि काली खांसी जीवाणुजनित, मलेरिया प्रोटोजोआ जनित और दाद कवक जनित रोग है।"
+      },
+      {
+        "num": 2,
+        "question_text": "Small Pox is caused by which pathogen? / चेचक (Small Pox) किस रोगजनक के कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Varicella Zoster / वैरीसेला जोस्टर",
+          "Variola Virus / वैरियोला वायरस",
+          "Rhino Virus / राइनो वायरस",
+          "Rubeola Virus / रूबेला वायरस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Small Pox is caused by the Variola Virus, whereas Chicken Pox is caused by Varicella Zoster and Common Cold by Rhino Virus. / चेचक (Small Pox) वैरियोला वायरस के कारण होता है, जबकि छोटी माता वैरीसेला जोस्टर और सामान्य जुकाम राइनो वायरस से होता है।"
+      },
+      {
+        "num": 3,
+        "question_text": "Chicken Pox is caused by which of the following viruses? / छोटी माता (Chicken Pox) निम्नलिखित में से किस वायरस के कारण होती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Varicella Zoster / वैरीसेला जोस्टर",
+          "Variola Virus / वैरियोला वायरस",
+          "Flavi Virus / फ्लेवी वायरस",
+          "Lyssavirus / लिसावायरस"
+        ],
+        "correctIndex": 0,
+        "explanation": "Chicken Pox is caused by the Varicella Zoster virus. / छोटी माता (Chicken Pox) वैरीसेला जोस्टर वायरस के कारण होती है।"
+      },
+      {
+        "num": 4,
+        "question_text": "Common Cold is caused by: / सामान्य जुकाम (Common Cold) किसके कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Rhabdo Virus / रैब्डो वायरस",
+          "Rhino Virus / राइनो वायरस",
+          "Myxovirus parotiditis / मिक्सोवायरस पैरोटिडाइटिस",
+          "Rota virus / रोटा वायरस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Common Cold is a viral upper respiratory infection most commonly caused by the Rhino Virus. / सामान्य जुकाम मुख्य रूप से राइनो वायरस के कारण होने वाला वायरल संक्रमण है।"
+      },
+      {
+        "num": 5,
+        "question_text": "Which of the following is a bacterial disease? / निम्नलिखित में से कौन सा एक जीवाणुजनित (बैक्टीरियल) रोग है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Measles / खसरा",
+          "Diphtheria / डिप्थीरिया (गलघोंटू)",
+          "Sleeping Sickness / निद्रा रोग",
+          "Athlete's Foot / एथलीट फुट"
+        ],
+        "correctIndex": 1,
+        "explanation": "Diphtheria is a bacterial disease caused by Corynebacterium diphtheriae; Measles is viral, Sleeping Sickness is protozoan, and Athlete's Foot is fungal. / डिप्थीरिया (गलघोंटू) कोरीनेबैक्टीरियम डिप्थीरिया नामक जीवाणु से होता है।"
+      },
+      {
+        "num": 6,
+        "question_text": "Athlete's Foot is a fungal disease also known as: / एथलीट फुट एक कवक (फंगल) रोग है जिसे किस नाम से भी जाना जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Hansen's Disease / हैनसेन रोग",
+          "Tinea Pedis / टिनिया पेडिस",
+          "Black Death / काली मौत",
+          "Break Bone Fever / हड्डी तोड़ बुखार"
+        ],
+        "correctIndex": 1,
+        "explanation": "Athlete's Foot is medically known as Tinea Pedis, a superficial fungal skin infection of the foot. / एथलीट फुट एक कवक (फंगल) रोग है जिसे चिकित्सीय रूप से टिनिया पेडिस कहा जाता है।"
+      },
+      {
+        "num": 7,
+        "question_text": "Which of the following is a protozoan disease? / निम्नलिखित में से कौन सा एक प्रोटोजोआ जनित रोग है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Kala Azar / कालाजार",
+          "Tetanus / टिटनेस",
+          "Mumps / गलसुआ (मम्प्स)",
+          "Candidiasis / कैंडिडिआसिस"
+        ],
+        "correctIndex": 0,
+        "explanation": "Kala Azar (Visceral Leishmaniasis) is a protozoan disease caused by Leishmania Donovani; Tetanus is bacterial, Mumps is viral, and Candidiasis is fungal. / कालाजार लीशमैनिया डोनोवानी नामक प्रोटोजोआ से होने वाला रोग है।"
+      },
+      {
+        "num": 8,
+        "question_text": "Rabies is caused by which of the following? / रेबीज निम्नलिखित में से किसके कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Flavi Virus / फ्लेवी वायरस",
+          "Rhabdo Virus / Lyssavirus / रैब्डो या लिसावायरस",
+          "Rubeola Virus / रूबेला वायरस",
+          "Variola Virus / वैरियोला वायरस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Rabies is caused by a Rhabdovirus (genus Lyssavirus), transmitted through the bite of infected animals. / रेबीज रैब्डो वायरस / लिसावायरस के कारण होता है और संक्रमित पशुओं के काटने से फैलता है।"
+      },
+      {
+        "num": 9,
+        "question_text": "Yellow Fever is caused by: / पीत ज्वर (Yellow Fever) किसके कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Rhino Virus / राइनो वायरस",
+          "Flavi Virus / फ्लेवी वायरस",
+          "Rota Virus / रोटा वायरस",
+          "Variola Virus / वैरियोला वायरस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Yellow Fever is caused by an RNA Flavivirus transmitted primarily by Aedes mosquitoes. / पीत ज्वर फ्लेवी वायरस के कारण होता है और एडीज मच्छर द्वारा फैलता है।"
+      },
+      {
+        "num": 10,
+        "question_text": "What is the causative agent of Mumps? / गलसुआ (Mumps) का कारक जीव क्या है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Myxovirus parotiditis / मिक्सोवायरस पैरोटिडाइटिस",
+          "Clostridium Tetani / क्लोस्ट्रीडियम टेटानी",
+          "Yersinia Pestis / यर्सिनिया पेस्टिस",
+          "Treponema Pallidum / ट्रेपोनेमा पैलिडम"
+        ],
+        "correctIndex": 0,
+        "explanation": "Mumps is caused by Myxovirus parotiditis, leading to painful swelling of the parotid salivary glands. / गलसुआ (मम्प्स) मिक्सोवायरस पैरोटिडाइटिस के कारण होता है।"
+      },
+      {
+        "num": 11,
+        "question_text": "Diphtheria is caused by which bacterium? / डिप्थीरिया किस जीवाणु (बैक्टीरिया) के कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Mycobacterium Leprae / माइकोबैक्टीरियम लेप्री",
+          "Corynebacterium diphtheriae / कोरीनेबैक्टीरियम डिप्थीरिया",
+          "Salmonella Typhi / साल्मोनेला टाइफी",
+          "Bordetella Pertussis / बोर्डेटेला पर्टुसिस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Diphtheria is caused by Corynebacterium diphtheriae, affecting the throat and upper respiratory tract. / डिप्थीरिया कोरीनेबैक्टीरियम डिप्थीरिया नामक जीवाणु के कारण होता है।"
+      },
+      {
+        "num": 12,
+        "question_text": "Which organism causes Leprosy? / कुष्ठ रोग (Leprosy) किस जीव के कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Mycobacterium Tuberculosis / माइकोबैक्टीरियम ट्यूबरकुलोसिस",
+          "Mycobacterium Leprae / माइकोबैक्टीरियम लेप्री",
+          "Streptococcus Pneumoniae / स्ट्रेप्टोकोकस निमोनिया",
+          "Yersinia Pestis / यर्सिनिया पेस्टिस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Leprosy (Hansen's Disease) is caused by the bacterium Mycobacterium Leprae. / कुष्ठ रोग (हैनसेन रोग) माइकोबैक्टीरियम लेप्री नामक जीवाणु से होता है।"
+      },
+      {
+        "num": 13,
+        "question_text": "Plague is caused by: / प्लेग किसके कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Yersinia Pestis / यर्सिनिया पेस्टिस",
+          "Clostridium Tetani / क्लोस्ट्रीडियम टेटानी",
+          "Salmonella Typhi / साल्मोनेला टाइफी",
+          "Treponema Pallidum / ट्रेपोनेमा पैलिडम"
+        ],
+        "correctIndex": 0,
+        "explanation": "Plague (historically called Black Death) is caused by the bacterium Yersinia Pestis. / प्लेग यर्सिनिया पेस्टिस नामक जीवाणु के कारण होता है।"
+      },
+      {
+        "num": 14,
+        "question_text": "Syphilis is a bacterial disease caused by: / सिफलिस एक जीवाणुजनित रोग है जो किसके कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Bordetella Pertussis / बोर्डेटेला पर्टुसिस",
+          "Treponema Pallidum / ट्रेपोनेमा पैलिडम",
+          "Streptococcus Pneumoniae / स्ट्रेप्टोकोकस निमोनिया",
+          "Corynebacterium diphtheriae / कोरीनेबैक्टीरियम डिप्थीरिया"
+        ],
+        "correctIndex": 1,
+        "explanation": "Syphilis is a sexually transmitted bacterial infection caused by Treponema Pallidum. / सिफलिस ट्रेपोनेमा पैलिडम नामक जीवाणु के कारण होता है।"
+      },
+      {
+        "num": 15,
+        "question_text": "Whooping Cough is caused by which bacterium? / काली खांसी (Whooping Cough) किस जीवाणु के कारण होती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Bordetella Pertussis / बोर्डेटेला पर्टुसिस",
+          "Clostridium Tetani / क्लोस्ट्रीडियम टेटानी",
+          "Salmonella Typhi / साल्मोनेला टाइफी",
+          "Mycobacterium Leprae / माइकोबैक्टीरियम लेप्री"
+        ],
+        "correctIndex": 0,
+        "explanation": "Whooping Cough (Pertussis) is caused by Bordetella Pertussis and prevented by the DPT vaccine. / काली खांसी बोर्डेटेला पर्टुसिस नामक जीवाणु से होती है।"
+      },
+      {
+        "num": 16,
+        "question_text": "Kala Azar is transmitted by the sandfly and caused by: / कालाजार बालू मक्खी (सैंडफ्लाई) से फैलता है और यह किसके कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Plasmodium Parasite / प्लाज्मोडियम परजीवी",
+          "Leishmania Donovani / लीशमैनिया डोनोवानी",
+          "Norwalk Virus / नॉरवॉक वायरस",
+          "Mycobacterium Tuberculosis / माइकोबैक्टीरियम ट्यूबरकुलोसिस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Kala Azar is caused by the protozoan parasite Leishmania Donovani and transmitted by the sandfly vector. / कालाजार लीशमैनिया डोनोवानी प्रोटोजोआ से होता है और बालू मक्खी द्वारा फैलता है।"
+      },
+      {
+        "num": 17,
+        "question_text": "Which body part is primarily affected by Cholera? / हैजा (Cholera) से शरीर का कौन सा अंग मुख्य रूप से प्रभावित होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Lungs / फेफड़े",
+          "Small Intestine / छोटी आंत",
+          "Throat / गला",
+          "Spleen / प्लीहा (तिल्ली)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Cholera (caused by Vibrio cholerae) primarily affects the small intestine, causing severe watery diarrhea and dehydration. / हैजा मुख्य रूप से छोटी आंत को प्रभावित करता है।"
+      },
+      {
+        "num": 18,
+        "question_text": "Mumps causes swelling primarily in which organ? / गलसुआ (Mumps) मुख्य रूप से किस अंग में सूजन पैदा करता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Parotid gland, Neck, Cheeks / पैरोटिड ग्रंथि, गर्दन, गाल",
+          "Skeletal Muscles / कंकाल की मांसपेशियां",
+          "Retina of Eye / आंख का रेटिना",
+          "Gums and Bones / मसूड़े और हड्डियां"
+        ],
+        "correctIndex": 0,
+        "explanation": "Mumps causes characteristic painful swelling in the parotid salivary glands, neck, and cheeks. / गलसुआ में पैरोटिड ग्रंथि, गर्दन और गालों में सूजन आ जाती है।"
+      },
+      {
+        "num": 19,
+        "question_text": "Glaucoma and Trachoma affect which organ of the human body? / ग्लूकोमा और ट्रेकोमा मानव शरीर के किस अंग को प्रभावित करते हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Ears / कान",
+          "Eyes / आंखें",
+          "Joints / जोड़",
+          "Skin / त्वचा"
+        ],
+        "correctIndex": 1,
+        "explanation": "Both Glaucoma (high intraocular pressure) and Trachoma (Chlamydia infection) affect the human eyes. / ग्लूकोमा और ट्रेकोमा दोनों मानव नेत्र (आंखों) को प्रभावित करने वाले रोग हैं।"
+      },
+      {
+        "num": 20,
+        "question_text": "Retinoblastoma is an eye cancer that begins in the: / रेटिनोब्लास्टोमा एक आंख का कैंसर है जो किस भाग में शुरू होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Cornea / कॉर्निया",
+          "Retina / रेटिना",
+          "Iris / परितारिका (आइरिस)",
+          "Optic Nerve / ऑप्टिक तंत्रिका"
+        ],
+        "correctIndex": 1,
+        "explanation": "Retinoblastoma is an eye cancer originating in the retina, the light-sensitive lining at the back of the eye. / रेटिनोब्लास्टोमा आंख के रेटिना भाग में शुरू होने वाला कैंसर है।"
+      },
+      {
+        "num": 21,
+        "question_text": "Diseases that occur permanently in a particular region or population (e.g., Malaria, Typhoid) are called: / किसी विशेष क्षेत्र या जनसंख्या में स्थायी रूप से पाए जाने वाले रोगों (जैसे मलेरिया, टाइफाइड) को क्या कहा जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Pandemic Diseases / वैश्विक महामारी रोग",
+          "Endemic Diseases / स्थानिक (एंडेमिक) रोग",
+          "Sporadic Diseases / छिटपुट (स्पोराडिक) रोग",
+          "Psychosomatic Diseases / मनोदैहिक रोग"
+        ],
+        "correctIndex": 1,
+        "explanation": "Endemic diseases remain constantly present in a specific geographical region or population, whereas pandemics spread globally. / किसी विशेष क्षेत्र में स्थायी रूप से मौजूद रोगों को स्थानिक (Endemic) रोग कहा जाता है।"
+      },
+      {
+        "num": 22,
+        "question_text": "What is the incubation period of COVID-19? / कोविड-19 (COVID-19) की ऊष्मायन अवधि (Incubation Period) क्या है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "1 – 2 Days / 1 – 2 दिन",
+          "14 Days / 14 दिन",
+          "14 – 24 Days / 14 – 24 दिन",
+          "Months – 10 Years / महीने – 10 वर्ष"
+        ],
+        "correctIndex": 1,
+        "explanation": "The standard upper incubation period for COVID-19 (SARS-CoV-2) is up to 14 days. / कोविड-19 की मानक ऊष्मायन अवधि 14 दिन मानी जाती है।"
+      },
+      {
+        "num": 23,
+        "question_text": "What is the incubation period of Chicken Pox? / छोटी माता (Chicken Pox) की ऊष्मायन अवधि क्या है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "2 – 6 Days / 2 – 6 दिन",
+          "14 – 16 Days / 14 – 16 दिन",
+          "1 – 4 Days / 1 – 4 दिन",
+          "4 – 7 Days / 4 – 7 दिन"
+        ],
+        "correctIndex": 1,
+        "explanation": "Chicken Pox typically has an incubation period of 14 to 16 days after exposure to Varicella Zoster. / छोटी माता की ऊष्मायन अवधि सामान्यतः 14 से 16 दिन होती है।"
+      },
+      {
+        "num": 24,
+        "question_text": "Which disease has an incubation period ranging from Months to 10 Years? / किस रोग की ऊष्मायन अवधि महीनों से लेकर 10 वर्ष तक होती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Cholera / हैजा",
+          "HIV / एचआईवी (HIV)",
+          "Swine Flu / स्वाइन फ्लू",
+          "Measles / खसरा"
+        ],
+        "correctIndex": 1,
+        "explanation": "HIV can remain latent for months up to 10 years before progressing to symptomatic AIDS. / एचआईवी (HIV) की ऊष्मायन अवधि महीनों से लेकर 10 वर्ष तक हो सकती है।"
+      },
+      {
+        "num": 25,
+        "question_text": "Hypertension and Diabetes are classified under which category of diseases? / उच्च रक्तचाप (हाइपरटेंशन) और मधुमेह (डायबिटीज) को किस श्रेणी के रोगों में वर्गीकृत किया गया है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Contagious Diseases / संक्रामक रोग",
+          "Psychosomatic Diseases / मनोदैहिक (साइकोसोमैटिक) रोग",
+          "Protozoan Diseases / प्रोटोजोआ रोग",
+          "Fungal Diseases / कवक रोग"
+        ],
+        "correctIndex": 1,
+        "explanation": "Hypertension and Diabetes are non-communicable lifestyle/psychosomatic disorders influenced by mental stress and physiological factors. / उच्च रक्तचाप और मधुमेह मनोदैहिक (Psychosomatic) रोगों की श्रेणी में आते हैं।"
+      },
+      {
+        "num": 26,
+        "question_text": "Which type of Hepatitis is also known as \"Infectious Hepatitis\" and spreads via the fecal-oral route? / किस प्रकार के हेपेटाइटिस को \"संक्रामक हेपेटाइटिस\" कहा जाता है और यह मल-मौखिक मार्ग से फैलता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Hepatitis A / हेपेटाइटिस A",
+          "Hepatitis B / हेपेटाइटिस B",
+          "Hepatitis C / हेपेटाइटिस C",
+          "Hepatitis D / हेपेटाइटिस D"
+        ],
+        "correctIndex": 0,
+        "explanation": "Hepatitis A (HAV) is known as Infectious Hepatitis and spreads via contaminated food and water (fecal-oral route). / हेपेटाइटिस A को संक्रामक हेपेटाइटिस कहा जाता है और यह मल-मौखिक मार्ग से फैलता है।"
+      },
+      {
+        "num": 27,
+        "question_text": "Which Hepatitis virus is a DNA virus and causes \"Serum Hepatitis\"? / कौन सा हेपेटाइटिस वायरस एक डीएनए (DNA) वायरस है और \"सीरम हेपेटाइटिस\" का कारण बनता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "HAV",
+          "HBV",
+          "HCV",
+          "HEV"
+        ],
+        "correctIndex": 1,
+        "explanation": "Hepatitis B Virus (HBV) is a double-stranded DNA virus responsible for Serum Hepatitis. / हेपेटाइटिस B वायरस (HBV) एक DNA वायरस है जो सीरम हेपेटाइटिस का कारण बनता है।"
+      },
+      {
+        "num": 28,
+        "question_text": "Which type of Hepatitis is also called the \"Silent Killer\" and \"Post-Transfusion Hepatitis\"? / किस प्रकार के हेपेटाइटिस को \"साइलेंट किलर\" और \"पोस्ट-ट्रांसफ्यूजन हेपेटाइटिस\" भी कहा जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Hard",
+        "options": [
+          "Hepatitis A / हेपेटाइटिस A",
+          "Hepatitis B / हेपेटाइटिस B",
+          "Hepatitis C / हेपेटाइटिस C",
+          "Hepatitis E / हेपेटाइटिस E"
+        ],
+        "correctIndex": 2,
+        "explanation": "Hepatitis C often progresses silently without early symptoms and was historically linked to blood transfusions. / हेपेटाइटिस C को साइलेंट किलर और पोस्ट-ट्रांसफ्यूजन हेपेटाइटिस भी कहा जाता है।"
+      },
+      {
+        "num": 29,
+        "question_text": "Hepatitis D is also known as: / हेपेटाइटिस D को किस अन्य नाम से भी जाना जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Endemic Hepatitis / स्थानिक हेपेटाइटिस",
+          "Delta Hepatitis / डेल्टा हेपेटाइटिस",
+          "Infectious Hepatitis / संक्रामक हेपेटाइटिस",
+          "Serum Hepatitis / सीरम हेपेटाइटिस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Hepatitis D is called Delta Hepatitis and requires co-infection with Hepatitis B to replicate. / हेपेटाइटिस D को डेल्टा हेपेटाइटिस कहा जाता है।"
+      },
+      {
+        "num": 30,
+        "question_text": "In Myopia (Near-Sightedness), where is the image of a distant object formed? / निकट दृष्टि दोष (Myopia) में दूर की वस्तु का प्रतिबिंब कहाँ बनता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Behind the retina / रेटिना के पीछे",
+          "In front of the retina / रेटिना के सामने",
+          "Directly on the retina / सीधे रेटिना पर",
+          "On the cornea / कॉर्निया पर"
+        ],
+        "correctIndex": 1,
+        "explanation": "In Myopia, the image of a distant object focuses in front of the retina and is corrected using a concave lens. / निकट दृष्टि दोष में दूर की वस्तु का प्रतिबिंब रेटिना के सामने बनता है और इसे अवतल लेंस से ठीक किया जाता है।"
+      },
+      {
+        "num": 31,
+        "question_text": "Which lens is used to correct Hypermetropia (Farsightedness)? / दूर दृष्टि दोष (Hypermetropia) को ठीक करने के लिए किस लेंस का उपयोग किया जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Concave lens / अवतल लेंस",
+          "Convex lens / उत्तल लेंस",
+          "Cylindrical lens / बेलनाकार लेंस",
+          "Bifocal lens / द्विफोकसी लेंस"
+        ],
+        "correctIndex": 1,
+        "explanation": "Hypermetropia causes images to form behind the retina and is corrected with a convex (converging) lens. / दूर दृष्टि दोष (Hypermetropia) को ठीक करने के लिए उत्तल लेंस का उपयोग किया जाता है।"
+      },
+      {
+        "num": 32,
+        "question_text": "Astigmatism occurs when the cornea is not perfectly spherical and is corrected using: / अबिंदुकता (Astigmatism) तब होती है जब कॉर्निया पूरी तरह गोल नहीं होता, इसे किस लेंस से ठीक किया जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Concave lenses / अवतल लेंस",
+          "Convex lenses / उत्तल लेंस",
+          "Cylindrical lenses / बेलनाकार लेंस",
+          "Plane glass / समतल कांच"
+        ],
+        "correctIndex": 2,
+        "explanation": "Astigmatism arises from uneven corneal curvature and is corrected using cylindrical lenses. / अबिंदुकता को बेलनाकार (Cylindrical) लेंस द्वारा ठीक किया जाता है।"
+      },
+      {
+        "num": 33,
+        "question_text": "Presbyopia occurs with aging due to: / जरादूरदर्शिता (Presbyopia) बढ़ती उम्र के साथ किस कारण होती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Increase in eyeball length / नेत्रगोलक की लंबाई बढ़ने से",
+          "Weakening of ciliary muscles and diminishing flexibility of crystalline lens / पक्ष्माभी मांसपेशियों के कमजोर होने और लेंस का लचीलापन कम होने से",
+          "Bacterial infection of retina / रेटिना में जीवाणु संक्रमण से",
+          "Deficiency of Vitamin B12 / विटामिन B12 की कमी से"
+        ],
+        "correctIndex": 1,
+        "explanation": "Presbyopia is age-related loss of accommodation caused by weakening ciliary muscles and reduced elasticity of the eye lens. / जरादूरदर्शिता पक्ष्माभी मांसपेशियों के कमजोर होने और नेत्र लेंस का लचीलापन कम होने से होती है।"
+      },
+      {
+        "num": 34,
+        "question_text": "The BCG vaccine provides protection against which disease? / बीसीजी (BCG) का टीका किस रोग से सुरक्षा प्रदान करता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Rotavirus / रोटावायरस",
+          "Tuberculosis (TB) / क्षय रोग (टीबी)",
+          "Tetanus / टिटनेस",
+          "Rubella / रूबेला"
+        ],
+        "correctIndex": 1,
+        "explanation": "BCG (Bacillus Calmette-Guérin) vaccine protects against Tuberculosis (TB). / बीसीजी का टीका क्षय रोग (टीबी) से सुरक्षा प्रदान करता है।"
+      },
+      {
+        "num": 35,
+        "question_text": "DPT vaccine protects against Diphtheria, Tetanus, and: / डीपीटी (DPT) का टीका डिप्थीरिया, टिटनेस और किस रोग से बचाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Polio / पोलियो",
+          "Whooping Cough / काली खांसी",
+          "Measles / खसरा",
+          "Mumps / गलसुआ"
+        ],
+        "correctIndex": 1,
+        "explanation": "DPT stands for Diphtheria, Pertussis (Whooping Cough), and Tetanus. / डीपीटी (DPT) का टीका डिप्थीरिया, पर्टुसिस (काली खांसी) और टिटनेस से बचाता है।"
+      },
+      {
+        "num": 36,
+        "question_text": "World Tuberculosis Day is observed every year on: / विश्व क्षय रोग (टीबी) दिवस प्रतिवर्ष कब मनाया जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "7 April / 7 अप्रैल",
+          "24 March / 24 मार्च",
+          "19 May / 19 मई",
+          "1 December / 1 दिसंबर"
+        ],
+        "correctIndex": 1,
+        "explanation": "World Tuberculosis Day is observed globally every year on 24 March to mark Dr. Robert Koch's discovery of the TB bacterium. / विश्व क्षय रोग दिवस हर वर्ष 24 मार्च को मनाया जाता है।"
+      },
+      {
+        "num": 37,
+        "question_text": "When is World Health Day celebrated? / विश्व स्वास्थ्य दिवस कब मनाया जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "9 January / 9 जनवरी",
+          "7 April / 7 अप्रैल",
+          "5 June / 5 जून",
+          "20 October / 20 अक्टूबर"
+        ],
+        "correctIndex": 1,
+        "explanation": "World Health Day is celebrated on 7 April every year, marking the founding of WHO in 1948. / विश्व स्वास्थ्य दिवस प्रतिवर्ष 7 अप्रैल को मनाया जाता है।"
+      },
+      {
+        "num": 38,
+        "question_text": "Who is known as the \"Father of Medicine\"? / \"चिकित्सा का जनक\" (Father of Medicine) किसे कहा जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Charak / चरक",
+          "Hippocrates / हिप्पोक्रेट्स",
+          "Edward Jenner / एडवर्ड जेनर",
+          "Louis Pasteur / लुई पाश्चर"
+        ],
+        "correctIndex": 1,
+        "explanation": "Ancient Greek physician Hippocrates is universally regarded as the Father of Medicine. / यूनानी चिकित्सक हिप्पोक्रेट्स को चिकित्सा का जनक कहा जाता है।"
+      },
+      {
+        "num": 39,
+        "question_text": "Who discovered the first vaccine (Small Pox vaccine)? / पहले टीके (चेचक के टीके) की खोज किसने की थी?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Dr. Jonas Salk / डॉ. जोनास साल्क",
+          "Edward Jenner / एडवर्ड जेनर",
+          "Louis Pasteur / लुई पाश्चर",
+          "Albert Calmette / अल्बर्ट कैलमेट"
+        ],
+        "correctIndex": 1,
+        "explanation": "Edward Jenner pioneered the world's first vaccine (Small Pox vaccine) in 1796. / एडवर्ड जेनर ने चेचक के पहले टीके की खोज की थी।"
+      },
+      {
+        "num": 40,
+        "question_text": "Polio vaccine was invented by: / पोलियो के टीके का आविष्कार किसने किया था?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Louis Pasteur / लुई पाश्चर",
+          "Dr. Jonas Salk / डॉ. जोनास साल्क",
+          "Camille Guerin / केमिली गुएरिन",
+          "Edward Jenner / एडवर्ड जेनर"
+        ],
+        "correctIndex": 1,
+        "explanation": "Dr. Jonas Salk developed the first successful inactivated Polio vaccine in the 1950s. / डॉ. जोनास साल्क ने पोलियो के टीके का आविष्कार किया था।"
+      },
+      {
+        "num": 41,
+        "question_text": "Dengue spreads through the bite of which mosquito? / डेंगू किस मच्छर के काटने से फैलता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Anopheles Mosquito / एनोफिलीज मच्छर",
+          "Aedes Mosquito (Female) / मादा एडीज मच्छर",
+          "Sandfly / बालू मक्खी",
+          "Tsetse Fly / सी-सी मक्खी"
+        ],
+        "correctIndex": 1,
+        "explanation": "Dengue virus spreads through the bite of an infected female Aedes aegypti mosquito. / डेंगू मादा एडीज मच्छर के काटने से फैलता है।"
+      },
+      {
+        "num": 42,
+        "question_text": "Which of the following is a genetic disorder that mostly affects the lungs, pancreas, kidney, and digestive system? / निम्नलिखित में से कौन सा एक आनुवंशिक विकार है जो मुख्य रूप से फेफड़ों, अग्न्याशय, गुर्दे और पाचन तंत्र को प्रभावित करता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Cystic Fibrosis / सिस्टिक फाइब्रोसिस",
+          "Parkinson's Disease / पार्किंसंस रोग",
+          "Osteoporosis / ऑस्टियोपोरोसिस",
+          "Rickets / रिकेट्स (सूखा रोग)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Cystic Fibrosis is a hereditary disorder causing thick mucus buildup in the lungs, pancreas, and digestive tract. / सिस्टिक फाइब्रोसिस एक आनुवंशिक विकार है जो मुख्य रूप से फेफड़ों, अग्न्याशय, गुर्दे और पाचन तंत्र को प्रभावित करता है।"
+      },
+      {
+        "num": 43,
+        "question_text": "\"Bull neck\" is a characteristic symptom that occurs in: / \"बुल नेक\" (गर्दन में सूजन) किस रोग का एक प्रमुख लक्षण है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Diphtheria / डिप्थीरिया",
+          "Plague / प्लेग",
+          "Kala Azar / कालाजार",
+          "Arthritis / गठिया (आर्थराइटिस)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Severe cervical lymphadenopathy producing a \"bull neck\" appearance is a hallmark of Diphtheria. / गर्दन में सूजन (बुल नेक) डिप्थीरिया रोग का एक विशिष्ट लक्षण है।"
+      },
+      {
+        "num": 44,
+        "question_text": "Which disease is also known as \"Break bone fever\"? / किस रोग को \"हड्डी तोड़ बुखार\" (Break bone fever) के नाम से भी जाना जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Measles / खसरा",
+          "Dengue / डेंगू",
+          "Plague / प्लेग",
+          "Kala Azar / कालाजार"
+        ],
+        "correctIndex": 1,
+        "explanation": "Dengue fever is called \"Break bone fever\" because of the severe joint and muscle pains it produces. / तीव्र जोड़ों और मांसपेशियों के दर्द के कारण डेंगू को हड्डी तोड़ बुखार कहा जाता है।"
+      },
+      {
+        "num": 45,
+        "question_text": "Itai-Itai disease is caused by poisoning from which heavy metal? / इटाई-इटाई रोग किस भारी धातु की विषाक्तता के कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Mercury / पारा (मरकरी)",
+          "Cadmium / कैडमियम",
+          "Arsenic / आर्सेनिक",
+          "Nitrate / नाइट्रेट"
+        ],
+        "correctIndex": 1,
+        "explanation": "Itai-Itai disease (severe bone softening and kidney failure) is caused by Cadmium poisoning. / इटाई-इटाई रोग कैडमियम (Cadmium) धातु की विषाक्तता के कारण होता है।"
+      },
+      {
+        "num": 46,
+        "question_text": "Minamata disease is caused by: / मिनामाता रोग किसके कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Cadmium / कैडमियम",
+          "Mercury / पारा (मरकरी)",
+          "Arsenic / आर्सेनिक",
+          "Nitrate / नाइट्रेट"
+        ],
+        "correctIndex": 1,
+        "explanation": "Minamata disease is a neurological syndrome caused by severe Mercury (methylmercury) poisoning. / मिनामाता रोग पारा (Mercury) की विषाक्तता से होता है।"
+      },
+      {
+        "num": 47,
+        "question_text": "Blue Baby Syndrome is caused by excess of which chemical in water? / ब्लू बेबी सिंड्रोम पानी में किस रसायन की अधिकता के कारण होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Arsenic / आर्सेनिक",
+          "Nitrate / नाइट्रेट",
+          "Mercury / पारा (मरकरी)",
+          "Cadmium / कैडमियम"
+        ],
+        "correctIndex": 1,
+        "explanation": "Blue Baby Syndrome (methemoglobinemia) occurs in infants due to excess Nitrates in drinking water. / ब्लू बेबी सिंड्रोम पीने के पानी में नाइट्रेट की अधिकता के कारण होता है।"
+      },
+      {
+        "num": 48,
+        "question_text": "In which year was India declared a Polio-free country? / भारत को किस वर्ष पोलियो-मुक्त देश घोषित किया गया था?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "March 2012 / मार्च 2012",
+          "March 2014 / मार्च 2014",
+          "April 2016 / अप्रैल 2016",
+          "June 2010 / जून 2010"
+        ],
+        "correctIndex": 1,
+        "explanation": "WHO officially certified India and the South-East Asia Region Polio-free on 27 March 2014. / विश्व स्वास्थ्य संगठन ने मार्च 2014 में भारत को पोलियो-मुक्त देश घोषित किया था।"
+      },
+      {
+        "num": 49,
+        "question_text": "Which diagnostic test is used to detect Typhoid? / टाइफाइड का पता लगाने के लिए किस नैदानिक परीक्षण (टेस्ट) का उपयोग किया जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Mantoux Test / मैन्टौक्स टेस्ट",
+          "Widal Test / विडाल टेस्ट",
+          "Western Blot Test / वेस्टर्न ब्लॉट टेस्ट",
+          "Wayson Stain Test / वेसन स्टेन टेस्ट"
+        ],
+        "correctIndex": 1,
+        "explanation": "The Widal Test is the standard serological diagnostic test for Typhoid fever (Salmonella Typhi). / टाइफाइड के निदान के लिए विडाल टेस्ट (Widal Test) का उपयोग किया जाता है।"
+      },
+      {
+        "num": 50,
+        "question_text": "The Mantoux Test is used for the diagnosis of which disease? / मैन्टौक्स टेस्ट (Mantoux Test) का उपयोग किस रोग के निदान के लिए किया जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "AIDS / एड्स",
+          "Tuberculosis (T.B) / क्षय रोग (टीबी)",
+          "Plague / प्लेग",
+          "Typhoid / टाइफाइड"
+        ],
+        "correctIndex": 1,
+        "explanation": "The Mantoux tuberculin skin test screens for Tuberculosis (T.B) exposure and infection. / मैन्टौक्स टेस्ट का उपयोग क्षय रोग (टीबी) की जांच के लिए किया जाता है।"
+      }
+    ]
+  },
+  {
+    "testNumber": 138,
+    "categoryId": "22222222-2222-4222-8222-222222222210",
+    "examName": "UP TGT Health Education & Nutrition Mock Test – Set 138 (Bilingual)",
+    "instructions": "Focused UP TGT Physical Education bilingual CBT mock test on Health Education, Nutrition, Metabolism, Carbohydrates, Proteins, Fats, Vitamins, Minerals, Water, and Cholesterol.",
+    "durationMinutes": 60,
+    "createdAt": "2026-12-06T00:01:00.000Z",
+    "questions": [
+      {
+        "num": 1,
+        "question_text": "According to the World Health Organization (WHO), Health is defined as: / विश्व स्वास्थ्य संगठन (WHO) के अनुसार, स्वास्थ्य (Health) को किस प्रकार परिभाषित किया गया है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Merely the absence of diseases / केवल रोगों की अनुपस्थिति",
+          "Physical fitness and muscular strength only / केवल शारीरिक फिटनेस और मांसपेशीय शक्ति",
+          "A state of complete physical, mental and social well-being and not merely the absence of diseases / पूर्ण शारीरिक, मानसिक और सामाजिक कल्याण की स्थिति, न कि केवल रोगों की अनुपस्थिति",
+          "The ability to perform daily exercise without fatigue / बिना थकान के दैनिक व्यायाम करने की क्षमता"
+        ],
+        "correctIndex": 2,
+        "explanation": "According to WHO, Health is complete physical, mental, and social well-being (not merely absence of disease), while Health Education is a combination of learning experiences designed to help individuals and communities improve their health by increasing knowledge. / WHO के अनुसार स्वास्थ्य पूर्ण शारीरिक, मानसिक और सामाजिक कल्याण की स्थिति है, जबकि स्वास्थ्य शिक्षा ज्ञान बढ़ाकर स्वास्थ्य सुधारने वाले शिक्षण अनुभवों का संयोजन है।"
+      },
+      {
+        "num": 2,
+        "question_text": "Who is regarded as the \"Father of Nutrition\"? / \"पोषण का जनक\" (Father of Nutrition) किसे माना जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Berzelius / बर्ज़ीलियस",
+          "Antoine Lavoisier / एंटोनी लावोज़ियर",
+          "Clark Hull / क्लार्क हल",
+          "Abraham Maslow / अब्राहम मैस्लो"
+        ],
+        "correctIndex": 1,
+        "explanation": "Antoine Lavoisier is known as the Father of Nutrition; Nutrition is the process of taking food into the body and absorbing its nutrients. / एंटोनी लावोज़ियर को पोषण का जनक कहा जाता है; पोषण भोजन ग्रहण करने और उसमें मौजूद पोषक तत्वों को अवशोषित करने की प्रक्रिया है।"
+      },
+      {
+        "num": 3,
+        "question_text": "Where is the National Institute of Nutrition (NIN) located, and in which year was the National Nutritional Policy adopted by the Government of India? / राष्ट्रीय पोषण संस्थान (NIN) कहाँ स्थित है, और भारत सरकार द्वारा राष्ट्रीय पोषण नीति किस वर्ष अपनाई गई थी?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "New Delhi; 1984 / नई दिल्ली; 1984",
+          "Hyderabad; 1993 / हैदराबाद; 1993",
+          "Patiala; 1961 / पटियाला; 1961",
+          "Kolkata; 1954 / कोलकाता; 1954"
+        ],
+        "correctIndex": 1,
+        "explanation": "The National Institute of Nutrition is located in Hyderabad, and the National Nutritional Policy was adopted by the Government in 1993. / राष्ट्रीय पोषण संस्थान हैदराबाद में स्थित है, और सरकार द्वारा राष्ट्रीय पोषण नीति को 1993 में अपनाया गया था।"
+      },
+      {
+        "num": 4,
+        "question_text": "Which type of diet is specifically modified to meet the special nutritional needs of a sick person? / बीमार व्यक्ति की विशेष पोषण संबंधी आवश्यकताओं को पूरा करने के लिए संशोधित किए गए आहार को क्या कहा जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Balanced Diet / संतुलित आहार",
+          "Therapeutic Diet / उपचारात्मक आहार (Therapeutic Diet)",
+          "Regulatory Diet / नियामक आहार",
+          "Ketogenic Diet / कीटोजेनिक आहार"
+        ],
+        "correctIndex": 1,
+        "explanation": "A Therapeutic Diet modifies food to meet a sick person's special nutritional needs, whereas a Balanced Diet provides a variety of foods with adequate nutrients for good health. / उपचारात्मक आहार बीमार व्यक्ति की विशेष पोषण जरूरतों के अनुसार संशोधित भोजन है, जबकि संतुलित आहार अच्छे स्वास्थ्य के लिए पर्याप्त पोषक तत्व प्रदान करता है।"
+      },
+      {
+        "num": 5,
+        "question_text": "What is the difference between \"Wasting\" and \"Stunting\" in child malnutrition? / बाल कुपोषण में \"वेस्टिंग\" (Wasting) और \"स्टंटिंग\" (Stunting) के बीच क्या अंतर है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Wasting is low height for age; Stunting is acute weight loss / वेस्टिंग आयु के अनुसार कम ऊंचाई है; स्टंटिंग तीव्र वजन घटने की स्थिति है",
+          "Wasting is weight loss due to acute food shortage; Stunting is low height for age due to lack of food / वेस्टिंग भोजन की तीव्र कमी से वजन घटना है; स्टंटिंग भोजन की कमी से आयु के अनुसार कम ऊंचाई है",
+          "Both refer to excess vitamin intake / दोनों अतिरिक्त विटामिन सेवन को दर्शाते हैं",
+          "Both occur only in adults / दोनों केवल वयस्कों में होते हैं"
+        ],
+        "correctIndex": 1,
+        "explanation": "Malnutrition is impairment of health from deficiency, excess, or imbalance of nutrients; Wasting is acute weight loss from sudden food shortage, while Stunting is low height for age. / कुपोषण पोषक तत्वों की कमी, अधिकता या असंतुलन से स्वास्थ्य की क्षति है; वेस्टिंग तीव्र भोजन कमी से वजन घटना है, जबकि स्टंटिंग आयु के अनुसार कम ऊंचाई है।"
+      },
+      {
+        "num": 6,
+        "question_text": "How do Anabolism and Catabolism differ in human metabolism? / मानव चयापचय (Metabolism) में उपचय (Anabolism) और अपचय (Catabolism) किस प्रकार भिन्न हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Anabolism breaks down glycogen into glucose; Catabolism builds large molecules / उपचय ग्लाइकोजन को ग्लूकोज में तोड़ता है; अपचय बड़े अणु बनाता है",
+          "Anabolism builds large molecules from small ones and requires energy (e.g., glycogen formation); Catabolism breaks down large molecules and releases energy (e.g., glycogen to glucose) / उपचय छोटे अणुओं से बड़े अणु बनाता है व ऊर्जा लेता है (जैसे ग्लाइकोजन निर्माण); अपचय बड़े अणुओं को तोड़ता है व ऊर्जा मुक्त करता है (जैसे ग्लाइकोजन से ग्लूकोज)",
+          "Both require energy and never release energy / दोनों को ऊर्जा की आवश्यकता होती है और कभी ऊर्जा मुक्त नहीं होती",
+          "Neither occurs inside the human body / दोनों मानव शरीर के अंदर नहीं होते"
+        ],
+        "correctIndex": 1,
+        "explanation": "Metabolism encompasses physical and chemical changes over food: Anabolism is constructive (builds glycogen, requires energy), while Catabolism is destructive (breaks glycogen into glucose, releases energy). / चयापचय भोजन पर होने वाले भौतिक व रासायनिक परिवर्तन हैं: उपचय निर्माणात्मक है (ग्लाइकोजन निर्माण, ऊर्जा लेता है), जबकि अपचय विखंडनात्मक है (ग्लाइकोजन से ग्लूकोज, ऊर्जा मुक्त करता है)।"
+      },
+      {
+        "num": 7,
+        "question_text": "Match the Food Components with their functional categories: 1. Energy-giving food (a. Water), 2. Body-building food (b. Vitamins and Minerals), 3. Protective food (c. Protein), 4. Regulatory food (d. Carbohydrates, Fat) / खाद्य घटकों को उनकी कार्यात्मक श्रेणियों से सुमेलित कीजिए: 1. ऊर्जा देने वाला भोजन (a. जल), 2. शरीर निर्माण करने वाला भोजन (b. विटामिन और खनिज), 3. सुरक्षात्मक भोजन (c. प्रोटीन), 4. नियामक भोजन (d. कार्बोहाइड्रेट, वसा)",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1-d, 2-c, 3-b, 4-a",
+          "1-c, 2-d, 3-a, 4-b",
+          "1-d, 2-b, 3-c, 4-a",
+          "1-a, 2-c, 3-b, 4-d"
+        ],
+        "correctIndex": 0,
+        "explanation": "Macro-nutrients (Carbohydrates, Proteins, Fats) provide energy and build tissue, while Micro-nutrients (Vitamins, Minerals) protect the body and Water regulates bodily processes. / स्थूल पोषक तत्व (कार्बोहाइड्रेट, प्रोटीन, वसा) ऊर्जा व निर्माण देते हैं, सूक्ष्म पोषक तत्व (विटामिन, खनिज) सुरक्षा करते हैं और जल नियामक कार्य करता है।"
+      },
+      {
+        "num": 8,
+        "question_text": "What is the recommended daily ratio of Carbohydrate, Fat, and Protein in our body requirement? / हमारे शरीर की आवश्यकता में कार्बोहाइड्रेट, वसा और प्रोटीन का अनुशंसित अनुपात क्या है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Carbohydrate: 57%, Fat: 30%, Protein: 13% / कार्बोहाइड्रेट: 57%, वसा: 30%, प्रोटीन: 13%",
+          "Carbohydrate: 40%, Fat: 40%, Protein: 20% / कार्बोहाइड्रेट: 40%, वसा: 40%, प्रोटीन: 20%",
+          "Carbohydrate: 70%, Fat: 15%, Protein: 15% / कार्बोहाइड्रेट: 70%, वसा: 15%, प्रोटीन: 15%",
+          "Carbohydrate: 50%, Fat: 25%, Protein: 25% / कार्बोहाइड्रेट: 50%, वसा: 25%, प्रोटीन: 25%"
+        ],
+        "correctIndex": 0,
+        "explanation": "Food energy is measured in Calorie or Kilocalorie (1 Kilocalorie = 1000 Calories), with body energy requirement split as 57% Carbohydrate, 30% Fat, and 13% Protein. / भोजन की ऊर्जा को कैलोरी या किलोकैलोरी (1 किलोकैलोरी = 1000 कैलोरी) में मापा जाता है, और शरीर की ऊर्जा आवश्यकता 57% कार्बोहाइड्रेट, 30% वसा और 13% प्रोटीन है।"
+      },
+      {
+        "num": 9,
+        "question_text": "According to the Daily Energy Requirement formula, how many total calories per day does a 50 kg athlete who performs 2 hours of extra workout require? / दैनिक ऊर्जा आवश्यकता सूत्र के अनुसार, 50 किलोग्राम वजन वाले एक एथलीट को जो 2 घंटे अतिरिक्त वर्कआउट करता है, प्रतिदिन कुल कितनी कैलोरी की आवश्यकता होती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Hard",
+        "options": [
+          "1560 Calories / 1560 कैलोरी",
+          "2410 Calories / 2410 कैलोरी",
+          "850 Calories / 850 कैलोरी",
+          "3000 Calories / 3000 कैलोरी"
+        ],
+        "correctIndex": 1,
+        "explanation": "Basic requirement is 1.3 cal/kg/hr × 24 hr × 50 kg = 1560 Calories; Extra workout requirement is 8.5 cal/kg/hr × 2 hr × 50 kg = 850 Calories; Total = 1560 + 850 = 2410 Calories/day. / बुनियादी आवश्यकता = 1.3 × 24 × 50 = 1560 कैलोरी; अतिरिक्त वर्कआउट = 8.5 × 2 × 50 = 850 कैलोरी; कुल = 1560 + 850 = 2410 कैलोरी/दिन।"
+      },
+      {
+        "num": 10,
+        "question_text": "How much total carbohydrate does the human body store, and how is it distributed between muscles and the liver? / मानव शरीर कुल कितना कार्बोहाइड्रेट संग्रहीत करता है, और यह मांसपेशियों और यकृत (लिवर) में किस प्रकार वितरित होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "500 grams total: 400 grams in Muscles and 100 grams in Liver / कुल 500 ग्राम: मांसपेशियों में 400 ग्राम और यकृत में 100 ग्राम",
+          "500 grams total: 100 grams in Muscles and 400 grams in Liver / कुल 500 ग्राम: मांसपेशियों में 100 ग्राम और यकृत में 400 ग्राम",
+          "1000 grams total: 700 grams in Muscles and 300 grams in Liver / कुल 1000 ग्राम: मांसपेशियों में 700 ग्राम और यकृत में 300 ग्राम",
+          "250 grams total: 150 grams in Muscles and 100 grams in Liver / कुल 250 ग्राम: मांसपेशियों में 150 ग्राम और यकृत में 100 ग्राम"
+        ],
+        "correctIndex": 0,
+        "explanation": "1 gram of carbohydrate gives 4 Calories, an athlete needs 60–65% carbohydrates, and the body stores 500 g as glycogen (400 g in muscles, 100 g in liver), while excess is converted to fat in adipose tissue. / 1 ग्राम कार्बोहाइड्रेट 4 कैलोरी देता है; शरीर 500 ग्राम ग्लाइकोजन संग्रहीत करता है (मांसपेशियों में 400 ग्राम, यकृत में 100 ग्राम), और अतिरिक्त कार्बोहाइड्रेट वसा में बदल जाता है।"
+      },
+      {
+        "num": 11,
+        "question_text": "Which monosaccharide is known as the \"sweetest of all sugars\" and is also called \"Fruit sugar\"? / किस मोनोसैकेराइड को \"सभी शर्कराओं में सबसे मीठी\" (Sweetest of all sugars) और \"फल शर्करा\" (Fruit sugar) कहा जाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Glucose / ग्लूकोज",
+          "Fructose / फ्रुक्टोज",
+          "Galactose / गैलेक्टोज",
+          "Maltose / माल्टोज"
+        ],
+        "correctIndex": 1,
+        "explanation": "Fructose is the sweetest sugar (found in fruits, fruit juice, honey); Glucose is stored as glycogen in the body; Galactose is not found freely and combines with glucose in milk to form lactose. / फ्रुक्टोज सबसे मीठी शर्करा है (फलों और शहद में); ग्लूकोज शरीर में ग्लाइकोजन के रूप में जमा होता है; गैलेक्टोज स्वतंत्र रूप से नहीं मिलता और दूध में लैक्टोज बनाता है।"
+      },
+      {
+        "num": 12,
+        "question_text": "Match the Disaccharides with their chemical composition and common names: 1. Sucrose (Cane/Table sugar) — a) Glucose + Galactose, 2. Maltose (Malt sugar) — b) Glucose + Fructose, 3. Lactose (Milk sugar) — c) Glucose + Glucose / डाइसैकेराइड्स को उनकी रासायनिक संरचना और सामान्य नामों से सुमेलित कीजिए: 1. सुक्रोज (गन्ना/टेबल शुगर) — a) ग्लूकोज + गैलेक्टोज, 2. माल्टोज (माल्ट शुगर) — b) ग्लूकोज + फ्रुक्टोज, 3. लैक्टोज (दुग्ध शर्करा) — c) ग्लूकोज + ग्लूकोज",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1-b, 2-c, 3-a",
+          "1-a, 2-b, 3-c",
+          "1-c, 2-a, 3-b",
+          "1-b, 2-a, 3-c"
+        ],
+        "correctIndex": 0,
+        "explanation": "Sucrose (Table/Cane sugar) = Glucose + Fructose; Maltose (Malt sugar, found in grains) = Glucose + Glucose; Lactose (Milk sugar) = Glucose + Galactose. / सुक्रोज (टेबल शुगर) = ग्लूकोज + फ्रुक्टोज; माल्टोज (माल्ट शुगर) = ग्लूकोज + ग्लूकोज; लैक्टोज (दुग्ध शर्करा) = ग्लूकोज + गैलेक्टोज।"
+      },
+      {
+        "num": 13,
+        "question_text": "Which polysaccharide is the most abundant organic compound in nature and CANNOT be digested by humans? / कौन सा पॉलीसैकेराइड प्रकृति में सर्वाधिक प्रचुर मात्रा में पाया जाता है और मनुष्यों द्वारा पचाया नहीं जा सकता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Starch / स्टार्च",
+          "Glycogen / ग्लाइकोजन",
+          "Cellulose / सेल्यूलोज",
+          "Dextrin / डेक्सट्रिन"
+        ],
+        "correctIndex": 2,
+        "explanation": "Cellulose is most abundant in nature and indigestible by humans; Glycogen is \"animal starch\" stored in muscles and liver; Starch is found in grains, seeds, rice, and potatoes. / सेल्यूलोज प्रकृति में सर्वाधिक प्रचुर है और मनुष्यों द्वारा अपाच्य है; ग्लाइकोजन को \"जंतु स्टार्च\" कहा जाता है; स्टार्च अनाज, चावल और आलू में पाया जाता है।"
+      },
+      {
+        "num": 14,
+        "question_text": "Which is the ONLY form of energy utilized by the Central Nervous System (CNS) when blood glucose levels fall? / रक्त शर्करा (ब्लड ग्लूकोज) का स्तर गिरने पर केंद्रीय तंत्रिका तंत्र (CNS) द्वारा उपयोग किया जाने वाला ऊर्जा का एकमात्र रूप कौन सा है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Fatty acids / फैटी एसिड",
+          "Glucose / ग्लूकोज",
+          "Amino acids / अमीनो एसिड",
+          "Cellulose / सेल्यूलोज"
+        ],
+        "correctIndex": 1,
+        "explanation": "Functions of carbohydrates include providing energy, complete oxidation of fat, maintaining body temperature, acting as precursors for fat/amino acids, and serving as the sole energy source for the central nervous system. / कार्बोहाइड्रेट ऊर्जा प्रदान करते हैं, वसा के पूर्ण ऑक्सीकरण में सहायक हैं, और रक्त शर्करा गिरने पर केंद्रीय तंत्रिका तंत्र (CNS) के लिए ऊर्जा का एकमात्र स्रोत हैं।"
+      },
+      {
+        "num": 15,
+        "question_text": "Which enzyme present in saliva acts on starch in the mouth, splitting it into Dextrin and Maltose? / लार (Saliva) में मौजूद कौन सा एंजाइम मुंह में स्टार्च पर क्रिया करके उसे डेक्सट्रिन और माल्टोज में विभाजित करता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Pepsin / पेप्सिन",
+          "Ptyalin / टायलिन (Ptyalin)",
+          "Trypsin / ट्रिप्सिन",
+          "Lipase / लाइपेज"
+        ],
+        "correctIndex": 1,
+        "explanation": "Carbohydrate digestion starts in the mouth via Ptyalin (starch -> dextrin & maltose) and finishes in the small intestine via Pancreatic amylase (yielding glucose, fructose, and galactose). / कार्बोहाइड्रेट का पाचन मुंह में टायलिन (स्टार्च -> डेक्सट्रिन व माल्टोज) से शुरू होता है और छोटी आंत में अग्नाशयी एमाइलेज द्वारा पूरा होता है।"
+      },
+      {
+        "num": 16,
+        "question_text": "The term \"Protein\" was coined by Berzelius and is derived from which Greek word meaning \"holding prime importance\"? / \"प्रोटीन\" (Protein) शब्द बर्ज़ीलियस द्वारा दिया गया था और यह किस यूनानी शब्द से बना है जिसका अर्थ \"प्रथम स्थान या प्रमुख महत्व रखना\" है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Proteios / प्रोटिओस",
+          "Persona / परसोना",
+          "Retinol / रेटिनॉल",
+          "Triglyceride / ट्राइग्लिसराइड"
+        ],
+        "correctIndex": 0,
+        "explanation": "Coined by Berzelius from the Greek word 'Proteios', proteins are polypeptides made of amino acids containing Carbon, Oxygen, Hydrogen, and Nitrogen, constituting 20% of body weight. / बर्ज़ीलियस द्वारा यूनानी शब्द 'प्रोटिओस' से नामित प्रोटीन अमीनो एसिड से बने पॉलीपेप्टाइड्स हैं जिनमें कार्बन, ऑक्सीजन, हाइड्रोजन व नाइट्रोजन होते हैं, और ये शरीर के वजन का 20% भाग बनाते हैं।"
+      },
+      {
+        "num": 17,
+        "question_text": "Out of approximately 20 amino acids, how many non-essential amino acids does the human body synthesize, and how many essential amino acids must be obtained from the diet? / लगभग 20 अमीनो एसिड में से मानव शरीर कितने अनावश्यक (Non-essential) अमीनो एसिड बनाता है, और कितने आवश्यक (Essential) अमीनो एसिड आहार से लिए जाते हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "11 Non-essential and 9 Essential / 11 अनावश्यक और 9 आवश्यक",
+          "9 Non-essential and 11 Essential / 9 अनावश्यक और 11 आवश्यक",
+          "10 Non-essential and 10 Essential / 10 अनावश्यक और 10 आवश्यक",
+          "14 Non-essential and 6 Essential / 14 अनावश्यक और 6 आवश्यक"
+        ],
+        "correctIndex": 0,
+        "explanation": "The body synthesizes 11 non-essential amino acids (e.g., Arginine, Glutamine, Tyrosine, Glycine) while 9 essential amino acids (Phenylalanine, Valine, Threonine, Tryptophan, Methionine, Leucine, Isoleucine, Lysine, Histidine) come from diet. / शरीर 11 अनावश्यक अमीनो एसिड बनाता है जबकि 9 आवश्यक अमीनो एसिड (फेनिलएलनिन, वेलिन, थ्रेओनिन, ट्रिप्टोफैन, मेथियोनिन, ल्यूसिन, आइसोल्यूसिन, लाइसिन, हिस्टिडीन) आहार से लिए जाते हैं।"
+      },
+      {
+        "num": 18,
+        "question_text": "Which of the following is NOT an Essential Amino Acid? / निम्नलिखित में से कौन सा एक आवश्यक अमीनो एसिड (Essential Amino Acid) नहीं है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Lysine / लाइसिन",
+          "Tryptophan / ट्रिप्टोफैन",
+          "Methionine / मेथियोनिन",
+          "Glutamine / ग्लूटामाइन"
+        ],
+        "correctIndex": 3,
+        "explanation": "Glutamine is a non-essential amino acid synthesized by the human body, whereas Lysine, Tryptophan, and Methionine are essential amino acids. / ग्लूटामाइन शरीर द्वारा निर्मित एक अनावश्यक अमीनो एसिड है, जबकि लाइसिन, ट्रिप्टोफैन और मेथियोनिन आवश्यक अमीनो एसिड हैं।"
+      },
+      {
+        "num": 19,
+        "question_text": "What is the daily protein requirement for adult men and women, and what diseases are caused by protein deficiency? / वयस्क पुरुषों और महिलाओं के लिए दैनिक प्रोटीन की आवश्यकता कितनी है, और प्रोटीन की कमी से कौन से रोग होते हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Men: 56 g, Women: 46 g; Deficiency causes Marasmus and Kwashiorkor / पुरुष: 56 ग्राम, महिला: 46 ग्राम; कमी से मरास्मस और क्वाशीओरकोर होते हैं",
+          "Men: 80 g, Women: 70 g; Deficiency causes Scurvy and Rickets / पुरुष: 80 ग्राम, महिला: 70 ग्राम; कमी से स्कर्वी और रिकेट्स होते हैं",
+          "Men: 46 g, Women: 56 g; Deficiency causes Beri-Beri and Pellagra / पुरुष: 46 ग्राम, महिला: 56 ग्राम; कमी से बेरी-बेरी और पेलाग्रा होते हैं",
+          "Men: 100 g, Women: 90 g; Deficiency causes Goiter and Anemia / पुरुष: 100 ग्राम, महिला: 90 ग्राम; कमी से घेंघा और एनीमिया होते हैं"
+        ],
+        "correctIndex": 0,
+        "explanation": "Daily requirement is 56 g for men and 46 g for women (0.8 g/kg or 1 g/kg body weight); deficiency causes Marasmus and Kwashiorkor, and Soybean is the richest source. / दैनिक आवश्यकता पुरुषों के लिए 56 ग्राम व महिलाओं के लिए 46 ग्राम है; कमी से मरास्मस और क्वाशीओरकोर रोग होते हैं, और सोयाबीन प्रोटीन का सबसे समृद्ध स्रोत है।"
+      },
+      {
+        "num": 20,
+        "question_text": "Match the specific proteins with where they are found in the body/food: 1. Alpha-keratin — a) Milk, 2. Lecithium — b) Egg, 3. Ovalbumin — c) Nails, 4. Casein — d) Muscles / विशिष्ट प्रोटीनों को शरीर या भोजन में उनकी उपस्थिति से सुमेलित कीजिए: 1. अल्फा-केराटिन — a) दूध, 2. लेसिथियम — b) अंडा, 3. ओवलब्यूमिन — c) नाखून, 4. केसीन — d) मांसपेशियां",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1-c, 2-d, 3-b, 4-a",
+          "1-a, 2-b, 3-c, 4-d",
+          "1-c, 2-b, 3-d, 4-a",
+          "1-d, 2-c, 3-b, 4-a"
+        ],
+        "correctIndex": 0,
+        "explanation": "Nails contain Alpha-keratin, muscles contain Lecithium, eggs contain Ovalbumin, and milk contains Casein. / नाखूनों में अल्फा-केराटिन, मांसपेशियों में लेसिथियम, अंडे में ओवलब्यूमिन और दूध में केसीन प्रोटीन पाया जाता है।"
+      },
+      {
+        "num": 21,
+        "question_text": "Which proteolytic enzymes digest protein in the stomach and small intestine respectively? / क्रमशः आमाशय (Stomach) और छोटी आंत (Small Intestine) में प्रोटीन का पाचन करने वाले प्रोटियोलिटिक एंजाइम कौन से हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Ptyalin in stomach; Amylase in intestine / आमाशय में टायलिन; आंत में एमाइलेज",
+          "Pepsin in stomach (breaks protein into polypeptides); Trypsin in intestine (hydrolyses polypeptides to amino acids) / आमाशय में पेप्सिन (प्रोटीन को पॉलीपेप्टाइड्स में तोड़ता है); आंत में ट्रिप्सिन (पॉलीपेप्टाइड्स को अमीनो एसिड में बदलता है)",
+          "Lipase in stomach; Pepsin in intestine / आमाशय में लाइपेज; आंत में पेप्सिन",
+          "Bile in stomach; Ptyalin in intestine / आमाशय में पित्त; आंत में टायलिन"
+        ],
+        "correctIndex": 1,
+        "explanation": "Pepsin in gastric juice breaks proteins into polypeptides in the stomach, and Trypsin in pancreatic/intestinal juice converts polypeptides into amino acids in the small intestine. / आमाशय में पेप्सिन प्रोटीन को पॉलीपेप्टाइड्स में तोड़ता है, और छोटी आंत में ट्रिप्सिन पॉलीपेप्टाइड्स को अमीनो एसिड में परिवर्तित करता है।"
+      },
+      {
+        "num": 22,
+        "question_text": "Fats are also known as Triglycerides and yield how many calories per gram? / वसा (Fats) को ट्राइग्लिसराइड्स (Triglycerides) भी कहा जाता है और यह प्रति ग्राम कितनी कैलोरी ऊर्जा देती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "4 Calories / 4 कैलोरी",
+          "7 Calories / 7 कैलोरी",
+          "9 Calories / 9 कैलोरी",
+          "12 Calories / 12 कैलोरी"
+        ],
+        "correctIndex": 2,
+        "explanation": "Composed of fatty acids and glycerol (C, H, O), 1 gram of fat gives 9 Calories (more than double the energy of 1 g carbohydrate) and acts as the body's energy bank. / फैटी एसिड और ग्लिसरॉल से बनी 1 ग्राम वसा 9 कैलोरी ऊर्जा देती है (कार्बोहाइड्रेट से दोगुनी से अधिक) और शरीर के ऊर्जा बैंक के रूप में कार्य करती है।"
+      },
+      {
+        "num": 23,
+        "question_text": "What is the healthy percentage of body fat in men, and what is the average daily fat requirement? / पुरुषों में शरीर की वसा का स्वस्थ प्रतिशत कितना है, और औसत दैनिक वसा की आवश्यकता कितनी होती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "15–18% body fat; 30–50 grams per day / 15–18% शारीरिक वसा; 30–50 ग्राम प्रतिदिन",
+          "5–8% body fat; 100–120 grams per day / 5–8% शारीरिक वसा; 100–120 ग्राम प्रतिदिन",
+          "25–30% body fat; 10–15 grams per day / 25–30% शारीरिक वसा; 10–15 ग्राम प्रतिदिन",
+          "10–12% body fat; 80–90 grams per day / 10–12% शारीरिक वसा; 80–90 ग्राम प्रतिदिन"
+        ],
+        "correctIndex": 0,
+        "explanation": "Fats make up 10–15% of total body weight, healthy body fat in men is 15–18%, meal fat should be 20–35%, and daily requirement is 30–50 g/day. / वसा शरीर के कुल वजन का 10–15% होती है, पुरुषों में स्वस्थ वसा 15–18% है, और औसत दैनिक आवश्यकता 30–50 ग्राम/दिन है।"
+      },
+      {
+        "num": 24,
+        "question_text": "Which of the following is an example of a Monounsaturated Fatty Acid source? / निम्नलिखित में से कौन सा मोनोअनसैचुरेटेड फैटी एसिड (Monounsaturated Fatty Acid) का स्रोत है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Coconut oil and Ghee / नारियल का तेल और घी",
+          "Olive oil and Groundnut oil / जैतून का तेल (Olive oil) और मूंगफली का तेल (Groundnut oil)",
+          "Butter and Cheese / मक्खन और पनीर",
+          "Corn oil and Cottonseed oil / मक्के का तेल और बिनौले का तेल"
+        ],
+        "correctIndex": 1,
+        "explanation": "Monounsaturated fats have one double bond (Olive oil, Groundnut oil); Polyunsaturated fats have two or more double bonds (Corn, Cottonseed oil); Saturated fats have single bonds (Coconut oil, Ghee, Butter, Cheese). / मोनोअनसैचुरेटेड में एक द्विबंध (जैतून, मूंगफली तेल), पॉलीअनसैचुरेटेड में दो या अधिक द्विबंध (मक्का, बिनौला तेल) और सैचुरेटेड में एकल बंध (नारियल तेल, घी, मक्खन) होता है।"
+      },
+      {
+        "num": 25,
+        "question_text": "Where does the actual digestion and absorption of fat occur, and which enzyme hydrolyses emulsified fats? / वसा का वास्तविक पाचन और अवशोषण कहाँ होता है, और कौन सा एंजाइम पायसीकृत (Emulsified) वसा का जल-अपघटन करता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Stomach; Pepsin / आमाशय; पेप्सिन",
+          "Mouth; Ptyalin / मुंह; टायलिन",
+          "Small Intestine; Pancreatic and intestinal Lipase / छोटी आंत; अग्नाशयी और आंत्र लाइपेज (Lipase)",
+          "Large Intestine; Amylase / बड़ी आंत; एमाइलेज"
+        ],
+        "correctIndex": 2,
+        "explanation": "Actual digestion and absorption of fat occur only in the small intestine, where Lipase breaks emulsified fats into monoglycerides, diglycerides, and fatty acids. / वसा का वास्तविक पाचन व अवशोषण केवल छोटी आंत में होता है, जहाँ लाइपेज एंजाइम वसा को मोनोग्लिसराइड्स, डाइग्लिसराइड्स और फैटी एसिड में तोड़ता है।"
+      },
+      {
+        "num": 26,
+        "question_text": "How many total vitamins are required by the human body, and which two vitamins can the human body produce on its own? / मानव शरीर को कुल कितने विटामिनों की आवश्यकता होती है, और कौन से दो विटामिन मानव शरीर स्वयं बना सकता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "13 vitamins; Vitamin D and Vitamin K / 13 विटामिन; विटामिन D और विटामिन K",
+          "10 vitamins; Vitamin A and Vitamin C / 10 विटामिन; विटामिन A और विटामिन C",
+          "15 vitamins; Vitamin B1 and Vitamin B12 / 15 विटामिन; विटामिन B1 और विटामिन B12",
+          "12 vitamins; Vitamin E and Vitamin C / 12 विटामिन; विटामिन E और विटामिन C"
+        ],
+        "correctIndex": 0,
+        "explanation": "Our body requires 13 vitamins; almost all come from food except Vitamin D and Vitamin K (synthesized by the liver), which the body can produce. / शरीर को 13 विटामिनों की आवश्यकता होती है; विटामिन D और विटामिन K (यकृत द्वारा संश्लेषित) को छोड़कर लगभग सभी भोजन से प्राप्त होते हैं।"
+      },
+      {
+        "num": 27,
+        "question_text": "Which group represents the Water-Soluble Vitamins? / कौन सा समूह जल में घुलनशील विटामिनों (Water-Soluble Vitamins) का प्रतिनिधित्व करता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Vitamin A, D, E, and K / विटामिन A, D, E और K",
+          "Vitamin B complex and Vitamin C / विटामिन B कॉम्प्लेक्स और विटामिन C",
+          "Vitamin A, B, and D / विटामिन A, B और D",
+          "Vitamin C, D, and K / विटामिन C, D और K"
+        ],
+        "correctIndex": 1,
+        "explanation": "Water-soluble vitamins are Vitamin B and C (Vitamin C is not stored in the body), while Fat-soluble vitamins are Vitamin A, D, E, and K (stored in fat). / जल में घुलनशील विटामिन B और C हैं (विटामिन C शरीर में जमा नहीं होता), जबकि वसा में घुलनशील विटामिन A, D, E और K हैं।"
+      },
+      {
+        "num": 28,
+        "question_text": "Match the Fat-Soluble Vitamins with their chemical names: 1. Vitamin A — a) Phylloquinone, 2. Vitamin D — b) Tocopherol, 3. Vitamin E — c) Calciferol / Cholecalciferol, 4. Vitamin K — d) Retinol / वसा में घुलनशील विटामिनों को उनके रासायनिक नामों से सुमेलित कीजिए: 1. विटामिन A — a) फाइलोक्विनोन, 2. विटामिन D — b) टोकोफेरोल, 3. विटामिन E — c) कैल्सिफेरॉल / कोलेकैल्सिफेरॉल, 4. विटामिन K — d) रेटिनॉल",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "1-d, 2-c, 3-b, 4-a",
+          "1-c, 2-d, 3-a, 4-b",
+          "1-d, 2-b, 3-c, 4-a",
+          "1-a, 2-c, 3-b, 4-d"
+        ],
+        "correctIndex": 0,
+        "explanation": "Vitamin A = Retinol; Vitamin D = Ergocalciferol / Calciferol (D2) / Cholecalciferol (D3); Vitamin E = Tocopherol; Vitamin K = Phylloquinone. / विटामिन A = रेटिनॉल; विटामिन D = कैल्सिफेरॉल/कोलेकैल्सिफेरॉल; विटामिन E = टोकोफेरोल; विटामिन K = फाइलोक्विनोन।"
+      },
+      {
+        "num": 29,
+        "question_text": "Match the B-Complex Vitamins and Vitamin C with their chemical names: 1. Vitamin B1 — a) Ascorbic Acid, 2. Vitamin B2 — b) Cobalamin, 3. Vitamin B12 — c) Riboflavin, 4. Vitamin C — d) Thiamine / विटामिन B-कॉम्प्लेक्स और विटामिन C को उनके रासायनिक नामों से सुमेलित कीजिए: 1. विटामिन B1 — a) एस्कॉर्बिक एसिड, 2. विटामिन B2 — b) कोबालामिन, 3. विटामिन B12 — c) राइबोफ्लेविन, 4. विटामिन C — d) थायमिन",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "1-d, 2-c, 3-b, 4-a",
+          "1-c, 2-d, 3-a, 4-b",
+          "1-d, 2-b, 3-c, 4-a",
+          "1-a, 2-c, 3-b, 4-d"
+        ],
+        "correctIndex": 0,
+        "explanation": "B1 = Thiamine, B2 = Riboflavin, B3 = Niacin, B5 = Pantothenic Acid, B6 = Pyridoxine, B7 = Biotin (also called Vitamin H), B9 = Folic Acid, B12 = Cobalamin, and C = Ascorbic Acid. / B1 = थायमिन, B2 = राइबोफ्लेविन, B3 = नियासिन, B5 = पैंटोथेनिक एसिड, B6 = पाइरिडोक्सिन, B7 = बायोटिन (विटामिन H), B9 = फोलिक एसिड, B12 = कोबालामिन, C = एस्कॉर्बिक एसिड।"
+      },
+      {
+        "num": 30,
+        "question_text": "Which vitamin deficiency causes Night blindness, Xerophthalmia, and Keratomalacia? / किस विटामिन की कमी से रतौंधी (Night blindness), जीरोफ्थाल्मिया (Xerophthalmia) और केराटोमलेशिया (Keratomalacia) रोग होते हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Vitamin A / विटामिन A",
+          "Vitamin D / विटामिन D",
+          "Vitamin E / विटामिन E",
+          "Vitamin K / विटामिन K"
+        ],
+        "correctIndex": 0,
+        "explanation": "Vitamin A (Retinol, associated with carotene pigment) prevents skin drying, supports night vision and immunity, and its deficiency causes Night blindness, Xerophthalmia, and Keratomalacia. / विटामिन A (रेटिनॉल) रतौंधी व त्वचा के सूखेपन को रोकता है; इसकी कमी से रतौंधी, जीरोफ्थाल्मिया और केराटोमलेशिया होते हैं।"
+      },
+      {
+        "num": 31,
+        "question_text": "Which vitamin is known as the \"Sunshine Vitamin\" and \"Anti-rickets factor\", and works like a steroid hormone? / किस विटामिन को \"सनशाइन विटामिन\" (Sunshine Vitamin) और \"एंटी-रिकेट्स कारक\" कहा जाता है, और जो स्टेरॉयड हार्मोन की तरह कार्य करता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Vitamin A / विटामिन A",
+          "Vitamin D / विटामिन D",
+          "Vitamin E / विटामिन E",
+          "Vitamin B12 / विटामिन B12"
+        ],
+        "correctIndex": 1,
+        "explanation": "Vitamin D forms easily from sunlight, aids calcium deposition in bones/teeth, works as a steroid hormone, and its deficiency causes Rickets, Osteomalacia, Osteoporosis, and Muscular tetany. / विटामिन D सूर्य के प्रकाश से आसानी से बनता है, हड्डियों में कैल्शियम जमा करता है, स्टेरॉयड हार्मोन की तरह कार्य करता है, और इसकी कमी से रिकेट्स, ऑस्टियोमलेशिया और ऑस्टियोपोरोसिस होते हैं।"
+      },
+      {
+        "num": 32,
+        "question_text": "Which vitamin acts as an antioxidant, is known as the \"Anti-aging vitamin\", and whose deficiency leads to muscle weakness and fragility of RBCs? / कौन सा विटामिन एंटीऑक्सीडेंट और \"एंटी-एजिंग विटामिन\" के रूप में कार्य करता है, और जिसकी कमी से मांसपेशियों में कमजोरी और RBC की भंगुरता होती है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Vitamin K / विटामिन K",
+          "Vitamin E / विटामिन E",
+          "Vitamin B3 / विटामिन B3",
+          "Vitamin C / विटामिन C"
+        ],
+        "correctIndex": 1,
+        "explanation": "Vitamin E (Tocopherol) protects cell membranes, acts as an antioxidant and anti-aging vitamin, and its deficiency causes poor nerve impulse transmission, muscle weakness, and RBC fragility. / विटामिन E (टोकोफेरोल) कोशिका झिल्ली की रक्षा करता है, एंटीऑक्सीडेंट व एंटी-एजिंग विटामिन है, और इसकी कमी से मांसपेशियों की कमजोरी व RBC की भंगुरता होती है।"
+      },
+      {
+        "num": 33,
+        "question_text": "Which vitamin is essential for the activation of prothrombin and blood clotting? / प्रोथ्रोम्बिन (Prothrombin) के सक्रियण और रक्त का थक्का जमाने के लिए कौन सा विटामिन आवश्यक है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Vitamin K / विटामिन K",
+          "Vitamin B6 / विटामिन B6",
+          "Vitamin A / विटामिन A",
+          "Vitamin D / विटामिन D"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthesized by the liver, Vitamin K (Phylloquinone) activates prothrombin for blood clotting, and its deficiency delays blood clotting and contributes to osteoporosis. / यकृत (लिवर) द्वारा संश्लेषित विटामिन K (फाइलोक्विनोन) रक्त का थक्का जमाने के लिए प्रोथ्रोम्बिन को सक्रिय करता है; इसकी कमी से रक्त का थक्का देरी से जमता है।"
+      },
+      {
+        "num": 34,
+        "question_text": "Match the Vitamin B deficiencies with their respective diseases: 1. Vitamin B1 (Thiamine) — a) Pellagra, 2. Vitamin B2 (Riboflavin) — b) Beri-Beri, 3. Vitamin B3 (Niacin) — c) Birth defects in pregnant women, 4. Vitamin B9 (Folic Acid) — d) Cheilosis (cracks in lips), tongue inflammation / विटामिन B की कमी को उनसे होने वाले रोगों से सुमेलित कीजिए: 1. विटामिन B1 (थायमिन) — a) पेलाग्रा, 2. विटामिन B2 (राइबोफ्लेविन) — b) बेरी-बेरी, 3. विटामिन B3 (नियासिन) — c) गर्भवती महिलाओं में जन्म दोष, 4. विटामिन B9 (फोलिक एसिड) — d) कीलोसिस (होंठ फटना), जीभ में सूजन",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1-b, 2-d, 3-a, 4-c",
+          "1-a, 2-b, 3-c, 4-d",
+          "1-b, 2-a, 3-d, 4-c",
+          "1-d, 2-c, 3-b, 4-a"
+        ],
+        "correctIndex": 0,
+        "explanation": "B1 deficiency causes Beri-Beri; B2 causes Cheilosis/Dermatitis; B3 causes Pellagra; B9 deficiency in pregnant women may lead to birth defects. / B1 की कमी से बेरी-बेरी, B2 से कीलोसिस/होंठ फटना, B3 से पेलाग्रा और B9 की कमी से जन्म दोष हो सकते हैं।"
+      },
+      {
+        "num": 35,
+        "question_text": "Which metal/mineral is found in Vitamin B12 (Cobalamin), and what are its deficiency symptoms? / विटामिन B12 (कोबालामिन) में कौन सी धातु/खनिज पाई जाती है, और इसकी कमी के लक्षण क्या हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Iron; Night blindness / आयरन; रतौंधी",
+          "Cobalt; Yellow skin, blister in mouth, memory loss, anemia / कोबाल्ट; पीली त्वचा, मुंह में छाले, स्मृति हानि, एनीमिया",
+          "Iodine; Goiter / आयोडीन; घेंघा",
+          "Calcium; Rickets / कैल्शियम; रिकेट्स"
+        ],
+        "correctIndex": 1,
+        "explanation": "Vitamin B12 contains Cobalt, aids RBC formation and a healthy nervous system, and its deficiency causes yellow skin, mouth blisters, memory loss, and anemia. / विटामिन B12 में कोबाल्ट पाया जाता है; यह RBC निर्माण व तंत्रिका तंत्र के लिए आवश्यक है और इसकी कमी से पीली त्वचा, मुंह में छाले, स्मृति हानि व एनीमिया होता है।"
+      },
+      {
+        "num": 36,
+        "question_text": "Which vitamin is essential for the maintenance of ligaments, tendons, and supportive tissue, and prevents Scurvy? / लिगामेंट्स, टेंडन्स और सहायक ऊतकों के रखरखाव के लिए कौन सा विटामिन आवश्यक है और स्कर्वी (Scurvy) को रोकता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Vitamin C (Ascorbic Acid) / विटामिन C (एस्कॉर्बिक एसिड)",
+          "Vitamin B7 (Biotin) / विटामिन B7 (बायोटिन)",
+          "Vitamin D (Calciferol) / विटामिन D (कैल्सिफेरॉल)",
+          "Vitamin E (Tocopherol) / विटामिन E (टोकोफेरोल)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Found in citrus fruits, amla, guava, and tomatoes, Vitamin C maintains ligaments/tendons, supports immunity, does not accumulate in the body, and prevents Scurvy. / खट्टे फलों, आंवला, अमरूद और टमाटर में पाया जाने वाला विटामिन C लिगामेंट्स व टेंडन्स का रखरखाव करता है और स्कर्वी से बचाता है।"
+      },
+      {
+        "num": 37,
+        "question_text": "In which years were the Prevention of Food Adulteration Act passed and the Mid-Day Meal Programme started in India? / भारत में खाद्य अपमिश्रण निवारण अधिनियम (Prevention of Food Adulteration Act) किस वर्ष पारित हुआ और मध्याह्न भोजन कार्यक्रम (Mid-Day Meal Programme) किस वर्ष शुरू किया गया?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1954 and 1961 / 1954 और 1961",
+          "1948 and 1953 / 1948 और 1953",
+          "1984 and 1993 / 1984 और 1993",
+          "1964 and 1975 / 1964 और 1975"
+        ],
+        "correctIndex": 0,
+        "explanation": "The Prevention of Food Adulteration Act was passed in 1954, and the Mid-Day Meal Programme started in 1961 (with milk noted as the most complete food). / खाद्य अपमिश्रण निवारण अधिनियम 1954 में पारित हुआ और मध्याह्न भोजन कार्यक्रम 1961 में शुरू हुआ।"
+      },
+      {
+        "num": 38,
+        "question_text": "What percentage of human body weight is composed of Minerals, and approximately how many minerals does the body contain? / मानव शरीर के वजन का कितना प्रतिशत भाग खनिजों (Minerals) से बना होता है, और शरीर में लगभग कितने खनिज पाए जाते हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "4% of body weight; about 24 minerals / शरीर के वजन का 4%; लगभग 24 खनिज",
+          "20% of body weight; about 13 minerals / शरीर के वजन का 20%; लगभग 13 खनिज",
+          "15% of body weight; about 50 minerals / शरीर के वजन का 15%; लगभग 50 खनिज",
+          "10% of body weight; about 9 minerals / शरीर के वजन का 10%; लगभग 9 खनिज"
+        ],
+        "correctIndex": 0,
+        "explanation": "Minerals are inorganic substances that the body cannot manufacture; they constitute 4% of body weight and the body contains about 24 minerals. / खनिज अकार्बनिक पदार्थ हैं जिन्हें शरीर स्वयं नहीं बना सकता; ये शरीर के वजन का 4% होते हैं और शरीर में लगभग 24 खनिज होते हैं।"
+      },
+      {
+        "num": 39,
+        "question_text": "What percentage of the human body consists of Calcium, and what are its main functions? / मानव शरीर में कैल्शियम कितने प्रतिशत होता है, और इसके मुख्य कार्य क्या हैं?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1.5% in our body; formation of bones/teeth, coagulation of blood, and cardiac action / शरीर में 1.5%; हड्डियों व दांतों का निर्माण, रक्त का थक्का जमना और हृदय क्रिया",
+          "4.0% in our body; formation of hemoglobin only / शरीर में 4.0%; केवल हीमोग्लोबिन का निर्माण",
+          "0.5% in our body; digestion of starch only / शरीर में 0.5%; केवल स्टार्च का पाचन",
+          "10% in our body; storage of fat-soluble vitamins / शरीर में 10%; वसा में घुलनशील विटामिनों का भंडारण"
+        ],
+        "correctIndex": 0,
+        "explanation": "Calcium makes up 1.5% of our body, supports bones/teeth, blood coagulation, and cardiac action, and its deficiency causes decreased growth rate and osteoporosis. / कैल्शियम शरीर का 1.5% हिस्सा है, हड्डियों/दांतों, रक्त के थक्के व हृदय क्रिया में सहायक है, और इसकी कमी से ऑस्टियोपोरोसिस होता है।"
+      },
+      {
+        "num": 40,
+        "question_text": "Match the Minerals with their deficiency conditions: 1. Sodium — a) Goiter, swelling in throat glands, 2. Iodine — b) Anemia, 3. Iron — c) Cramps, tiredness, hyponatremia, 4. Phosphorus — d) Body development stops / खनिजों (Minerals) को उनकी कमी से होने वाली स्थितियों से सुमेलित कीजिए: 1. सोडियम — a) घेंघा (Goiter), गले की ग्रंथियों में सूजन, 2. आयोडीन — b) एनीमिया (रक्ताल्पता), 3. आयरन (लौह) — c) ऐंठन, थकान, हाइपोनेट्रेमिया, 4. फॉस्फोरस — d) शरीर का विकास रुक जाना",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1-c, 2-a, 3-b, 4-d",
+          "1-a, 2-c, 3-d, 4-b",
+          "1-c, 2-b, 3-a, 4-d",
+          "1-d, 2-a, 3-b, 4-c"
+        ],
+        "correctIndex": 0,
+        "explanation": "Sodium supports neuromuscular response (deficiency: cramps, hyponatremia); Iodine supports throat glands (deficiency: goiter); Iron forms hemoglobin/RBC (deficiency: anemia); Phosphorus is stored in bones (deficiency: development stops). / सोडियम की कमी से ऐंठन/हाइपोनेट्रेमिया, आयोडीन की कमी से घेंघा, आयरन की कमी से एनीमिया और फॉस्फोरस की कमी से शारीरिक विकास रुक जाता है।"
+      },
+      {
+        "num": 41,
+        "question_text": "How much water does a normal person need per day, and which of the following is a function of water? / एक सामान्य व्यक्ति को प्रतिदिन कितने पानी की आवश्यकता होती है, और निम्नलिखित में से कौन सा पानी का कार्य है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "3–5 liters per day; breaks down complex food molecules, transports nutrients, removes waste via sweat/urine, and maintains body temperature / प्रतिदिन 3–5 लीटर; जटिल खाद्य अणुओं को तोड़ता है, पोषक तत्वों का परिवहन करता है, पसीने/मूत्र से अपशिष्ट निकालता है और शरीर का तापमान बनाए रखता है",
+          "0.5–1 liter per day; yields 9 calories per gram / प्रतिदिन 0.5–1 लीटर; प्रति ग्राम 9 कैलोरी ऊर्जा देता है",
+          "8–10 liters per day; synthesizes Vitamin B12 / प्रतिदिन 8–10 लीटर; विटामिन B12 का संश्लेषण करता है",
+          "1–1.5 liters per day; builds muscle tissue directly / प्रतिदिन 1–1.5 लीटर; सीधे मांसपेशियों के ऊतकों का निर्माण करता है"
+        ],
+        "correctIndex": 0,
+        "explanation": "A normal person requires 3–5 liters of water daily to aid digestion, transport nutrients, remove waste, maintain temperature, and prevent dehydration. / एक सामान्य व्यक्ति को पाचन, पोषक तत्व परिवहन, अपशिष्ट निष्कासन, तापमान नियंत्रण और निर्जलीकरण से बचाव हेतु प्रतिदिन 3–5 लीटर पानी की आवश्यकता होती है।"
+      },
+      {
+        "num": 42,
+        "question_text": "What percentage of cholesterol is produced by the liver, and how is cholesterol transported in the bloodstream? / कितने प्रतिशत कोलेस्ट्रॉल का उत्पादन यकृत (Liver) द्वारा किया जाता है, और रक्तप्रवाह में कोलेस्ट्रॉल का परिवहन कैसे होता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "80% produced by the liver; carried by Lipoproteins (LDL and HDL) because it cannot travel freely / 80% यकृत द्वारा निर्मित; लिपोप्रोटीन (LDL और HDL) द्वारा ले जाया जाता है क्योंकि यह स्वतंत्र रूप से यात्रा नहीं कर सकता",
+          "20% produced by the liver; travels freely dissolved in water / 20% यकृत द्वारा निर्मित; पानी में घुलकर स्वतंत्र रूप से यात्रा करता है",
+          "50% produced by the kidneys; carried by hemoglobin / 50% गुर्दे द्वारा निर्मित; हीमोग्लोबिन द्वारा ले जाया जाता है",
+          "100% obtained only from plants; carried by platelets / 100% केवल पौधों से प्राप्त; प्लेटलेट्स द्वारा ले जाया जाता है"
+        ],
+        "correctIndex": 0,
+        "explanation": "80% of cholesterol is produced by the liver; it aids cell/hormone/bile production, fat digestion, and converting sunrays into Vitamin D, and is carried by LDL and HDL. / 80% कोलेस्ट्रॉल यकृत द्वारा निर्मित होता है; यह कोशिका, हार्मोन व पित्त निर्माण, वसा पाचन तथा सूर्य की किरणों को विटामिन D में बदलने में सहायक है और LDL व HDL द्वारा ले जाया जाता है।"
+      },
+      {
+        "num": 43,
+        "question_text": "Compare Low Density Lipoprotein (LDL) and High Density Lipoprotein (HDL): 1. LDL is \"Bad Cholesterol\" made in the liver that carries fat from the liver to body parts/heart and is bad for heart health (can cause heart attack). 2. HDL is \"Good Cholesterol\" made in the liver that carries excess cholesterol away from blood/arteries back to the liver to be broken down, maintaining heart health. / लो डेंसिटी लिपोप्रोटीन (LDL) और हाई डेंसिटी लिपोप्रोटीन (HDL) की तुलना कीजिए: 1. LDL \"खराब कोलेस्ट्रॉल\" है जो यकृत में बनता है, वसा को यकृत से शरीर के अंगों/हृदय तक ले जाता है और हृदय के लिए हानिकारक है। 2. HDL \"अच्छा कोलेस्ट्रॉल\" है जो रक्त से अतिरिक्त कोलेस्ट्रॉल को वापस यकृत में ले जाता है और हृदय स्वास्थ्य बनाए रखता है।",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Both LDL (\"Bad Cholesterol\", delivers fat from liver to tissues/heart) and HDL (\"Good Cholesterol\", clears excess cholesterol from blood back to liver) are accurately described. / LDL (\"खराब कोलेस्ट्रॉल\") और HDL (\"अच्छा कोलेस्ट्रॉल\") दोनों का वर्णन पूर्णतः सही है।"
+      },
+      {
+        "num": 44,
+        "question_text": "Consider the following statements regarding Carbohydrates: 1. Simple carbohydrates (sugar, honey, jam, fruits) provide immediate quick energy, whereas complex carbohydrates (bread, bajra, wheat, rice, potato) release energy more slowly. 2. Carbohydrates are chemically represented by (CH2O)n and are composed of Carbon, Hydrogen, and Oxygen. / कार्बोहाइड्रेट के संबंध में निम्नलिखित कथनों पर विचार कीजिए: 1. सरल कार्बोहाइड्रेट (चीनी, शहद, जैम, फल) तुरंत ऊर्जा देते हैं, जबकि जटिल कार्बोहाइड्रेट (ब्रेड, बाजरा, गेहूं, चावल, आलू) धीमी गति से ऊर्जा मुक्त करते हैं। 2. कार्बोहाइड्रेट को रासायनिक रूप से (CH2O)n द्वारा दर्शाया जाता है और ये कार्बन, हाइड्रोजन तथा ऑक्सीजन से बने होते हैं।",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Both statements accurately describe Carbohydrates (general formula (CH2O)n, quick vs. slow energy release). / दोनों कथन कार्बोहाइड्रेट (सूत्र (CH2O)n, त्वरित बनाम धीमी ऊर्जा मुक्ति) के तथ्यों से मेल खाते हैं।"
+      },
+      {
+        "num": 45,
+        "question_text": "Which of the following statements about Proteins and Fats is/are correct? 1. Proteins act as building blocks, repair/maintain tissue, help form enzymes/hormones/antibodies, and maintain osmotic pressure. 2. Fats serve as an energy reserve, protect organs from shock, store fat-soluble vitamins (A, D, E, K), act as precursors to hormones/enzymes, and regulate body temperature. / प्रोटीन और वसा के बारे में निम्नलिखित में से कौन सा/से कथन सही है/हैं? 1. प्रोटीन निर्माण खंड (building blocks) के रूप में कार्य करते हैं, ऊतकों की मरम्मत करते हैं, एंजाइम/हार्मोन/एंटीबॉडी बनाते हैं और परासरणी दबाव बनाए रखते हैं। 2. वसा ऊर्जा भंडार के रूप में कार्य करती है, अंगों को आघात से बचाती है, वसा में घुलनशील विटामिन (A, D, E, K) संग्रहीत करती है और शरीर का तापमान नियंत्रित करती है।",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Both lists accurately cover all five functions of Protein and Fat. / दोनों सूचियाँ प्रोटीन और वसा के सभी पाँच कार्यों को सटीक रूप से दर्शाती हैं।"
+      },
+      {
+        "num": 46,
+        "question_text": "Which of the following pairs of Vitamin and its primary function is INCORRECTLY matched? / विटामिन और उसके प्राथमिक कार्य का निम्नलिखित में से कौन सा युग्म गलत सुमेलित है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Vitamin B1 — Necessary for changing carbohydrate into energy / विटामिन B1 — कार्बोहाइड्रेट को ऊर्जा में बदलने के लिए आवश्यक",
+          "Vitamin B5 — Breakdown of fat, carbohydrate, and protein for providing energy to cells; RBC production / विटामिन B5 — कोशिकाओं को ऊर्जा देने हेतु वसा, कार्बोहाइड्रेट और प्रोटीन का विखंडन; RBC उत्पादन",
+          "Vitamin B7 — Healthy skin (deficiency causes impaired growth, skin/hair/nail dermatitis) / विटामिन B7 — स्वस्थ त्वचा (कमी से विकास बाधित, त्वचा/बाल/नाखून की समस्या)",
+          "Vitamin D — Delays blood clotting by inhibiting prothrombin / विटामिन D — प्रोथ्रोम्बिन को रोककर रक्त के थक्के में देरी करना"
+        ],
+        "correctIndex": 3,
+        "explanation": "Vitamin K (not Vitamin D) helps in blood clotting and activates prothrombin; Vitamin D builds strong bones and teeth. / विटामिन K (न कि विटामिन D) रक्त का थक्का जमाने और प्रोथ्रोम्बिन को सक्रिय करने में मदद करता है; विटामिन D हड्डियों व दांतों को मजबूत बनाता है।"
+      },
+      {
+        "num": 47,
+        "question_text": "Which vitamin deficiency is associated with \"Hypoglycemia, Sleep apnea, and Paresthesia\"? / किस विटामिन की कमी को \"हाइपोग्लाइसीमिया (Hypoglycemia), स्लीप एपनिया (Sleep apnea) और पेरेस्टेसिया (Paresthesia)\" से जोड़ा गया है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Hard",
+        "options": [
+          "Vitamin B5 (Pantothenic Acid) / विटामिन B5 (पैंटोथेनिक एसिड)",
+          "Vitamin B1 (Thiamine) / विटामिन B1 (थायमिन)",
+          "Vitamin A (Retinol) / विटामिन A (रेटिनॉल)",
+          "Vitamin C (Ascorbic Acid) / विटामिन C (एस्कॉर्बिक एसिड)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Hypoglycemia, Sleep apnea, and Paresthesia are deficiency conditions for Vitamin B5, while Anemia, Peripheral Neuropathy, Dermatitis, and Sleep apnea are linked to Vitamin B6. / विटामिन B5 की कमी से हाइपोग्लाइसीमिया, स्लीप एपनिया और पेरेस्टेसिया तथा विटामिन B6 की कमी से एनीमिया, पेरिफेरल न्यूरोपैथी और डर्मेटाइटिस होते हैं।"
+      },
+      {
+        "num": 48,
+        "question_text": "Consider the following statements about Phosphorus in the human body: 1. It is helpful in the growth of bones, teeth, and hair, keeps the nervous system healthy, and is essential for normal cell functioning. 2. It is absorbed in the small intestine, stored in bones, and works together with Vitamin B. / मानव शरीर में फॉस्फोरस (Phosphorus) के बारे में निम्नलिखित कथनों पर विचार कीजिए: 1. यह हड्डियों, दांतों और बालों की वृद्धि में सहायक है, तंत्रिका तंत्र को स्वस्थ रखता है और सामान्य कोशिका कार्यप्रणाली के लिए आवश्यक है। 2. यह छोटी आंत में अवशोषित होता है, हड्डियों में संग्रहीत होता है और विटामिन B के साथ मिलकर कार्य करता है।",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "1 only / केवल 1",
+          "2 only / केवल 2",
+          "Both 1 and 2 / 1 और 2 दोनों",
+          "Neither 1 nor 2 / न तो 1 और न ही 2"
+        ],
+        "correctIndex": 2,
+        "explanation": "Both statements accurately describe Phosphorus (found in milk, curd, eggs, and fish). / दोनों कथन फॉस्फोरस (स्रोत: दूध, दही, अंडे, मछली) के कार्यों को सटीक रूप से दर्शाते हैं।"
+      },
+      {
+        "num": 49,
+        "question_text": "Which of the following correctly compares the caloric yield of 1 gram each of Carbohydrate, Protein, and Fat? / निम्नलिखित में से कौन प्रति 1 ग्राम कार्बोहाइड्रेट, प्रोटीन और वसा की कैलोरी ऊर्जा का सही क्रम दर्शाता है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Easy",
+        "options": [
+          "Carbohydrate: 4 Cal, Protein: 4 Cal, Fat: 9 Cal / कार्बोहाइड्रेट: 4 कैलोरी, प्रोटीन: 4 कैलोरी, वसा: 9 कैलोरी",
+          "Carbohydrate: 9 Cal, Protein: 4 Cal, Fat: 4 Cal / कार्बोहाइड्रेट: 9 कैलोरी, प्रोटीन: 4 कैलोरी, वसा: 4 कैलोरी",
+          "Carbohydrate: 4 Cal, Protein: 9 Cal, Fat: 4 Cal / कार्बोहाइड्रेट: 4 कैलोरी, प्रोटीन: 9 कैलोरी, वसा: 4 कैलोरी",
+          "Carbohydrate: 7 Cal, Protein: 4 Cal, Fat: 9 Cal / कार्बोहाइड्रेट: 7 कैलोरी, प्रोटीन: 4 कैलोरी, वसा: 9 कैलोरी"
+        ],
+        "correctIndex": 0,
+        "explanation": "1 g Carbohydrate = 4 Calories, 1 g Protein = 4 Calories (1 g fat provides double the energy of 1 g carbohydrate/protein), and 1 g Fat = 9 Calories. / 1 ग्राम कार्बोहाइड्रेट = 4 कैलोरी, 1 ग्राम प्रोटीन = 4 कैलोरी और 1 ग्राम वसा = 9 कैलोरी ऊर्जा प्रदान करती है।"
+      },
+      {
+        "num": 50,
+        "question_text": "Which sequence accurately reflects the flow of topics covered from Health Education through Cholesterol? / स्वास्थ्य शिक्षा से लेकर कोलेस्ट्रॉल तक शामिल किए गए विषयों का सही क्रम कौन सा है?",
+        "topic": "Health, Nutrition & First Aid",
+        "difficulty": "Medium",
+        "options": [
+          "Health Education & Nutrition -> Metabolism & Food Components -> Carbohydrates -> Proteins -> Fats -> Vitamins -> Minerals, Water & Cholesterol / स्वास्थ्य शिक्षा व पोषण -> चयापचय व भोजन के घटक -> कार्बोहाइड्रेट -> प्रोटीन -> वसा -> विटामिन -> खनिज, जल व कोलेस्ट्रॉल",
+          "Vitamins & Minerals -> Carbohydrates -> Fats -> Proteins -> Health Education / विटामिन व खनिज -> कार्बोहाइड्रेट -> वसा -> प्रोटीन -> स्वास्थ्य शिक्षा",
+          "Cholesterol & Water -> Proteins -> Carbohydrates -> Health Education -> Vitamins / कोलेस्ट्रॉल व जल -> प्रोटीन -> कार्बोहाइड्रेट -> स्वास्थ्य शिक्षा -> विटामिन",
+          "Fats -> Proteins -> Minerals -> Health Education -> Carbohydrates / वसा -> प्रोटीन -> खनिज -> स्वास्थ्य शिक्षा -> कार्बोहाइड्रेट"
+        ],
+        "correctIndex": 0,
+        "explanation": "The topics systematically cover Health Education & Nutrition, Metabolism & Food Components, Carbohydrates, Proteins, Fats, Vitamins, and Minerals, Water & Cholesterol. / इन विषयों में क्रमशः स्वास्थ्य शिक्षा व पोषण, चयापचय व भोजन के घटक, कार्बोहाइड्रेट, प्रोटीन, वसा, विटामिन, तथा खनिज, जल व कोलेस्ट्रॉल शामिल हैं।"
+      }
+    ]
+  }
+]

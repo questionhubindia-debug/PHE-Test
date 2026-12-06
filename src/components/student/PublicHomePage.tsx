@@ -176,7 +176,22 @@ export function PublicHomePage({
     ? `/mock-tests/${flagshipTest.slug || flagshipTest.exam_id}`
     : '/mock-tests';
 
-  const approvedCount = data?.stats.approved_questions ?? 1133;
+  const approvedCount = data?.stats.approved_questions ?? 1333;
+  const totalLiveTests = data?.live_tests_summary?.total_live_tests ?? data?.stats.published_tests ?? 26;
+  const freeTestsCount = data?.live_tests_summary?.free_tests_count ?? 1;
+  const paidTestsCount =
+    data?.live_tests_summary?.paid_tests_count ?? Math.max(0, totalLiveTests - freeTestsCount);
+  const upTgtFolder =
+    data?.live_tests_summary?.folder_counts.find((f) =>
+      f.category_name.toLowerCase().includes('up tgt')
+    ) ?? null;
+  const mockTestsFolder =
+    data?.live_tests_summary?.folder_counts.find(
+      (f) => f.category_name.toLowerCase() === 'mock tests'
+    ) ?? null;
+  const upTgtCount = upTgtFolder?.test_count ?? 25;
+  const mockTestsCount = mockTestsFolder?.test_count ?? 1;
+  const liveTestsList = (data?.live_tests_summary?.live_tests ?? data?.latest_tests ?? []).slice(0, 4);
 
   const heroSlides = [
     {
@@ -189,9 +204,9 @@ export function PublicHomePage({
       subtitle:
         'Built exclusively for Physical Education aspirants across India — practice UP TGT, UGC NET, KVS, NVS, DSSSB & B.P.Ed./M.P.Ed. mocks inside an authentic NTA Computer-Based Test interface.',
       cardTitle: 'Real CBT Exam Experience',
-      cardMeta: 'NTA Interface · Live Now',
+      cardMeta: `${totalLiveTests} Live Tests`,
       cardRows: [
-        { label: 'Platform', value: 'India’s 1st PE CBT' },
+        { label: 'Live Tests', value: `${totalLiveTests} Active Mocks` },
         { label: 'Exam Interface', value: 'Real NTA CBT UI' },
         { label: 'Verified Bank', value: `${approvedCount}+ MCQs` },
         { label: 'Scoring Engine', value: 'Server-Verified' },
@@ -207,13 +222,13 @@ export function PublicHomePage({
       gradient: 'from-[#2B0C38] via-[#6E1463] to-[#9D174D]',
       eyebrow: 'Primary Focus · UP TGT Physical Education Segment',
       highlightTop: 'UP TGT Physical Education',
-      highlightAccent: '20+ Bilingual Sets · +3 / -1 Marking',
+      highlightAccent: `${upTgtCount} Bilingual Sets · +3 / -1 Marking`,
       subtitle:
         'Dedicated UP TGT mock test series built on the official +3 marks per question and -1 negative marking pattern. Unlock single sets at ₹49 or the complete series pass at ₹299 (MRP ₹999).',
       cardTitle: 'UP TGT Test Series',
       cardMeta: '₹999 MRP · ₹299 Pass',
       cardRows: [
-        { label: 'UP TGT Sets', value: '20+ Full Mocks' },
+        { label: 'UP TGT Sets', value: `${upTgtCount} Live Mocks` },
         { label: 'Marking Scheme', value: '+3 / -1 Pattern' },
         { label: 'Single Set', value: '₹49 per Set' },
         { label: 'Complete Series', value: '₹299 All-Access' },
@@ -317,7 +332,9 @@ export function PublicHomePage({
 
   const extraLatestTests =
     data?.latest_tests.filter(
-      (t) => !data.featured_tests.some((f) => f.exam_id === t.exam_id)
+      (t) =>
+        !data.featured_tests.some((f) => f.exam_id === t.exam_id) &&
+        !liveTestsList.some((l) => l.exam_id === t.exam_id)
     ) ?? [];
 
   const quickCategoryGroups = [
@@ -711,7 +728,143 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 4. Popular Mock Tests & Exam Tracks */}
+      {/* 4. Live Tests Section (Dynamic Counts + Latest Live Sets) */}
+      <section id="live-tests" className="pb-9 pt-1 sm:pb-12">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#15803D] sm:text-xs">
+                Live Now · Real NTA CBT Exam Engine
+              </p>
+              <h2 className="mt-1 flex flex-wrap items-baseline gap-2.5 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:mt-1.5 sm:text-[28px]">
+                <span>Live Tests Available Now</span>
+                <span className="text-base font-extrabold text-[#8A1C7C] tabular-nums sm:text-xl">
+                  {totalLiveTests} Live {totalLiveTests === 1 ? 'Test' : 'Tests'}
+                </span>
+              </h2>
+              <p className="mt-1 text-[13px] text-[#4B5563] sm:text-sm">
+                Active published mock tests ready to attempt right now across UP TGT (+3 / -1) and Mock Tests folders.
+              </p>
+            </div>
+            <CrawlLink
+              href="/mock-tests"
+              onNavigate={onNavigate}
+              className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#6E1463] sm:self-auto whitespace-nowrap shrink-0"
+            >
+              <span>Browse All {totalLiveTests} Live Tests</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </CrawlLink>
+          </div>
+
+          {/* 4-Card Live Test Counter Strip */}
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-4">
+            <CrawlLink
+              href="/mock-tests"
+              onNavigate={onNavigate}
+              className="group rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#8A1C7C]/50 hover:shadow-md sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6B7280]">
+                  Total Live Tests
+                </span>
+                <Timer className="h-4 w-4 shrink-0 text-[#15803D]" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
+                {totalLiveTests}
+              </div>
+              <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
+                {freeTestsCount} Free Demo · {paidTestsCount} Premium Sets
+              </div>
+            </CrawlLink>
+
+            <CrawlLink
+              href="/mock-tests?segment=up-tgt"
+              onNavigate={onNavigate}
+              className="group rounded-2xl border-2 border-[#8A1C7C]/25 bg-gradient-to-br from-[#FDF2FA] to-white p-4 shadow-xs transition hover:border-[#8A1C7C] hover:shadow-md sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#8A1C7C]">
+                  UP TGT Live Tests
+                </span>
+                <Target className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
+                {upTgtCount} Tests
+              </div>
+              <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
+                +3 / -1 Marking · ₹49 Set · ₹299 Pass
+              </div>
+            </CrawlLink>
+
+            <CrawlLink
+              href="/mock-tests?segment=mock-tests"
+              onNavigate={onNavigate}
+              className="group rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#2563EB]/60 hover:shadow-md sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1D4ED8]">
+                  Mock Tests Folder
+                </span>
+                <Layers className="h-4 w-4 shrink-0 text-[#2563EB]" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
+                {mockTestsCount} {mockTestsCount === 1 ? 'Test' : 'Tests'}
+              </div>
+              <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
+                {mockTestsFolder?.question_count ?? 58} Bilingual MCQs · History of PE
+              </div>
+            </CrawlLink>
+
+            <CrawlLink
+              href="/practice-questions"
+              onNavigate={onNavigate}
+              className="group rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#0F766E]/60 hover:shadow-md sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F766E]">
+                  Verified Bilingual MCQs
+                </span>
+                <HelpCircle className="h-4 w-4 shrink-0 text-[#0F766E]" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
+                {approvedCount.toLocaleString('en-IN')}
+              </div>
+              <div className="mt-1 text-[11.5px] text-[#4B5563]">
+                English &amp; हिन्दी · Instant Explanations
+              </div>
+            </CrawlLink>
+          </div>
+
+          {/* Newly Added Live Sets Quick Launch */}
+          {!loading && !error && liveTestsList.length > 0 && (
+            <div className="mt-6 sm:mt-8">
+              <div className="mb-3.5 flex items-center justify-between gap-2">
+                <h3 className="text-[15px] font-bold text-[#1A1D3D] sm:text-[17px]">
+                  Latest Live UP TGT Sets
+                </h3>
+                <CrawlLink
+                  href="/mock-tests?segment=up-tgt"
+                  onNavigate={onNavigate}
+                  className="text-xs font-semibold text-[#8A1C7C] hover:underline whitespace-nowrap shrink-0"
+                >
+                  View all {upTgtCount} UP TGT tests →
+                </CrawlLink>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+                {liveTestsList.map((test) => (
+                  <TestCard
+                    key={test.exam_id}
+                    test={test}
+                    onViewTest={(slug) => onNavigate(`/mock-tests/${slug}`)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Popular Mock Tests & Exam Tracks */}
       <section className="border-t border-[#E5E7EB] bg-white py-9 sm:py-14">
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
           <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-8 sm:flex-row sm:items-end">
@@ -752,11 +905,8 @@ export function PublicHomePage({
                     <span className="text-[15px] font-bold text-[#1A1D3D] group-hover:text-[#8A1C7C] sm:text-base">
                       UP TGT
                     </span>
-                    <span className="rounded bg-[#8A1C7C] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                      Primary Focus
-                    </span>
-                    <span className="rounded border border-[#F3D1EC] bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#8A1C7C] tabular-nums sm:text-[11px]">
-                      +3 / -1 Marking
+                    <span className="text-[11px] font-bold text-[#8A1C7C] tabular-nums">
+                      {upTgtCount} Live Tests · +3 / -1 Marking
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#4B5563]">
@@ -770,7 +920,7 @@ export function PublicHomePage({
             <CrawlLink
               href="/mock-tests?segment=mock-tests"
               onNavigate={onNavigate}
-              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-4 shadow-xs transition hover:border-[#2563EB] hover:bg-white hover:shadow-md sm:gap-4 sm:p-5"
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#2563EB] hover:shadow-md sm:gap-4 sm:p-5"
             >
               <div className="flex items-start gap-3 sm:gap-3.5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] sm:h-11 sm:w-11">
@@ -781,8 +931,8 @@ export function PublicHomePage({
                     <span className="text-[15px] font-bold text-[#1A1D3D] group-hover:text-[#2563EB] sm:text-base">
                       Mock Tests
                     </span>
-                    <span className="rounded border border-[#BFDBFE] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#1D4ED8] tabular-nums sm:text-[11px]">
-                      Topic &amp; General Sets
+                    <span className="text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                      {mockTestsCount} Live {mockTestsCount === 1 ? 'Test' : 'Tests'} · Topic &amp; General Sets
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#4B5563]">

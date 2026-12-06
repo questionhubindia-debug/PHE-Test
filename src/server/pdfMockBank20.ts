@@ -27,21 +27,38 @@ interface RawPdfTest {
   examName: string;
   instructions: string;
   durationMinutes: number;
+  createdAt?: string;
   questions: RawPdfQuestion[];
 }
 
+const PDF_MOCK_DATA_FILES = [
+  'pdfMockTests20.json',
+  'upTgtHealthSets.json',
+  'upTgtPsychHistorySets.json',
+] as const;
+
 function loadRawPdfTests(): RawPdfTest[] {
-  const candidates = [
-    path.resolve(process.cwd(), 'src', 'server', 'data', 'pdfMockTests20.json'),
-    path.resolve(path.dirname(new URL(import.meta.url).pathname), 'data', 'pdfMockTests20.json'),
+  const baseDirs = [
+    path.resolve(process.cwd(), 'src', 'server', 'data'),
+    path.resolve(path.dirname(new URL(import.meta.url).pathname), 'data'),
   ];
-  for (const filePath of candidates) {
-    if (fs.existsSync(filePath)) {
-      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as RawPdfTest[];
-      if (Array.isArray(parsed)) return parsed;
+  const dataDir = baseDirs.find((dir) => fs.existsSync(dir));
+  if (!dataDir) return [];
+
+  const byTestNumber = new Map<number, RawPdfTest>();
+  for (const fileName of PDF_MOCK_DATA_FILES) {
+    const filePath = path.join(dataDir, fileName);
+    if (!fs.existsSync(filePath)) continue;
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as RawPdfTest[];
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        if (item && typeof item.testNumber === 'number') {
+          byTestNumber.set(item.testNumber, item);
+        }
+      }
     }
   }
-  return [];
+  return Array.from(byTestNumber.values()).sort((a, b) => a.testNumber - b.testNumber);
 }
 
 const RAW_PDF_TESTS: RawPdfTest[] = loadRawPdfTests();
@@ -90,7 +107,7 @@ export function buildPdfMockTests20Data(baseTimestamp = '2026-12-04T06:00:00.000
 
   RAW_PDF_TESTS.forEach((rawTest, testIdx) => {
     const examId = pdfTestExamId(rawTest.testNumber);
-    const createdAt = new Date(baseMs + testIdx * 60_000).toISOString();
+    const createdAt = rawTest.createdAt ?? new Date(baseMs + testIdx * 60_000).toISOString();
     const totalQuestions = rawTest.questions.length;
     const splitPoint = Math.min(25, Math.ceil(totalQuestions / 2));
 

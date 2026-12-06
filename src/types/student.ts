@@ -159,6 +159,18 @@ export interface PublicHomePayload {
     active_subjects: number;
     approved_questions: number;
   };
+  live_tests_summary: {
+    total_live_tests: number;
+    free_tests_count: number;
+    paid_tests_count: number;
+    folder_counts: Array<{
+      category_id: string;
+      category_name: string;
+      test_count: number;
+      question_count: number;
+    }>;
+    live_tests: StudentTestCardItem[];
+  };
 }
 
 export interface StudentTestsListPayload {
