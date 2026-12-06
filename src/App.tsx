@@ -353,9 +353,20 @@ export default function App() {
       });
       return;
     }
+    if (route.kind === 'mock_tests') {
+      const seg = route.search.get('segment')?.toLowerCase();
+      if (seg === 'up-tgt') {
+        applyPageSeo(ROUTE_SEO.up_tgt_segment);
+        return;
+      }
+      if (seg === 'mock-tests') {
+        applyPageSeo(ROUTE_SEO.mock_tests_segment);
+        return;
+      }
+    }
     const preset = ROUTE_SEO[route.kind] ?? ROUTE_SEO.not_found;
     applyPageSeo(preset);
-  }, [route.kind, route.pathname]);
+  }, [route.kind, route.pathname, route.search]);
 
   useEffect(() => {
     const onPopState = () => {

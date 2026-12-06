@@ -690,6 +690,7 @@ export function StudentTestDetailPage({
       if (window.location.pathname !== canonicalPath) {
         window.history.replaceState({}, '', canonicalPath);
       }
+      const isUpTgtExam = payload.test.category_name.toLowerCase().includes('up tgt');
       applyPageSeo({
         title: `${payload.test.exam_name} – The Physical Education`,
         description: `${payload.test.short_description} ${payload.test.question_count} questions, ${payload.test.duration_minutes} minutes, ${payload.test.language}.`.slice(
@@ -697,9 +698,12 @@ export function StudentTestDetailPage({
           160
         ),
         path: canonicalPath,
+        ogImage: isUpTgtExam ? '/og-up-tgt.jpg' : '/og-cover.jpg',
+        ogImageAlt: `${payload.test.exam_name} — ${payload.test.category_name} Bilingual CBT Mock Test`,
         breadcrumbs: [
           { name: 'Home', path: '/' },
           { name: 'Mock Tests', path: '/mock-tests' },
+          ...(isUpTgtExam ? [{ name: 'UP TGT Series', path: '/mock-tests?segment=up-tgt' }] : []),
           { name: payload.test.exam_name, path: canonicalPath },
         ],
         extraJsonLd: [
@@ -712,6 +716,7 @@ export function StudentTestDetailPage({
             durationMinutes: payload.test.duration_minutes,
             language: payload.test.language,
             isFree: payload.test.is_free_mock,
+            priceInr: payload.test.price_inr,
           }),
         ],
       });

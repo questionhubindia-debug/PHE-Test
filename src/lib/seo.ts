@@ -3,7 +3,7 @@ export const SITE_DOMAIN = 'https://thephysicaleducation.in';
 export const SITE_TAGLINE = 'Empowering Physical Education Aspirants Across India';
 
 export const DEFAULT_KEYWORDS =
-  "Physical Education, The Physical Education, India's first Physical Education test series platform, real CBT Physical Education mock test, UGC NET Physical Education, TGT Physical Education, PGT Physical Education, KVS TGT Physical Education mock test, NVS PGT Physical Education, DSSSB Physical Education Teacher, B.P.Ed entrance exam, M.P.Ed entrance exam, CUET PG Physical Education, Physical Education MCQ bilingual English Hindi, Anatomy and Exercise Physiology MCQs, Kinesiology and Biomechanics questions, Sports Training objective questions";
+  "Physical Education, The Physical Education, UP TGT Physical Education mock test, India's first Physical Education test series platform, real CBT Physical Education mock test, UGC NET Physical Education, TGT Physical Education, PGT Physical Education, KVS TGT Physical Education mock test, NVS PGT Physical Education, DSSSB Physical Education Teacher, B.P.Ed entrance exam, M.P.Ed entrance exam, CUET PG Physical Education, Physical Education MCQ bilingual English Hindi, Anatomy and Exercise Physiology MCQs, Kinesiology and Biomechanics questions, Sports Training objective questions";
 
 export interface FaqEntry {
   q: string;
@@ -13,19 +13,19 @@ export interface FaqEntry {
 export const HOME_FAQS: FaqEntry[] = [
   {
     q: 'Which Physical Education exams does The Physical Education prepare aspirants for?',
-    a: 'The Physical Education is India’s first Physical Education-based test series platform with a real NTA CBT format—purpose-built for NTA UGC NET Physical Education (Paper 2), State SET, TGT and PGT Physical Education (KVS, NVS, DSSSB, UP TGT/PGT, RPSC, EMRS, HTET), and B.P.Ed., M.P.Ed., and CUET PG Physical Education entrance tests.',
+    a: 'The Physical Education is India’s first Physical Education-based test series platform with a real NTA CBT format—purpose-built for UP TGT Physical Education (+3 / -1 marking), NTA UGC NET Paper 2, State SET, KVS, NVS, DSSSB, EMRS, HTET, RPSC, and B.P.Ed., M.P.Ed., and CUET PG Physical Education entrance tests.',
+  },
+  {
+    q: 'How much do the UP TGT Physical Education mock tests cost?',
+    a: 'Free Mock 1 (125 bilingual MCQs) is 100% free to attempt. Individual UP TGT Mock Tests (Sets 1–24) are priced at ₹21 per set, or you can unlock all tests inside UP TGT for ₹279 (discounted from ₹999 MRP) for 365 days.',
   },
   {
     q: 'Are the Physical Education mock tests available in both English and Hindi?',
-    a: 'Yes. Our flagship 125-question Physical Education CBT mock test supports live Bilingual (English + हिन्दी), English-only, and Hindi-only modes directly inside the timed examination screen without losing your selected options.',
+    a: 'Yes. Our 26+ live Physical Education CBT mock tests and 1,333+ verified MCQs support live Bilingual (English + हिन्दी), English-only, and Hindi-only modes directly inside the timed examination screen without losing your selected options.',
   },
   {
     q: 'How is the Physical Education mock test scored and when do explanations unlock?',
-    a: 'Answer keys are strictly protected on the server during an active exam session to mirror official NTA and recruitment CBT standards. Immediately after you submit your test, server-verified marks, negative marking calculations, section-wise accuracy, and detailed answer explanations unlock inside My Results.',
-  },
-  {
-    q: 'What core Physical Education syllabus subjects are covered in practice questions?',
-    a: 'Our structured question bank covers Anatomy and Exercise Physiology, Kinesiology and Biomechanics, Sports Training Principles, Sports Psychology, Test and Measurement in Physical Education, Sports Management, Health Education, Adapted Physical Education, and History of Physical Education & Olympic Games.',
+    a: 'Answer keys are strictly protected on the server during an active exam session to mirror official NTA and UP TGT CBT standards (+3 / -1 marking). Immediately after submission, server-verified marks, negative marking calculations, section accuracy, and detailed bilingual explanations unlock inside My Results.',
   },
   {
     q: 'Will my exam progress stay saved if my phone or browser refreshes?',
@@ -43,26 +43,50 @@ export interface PageSeoConfig {
   description: string;
   path: string;
   keywords?: string;
-  robots?: 'index, follow' | 'noindex, nofollow';
+  robots?:
+    | 'index, follow'
+    | 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    | 'noindex, nofollow';
   ogType?: 'website' | 'article';
+  ogImage?: string;
+  ogImageAlt?: string;
   breadcrumbs?: BreadcrumbItem[];
   extraJsonLd?: Record<string, unknown>[];
 }
 
-export function buildCanonicalUrl(path: string): string {
-  const cleanPath = path === '/' ? '/' : `/${path.replace(/^\/+|\/+$/g, '')}`;
-  return `${SITE_DOMAIN}${cleanPath === '/' ? '/' : cleanPath}`;
+export function getSiteOrigin(overrideOrigin?: string): string {
+  if (overrideOrigin && overrideOrigin.startsWith('http')) {
+    return overrideOrigin.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const origin = window.location.origin;
+    if (!/localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(origin)) {
+      return origin.replace(/\/+$/, '');
+    }
+  }
+  return SITE_DOMAIN;
 }
 
-export function buildOrganizationJsonLd(): Record<string, unknown> {
+export function buildCanonicalUrl(path: string, originOverride?: string): string {
+  const base = getSiteOrigin(originOverride);
+  const qIndex = path.indexOf('?');
+  const rawPathname = qIndex >= 0 ? path.slice(0, qIndex) : path;
+  const query = qIndex >= 0 ? path.slice(qIndex) : '';
+  const cleanPath = rawPathname === '/' ? '/' : `/${rawPathname.replace(/^\/+|\/+$/g, '')}`;
+  return `${base}${cleanPath === '/' ? '/' : cleanPath}${query}`;
+}
+
+export function buildOrganizationJsonLd(originOverride?: string): Record<string, unknown> {
+  const base = getSiteOrigin(originOverride);
   return {
     '@type': 'EducationalOrganization',
-    '@id': `${SITE_DOMAIN}/#organization`,
+    '@id': `${base}/#organization`,
     name: SITE_NAME,
     alternateName: 'thephysicaleducation.in',
-    url: SITE_DOMAIN,
+    url: base,
+    logo: `${base}/android-chrome-512x512.png`,
     description:
-      'India’s first Physical Education-based test series platform with real NTA CBT format, empowering UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants across India.',
+      'India’s first Physical Education-based test series platform with real NTA CBT format, empowering UP TGT, UGC NET, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants across India.',
     founder: {
       '@type': 'Person',
       name: 'Khilesh Sethiya',
@@ -78,31 +102,35 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
   };
 }
 
-export function buildWebsiteJsonLd(): Record<string, unknown> {
+export function buildWebsiteJsonLd(originOverride?: string): Record<string, unknown> {
+  const base = getSiteOrigin(originOverride);
   return {
     '@type': 'WebSite',
-    '@id': `${SITE_DOMAIN}/#website`,
-    url: SITE_DOMAIN,
+    '@id': `${base}/#website`,
+    url: base,
     name: SITE_NAME,
     description:
-      'India’s first Physical Education-based test series platform with real CBT format for UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants.',
-    publisher: { '@id': `${SITE_DOMAIN}/#organization` },
+      'India’s first Physical Education-based test series platform with real CBT format for UP TGT, UGC NET, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants.',
+    publisher: { '@id': `${base}/#organization` },
     potentialAction: {
       '@type': 'SearchAction',
-      target: `${SITE_DOMAIN}/mock-tests?search={search_term_string}`,
+      target: `${base}/mock-tests?search={search_term_string}`,
       'query-input': 'required name=search_term_string',
     },
   };
 }
 
-export function buildBreadcrumbJsonLd(items: BreadcrumbItem[]): Record<string, unknown> {
+export function buildBreadcrumbJsonLd(
+  items: BreadcrumbItem[],
+  originOverride?: string
+): Record<string, unknown> {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, idx) => ({
       '@type': 'ListItem',
       position: idx + 1,
       name: item.name,
-      item: buildCanonicalUrl(item.path),
+      item: buildCanonicalUrl(item.path, originOverride),
     })),
   };
 }
@@ -121,27 +149,40 @@ export function buildFaqJsonLd(faqs: FaqEntry[]): Record<string, unknown> {
   };
 }
 
-export function buildExamCourseJsonLd(params: {
-  name: string;
-  description: string;
-  slug: string;
-  category: string;
-  questionCount: number;
-  durationMinutes: number;
-  language: string;
-  isFree: boolean;
-}): Record<string, unknown> {
+export function buildExamCourseJsonLd(
+  params: {
+    name: string;
+    description: string;
+    slug: string;
+    category: string;
+    questionCount: number;
+    durationMinutes: number;
+    language: string;
+    isFree: boolean;
+    priceInr?: number;
+  },
+  originOverride?: string
+): Record<string, unknown> {
+  const base = getSiteOrigin(originOverride);
+  const price = params.isFree ? 0 : Math.max(0, Number(params.priceInr ?? 21));
   return {
     '@type': 'Course',
     name: params.name,
     description: params.description,
-    url: buildCanonicalUrl(`/mock-tests/${params.slug}`),
+    url: buildCanonicalUrl(`/mock-tests/${params.slug}`, base),
     educationalLevel: params.category,
     inLanguage: params.language.toLowerCase().includes('hindi') ? ['en-IN', 'hi-IN'] : ['en-IN'],
-    provider: { '@id': `${SITE_DOMAIN}/#organization` },
+    provider: { '@id': `${base}/#organization` },
     isAccessibleForFree: params.isFree,
     timeRequired: `PT${Math.max(1, params.durationMinutes)}M`,
     numberOfQuestions: params.questionCount,
+    offers: {
+      '@type': 'Offer',
+      price: String(price),
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+      url: buildCanonicalUrl(`/mock-tests/${params.slug}`, base),
+    },
   };
 }
 
@@ -168,10 +209,20 @@ function upsertLink(rel: string, href: string): void {
 export function applyPageSeo(config: PageSeoConfig): void {
   if (typeof document === 'undefined') return;
 
-  const canonicalUrl = buildCanonicalUrl(config.path);
-  const robots = config.robots ?? 'index, follow';
+  const base = getSiteOrigin();
+  const canonicalUrl = buildCanonicalUrl(config.path, base);
+  const robots =
+    config.robots ??
+    'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   const keywords = config.keywords ?? DEFAULT_KEYWORDS;
   const ogType = config.ogType ?? 'website';
+  const ogImagePath = config.ogImage || '/og-cover.jpg';
+  const ogImageUrl = ogImagePath.startsWith('http')
+    ? ogImagePath
+    : `${base}${ogImagePath.startsWith('/') ? ogImagePath : `/${ogImagePath}`}`;
+  const ogImageAlt =
+    config.ogImageAlt ||
+    'The Physical Education — India’s First Physical Education CBT Mock Test Series';
 
   document.title = config.title;
   upsertMeta('name', 'description', config.description);
@@ -187,14 +238,23 @@ export function applyPageSeo(config: PageSeoConfig): void {
   upsertMeta('property', 'og:title', config.title);
   upsertMeta('property', 'og:description', config.description);
   upsertMeta('property', 'og:url', canonicalUrl);
+  upsertMeta('property', 'og:image', ogImageUrl);
+  upsertMeta('property', 'og:image:width', '1280');
+  upsertMeta('property', 'og:image:height', '720');
+  upsertMeta('property', 'og:image:alt', ogImageAlt);
 
   upsertMeta('name', 'twitter:card', 'summary_large_image');
   upsertMeta('name', 'twitter:title', config.title);
   upsertMeta('name', 'twitter:description', config.description);
+  upsertMeta('name', 'twitter:image', ogImageUrl);
+  upsertMeta('name', 'twitter:image:alt', ogImageAlt);
 
-  const graph: Record<string, unknown>[] = [buildOrganizationJsonLd(), buildWebsiteJsonLd()];
+  const graph: Record<string, unknown>[] = [
+    buildOrganizationJsonLd(base),
+    buildWebsiteJsonLd(base),
+  ];
   if (config.breadcrumbs && config.breadcrumbs.length > 0) {
-    graph.push(buildBreadcrumbJsonLd(config.breadcrumbs));
+    graph.push(buildBreadcrumbJsonLd(config.breadcrumbs, base));
   }
   if (config.extraJsonLd && config.extraJsonLd.length > 0) {
     graph.push(...config.extraJsonLd);
@@ -215,10 +275,11 @@ export function applyPageSeo(config: PageSeoConfig): void {
 
 export const ROUTE_SEO: Record<string, PageSeoConfig> = {
   home: {
-    title: 'The Physical Education – India’s First Real-CBT PE Test Series',
+    title: 'The Physical Education – India’s First PE CBT Test Series',
     description:
-      'India’s first Physical Education-based test series platform with real NTA CBT format for UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed & M.P.Ed aspirants.',
+      'India’s first Physical Education CBT test series platform for UP TGT (+3/-1), UGC NET, KVS, NVS, DSSSB, B.P.Ed & M.P.Ed in English & Hindi.',
     path: '/',
+    ogImage: '/og-cover.jpg',
     breadcrumbs: [{ name: 'Home', path: '/' }],
     extraJsonLd: [
       {
@@ -233,12 +294,13 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
     ],
   },
   mock_tests: {
-    title: 'Real-CBT Physical Education Mock Tests – UGC NET, TGT & PGT Series',
+    title: 'Physical Education Mock Tests – UP TGT, UGC NET & KVS Series',
     description:
-      'Attempt full-length bilingual real-CBT Physical Education mock tests on India’s first dedicated PE test series platform for UGC NET Paper 2, KVS, NVS, DSSSB, UP TGT/PGT, and B.P.Ed/M.P.Ed.',
+      'Attempt 26+ bilingual real-CBT Physical Education mock tests for UP TGT (+3/-1), UGC NET Paper 2, KVS, NVS, DSSSB & B.P.Ed. Single sets ₹21.',
     path: '/mock-tests',
+    ogImage: '/og-cover.jpg',
     keywords:
-      'Physical Education mock test, India first Physical Education CBT test series, UGC NET Physical Education mock test free, TGT Physical Education online test series, PGT Physical Education CBT test, KVS NVS DSSSB PE mock test',
+      'Physical Education mock test, UP TGT Physical Education test series, India first Physical Education CBT test series, UGC NET Physical Education mock test free, TGT Physical Education online test series, PGT Physical Education CBT test, KVS NVS DSSSB PE mock test',
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Mock Tests', path: '/mock-tests' },
@@ -253,10 +315,51 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
       },
     ],
   },
-  practice_questions: {
-    title: 'Physical Education Practice Questions & Topic MCQs',
+  up_tgt_segment: {
+    title: 'UP TGT Physical Education Mock Test Series (+3 / -1) – ₹21 Sets',
     description:
-      'Practice unit-wise Physical Education MCQs across Anatomy, Exercise Physiology, Kinesiology, Biomechanics, Sports Training, and Test & Measurement.',
+      'Practice 25 bilingual UP TGT Physical Education CBT mock tests (+3 / -1 marking). Start Free Mock 1, buy any single set at ₹21, or unlock all in ₹279.',
+    path: '/mock-tests?segment=up-tgt',
+    ogImage: '/og-up-tgt.jpg',
+    ogImageAlt: 'UP TGT Physical Education Mock Test Series — ₹279 Offer & ₹21 Single Set',
+    keywords:
+      'UP TGT Physical Education mock test, UP TGT PE test series 2026, UP TGT +3 -1 negative marking mock test, UP TGT Physical Education bilingual MCQ, UP TGT online CBT test',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Mock Tests', path: '/mock-tests' },
+      { name: 'UP TGT Series', path: '/mock-tests?segment=up-tgt' },
+    ],
+    extraJsonLd: [
+      {
+        '@type': 'Product',
+        name: 'UP TGT Physical Education — Complete Test Series (25 Bilingual Mocks)',
+        description:
+          'Complete UP TGT Physical Education CBT mock test series following the official +3 / -1 marking pattern in English & Hindi.',
+        offers: {
+          '@type': 'Offer',
+          price: '279',
+          priceCurrency: 'INR',
+          availability: 'https://schema.org/InStock',
+        },
+      },
+    ],
+  },
+  mock_tests_segment: {
+    title: 'Physical Education Subject & General Mock Tests Bank – Bilingual',
+    description:
+      'Explore topic-wise and subject-wise Physical Education CBT mock tests covering History of PE, Anatomy, Kinesiology, and Training Methods.',
+    path: '/mock-tests?segment=mock-tests',
+    ogImage: '/og-cover.jpg',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Mock Tests', path: '/mock-tests' },
+      { name: 'Mock Tests Bank', path: '/mock-tests?segment=mock-tests' },
+    ],
+  },
+  practice_questions: {
+    title: 'Physical Education Practice Questions & 1,333+ Bilingual MCQs',
+    description:
+      'Practice 1,333+ unit-wise bilingual Physical Education MCQs across Anatomy, Exercise Physiology, Kinesiology, Biomechanics & Sports Training.',
     path: '/practice-questions',
     keywords:
       'Physical Education practice questions, Physical Education MCQs, Anatomy and Exercise Physiology MCQs, Kinesiology and Biomechanics objective questions, Sports Training MCQs',
@@ -266,12 +369,12 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
     ],
   },
   physical_education_exams: {
-    title: 'Physical Education Exams Guide – UGC NET, TGT, PGT & B.P.Ed',
+    title: 'Physical Education Exams Guide – UP TGT, UGC NET, KVS & B.P.Ed',
     description:
-      'Complete guide to Physical Education competitive exams in India: UGC NET Paper 2, KVS/NVS/DSSSB TGT-PGT, UP TGT/PGT, CUET PG, B.P.Ed & M.P.Ed syllabus.',
+      'Complete guide to Physical Education competitive exams in India: UP TGT (+3/-1), UGC NET Paper 2, KVS/NVS/DSSSB TGT-PGT, CUET PG, B.P.Ed & M.P.Ed syllabus.',
     path: '/physical-education-exams',
     keywords:
-      'Physical Education exams in India, UGC NET Physical Education syllabus, TGT PGT Physical Education recruitment, KVS NVS DSSSB Physical Education Teacher, B.P.Ed M.P.Ed CUET PG Physical Education',
+      'Physical Education exams in India, UP TGT Physical Education syllabus, UGC NET Physical Education syllabus, TGT PGT Physical Education recruitment, KVS NVS DSSSB Physical Education Teacher, B.P.Ed M.P.Ed CUET PG Physical Education',
     ogType: 'article',
     breadcrumbs: [
       { name: 'Home', path: '/' },
@@ -290,7 +393,7 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
   about_us: {
     title: 'About Us – Khilesh Sethiya | The Physical Education',
     description:
-      'Meet Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar, UGC NET), Founder of The Physical Education, our mission, vision, and platform architecture.',
+      'Meet Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar, UGC NET), Founder of The Physical Education, our mission, vision, and CBT platform architecture.',
     path: '/about-us',
     keywords:
       'About The Physical Education, Khilesh Sethiya Physical Education, Physical Education platform India, Ashish Mehar system architecture',
@@ -330,7 +433,7 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
   contact_us: {
     title: 'Contact Us – Support & Academic Inquiries | The Physical Education',
     description:
-      'Reach The Physical Education for UGC NET, TGT/PGT mock test guidance, content feedback, or technical support from our engineering team.',
+      'Reach The Physical Education for UP TGT & UGC NET mock test guidance, content feedback, or technical support from our team.',
     path: '/contact-us',
     breadcrumbs: [
       { name: 'Home', path: '/' },

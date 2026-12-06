@@ -65,43 +65,29 @@ export function CrawlLink({
   );
 }
 
-/** Crisp geometric emblem combining Berry-Plum (#8A1C7C) and Cobalt (#2563EB) */
-export function BrandMark({ className = 'h-7 w-7', inverted = false }: { className?: string; inverted?: boolean }) {
+/** Brand emblem selecting the exact uploaded PNG icon resolution for the rendered size */
+export function BrandMark({
+  className = 'h-8 w-8',
+  inverted = false,
+}: {
+  className?: string;
+  inverted?: boolean;
+}) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
+    <span
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-0.5 ${
+        inverted ? 'ring-1 ring-white/30 shadow-xs' : 'border border-[#E5E7EB]'
+      } ${className}`}
     >
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="8"
-        fill={inverted ? '#FFFFFF' : '#FDF2FA'}
-        fillOpacity={inverted ? 0.14 : 1}
-        stroke={inverted ? '#FFFFFF' : '#F3D1EC'}
-        strokeOpacity={inverted ? 0.22 : 1}
-        strokeWidth="1.2"
+      <img
+        src="/android-chrome-192x192.png"
+        srcSet="/favicon-16x16.png 16w, /favicon-32x32.png 32w, /apple-touch-icon.png 180w, /android-chrome-192x192.png 192w, /android-chrome-512x512.png 512w"
+        sizes="(max-width: 640px) 32px, 40px"
+        alt="The Physical Education logo"
+        referrerPolicy="no-referrer"
+        className="h-full w-full object-contain"
       />
-      <path
-        d="M7.5 23.5L14.7 8.4C15.2 7.35 16.8 7.35 17.3 8.4L24.5 23.5"
-        stroke={inverted ? '#F472B6' : '#8A1C7C'}
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11.6 19.2C14.0 17.2 18.0 17.2 20.4 19.2"
-        stroke={inverted ? '#60A5FA' : '#2563EB'}
-        strokeWidth="2.3"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="13.4" r="1.75" fill={inverted ? '#FFFFFF' : '#1A1D3D'} />
-    </svg>
+    </span>
   );
 }
 
@@ -119,7 +105,7 @@ export function BrandLogo({ onClick }: { onClick?: () => void }) {
       onClick={handleClick}
       className="inline-flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A1C7C] rounded-lg shrink-0"
     >
-      <BrandMark className="h-[30px] w-[30px] shrink-0" />
+      <BrandMark className="h-9 w-9 shrink-0" />
       <span className="text-[16px] sm:text-[17px] font-bold tracking-[-0.025em] text-[#1A1D3D] whitespace-nowrap">
         The <span className="text-[#8A1C7C]">Physical</span> Education
       </span>

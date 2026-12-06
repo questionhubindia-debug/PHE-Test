@@ -14,6 +14,7 @@ import {
 import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
 import { registerStudentPremiumRoutes } from './premiumRoutes.ts';
 import { premiumStore } from './premiumStore.ts';
+import { resolvePublicSeoOrigin } from './seoHead.ts';
 import { cbtStore } from './store.ts';
 import { registerStudentPlatformRoutes, toExamSlug } from './studentRoutes.ts';
 import {
@@ -553,7 +554,8 @@ export function registerHotApiRoutes(app: Express): void {
 
   // ---- Search Engine Crawl Directives & Dynamic XML Sitemap ----
 
-  app.get('/robots.txt', (_req: Request, res: Response) => {
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const baseUrl = resolvePublicSeoOrigin(req);
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(
@@ -564,6 +566,7 @@ export function registerHotApiRoutes(app: Express): void {
         'Disallow: /admin',
         'Disallow: /dashboard',
         'Disallow: /results',
+        'Disallow: /subscriptions',
         'Disallow: /profile',
         'Disallow: /exam/',
         'Disallow: /login',
@@ -572,21 +575,24 @@ export function registerHotApiRoutes(app: Express): void {
         'Disallow: /reset-password',
         'Disallow: /auth/',
         '',
-        'Sitemap: https://thephysicaleducation.in/sitemap.xml',
+        `Sitemap: ${baseUrl}/sitemap.xml`,
         '',
       ].join('\n')
     );
   });
 
-  app.get('/sitemap.xml', async (_req: Request, res: Response) => {
-    const baseUrl = 'https://thephysicaleducation.in';
+  app.get('/sitemap.xml', async (req: Request, res: Response) => {
+    const baseUrl = resolvePublicSeoOrigin(req);
     const today = new Date().toISOString().slice(0, 10);
+    const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     const staticEntries: Array<{ path: string; changefreq: string; priority: string }> = [
       { path: '/', changefreq: 'daily', priority: '1.0' },
-      { path: '/mock-tests', changefreq: 'daily', priority: '0.9' },
+      { path: '/mock-tests', changefreq: 'daily', priority: '0.95' },
+      { path: '/mock-tests?segment=up-tgt', changefreq: 'daily', priority: '0.95' },
+      { path: '/mock-tests?segment=mock-tests', changefreq: 'weekly', priority: '0.85' },
       { path: '/physical-education-exams', changefreq: 'weekly', priority: '0.9' },
-      { path: '/practice-questions', changefreq: 'weekly', priority: '0.8' },
+      { path: '/practice-questions', changefreq: 'weekly', priority: '0.85' },
       { path: '/about-us', changefreq: 'monthly', priority: '0.8' },
       { path: '/contact-us', changefreq: 'monthly', priority: '0.6' },
       { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
@@ -620,7 +626,7 @@ export function registerHotApiRoutes(app: Express): void {
     const urlsXml = [
       ...staticEntries.map(
         (item) => `  <url>
-    <loc>${baseUrl}${item.path}</loc>
+    <loc>${escapeXml(`${baseUrl}${item.path}`)}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>${item.changefreq}</changefreq>
     <priority>${item.priority}</priority>
@@ -628,7 +634,7 @@ export function registerHotApiRoutes(app: Express): void {
       ),
       ...examEntries.map(
         (item) => `  <url>
-    <loc>${baseUrl}${item.path}</loc>
+    <loc>${escapeXml(`${baseUrl}${item.path}`)}</loc>
     <lastmod>${item.lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
