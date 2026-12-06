@@ -42,12 +42,14 @@ export function CrawlLink({
   onNavigate,
   className,
   title,
+  tabIndex,
   children,
 }: {
   href: string;
   onNavigate: (path: string) => void;
   className?: string;
   title?: string;
+  tabIndex?: number;
   children: ReactNode;
 }) {
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -57,7 +59,7 @@ export function CrawlLink({
     }
   }
   return (
-    <a href={href} title={title} onClick={handleClick} className={className}>
+    <a href={href} title={title} tabIndex={tabIndex} onClick={handleClick} className={className}>
       {children}
     </a>
   );

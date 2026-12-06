@@ -145,6 +145,7 @@ export function PublicHomePage({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeSlide, setActiveSlide] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
   const loadHome = useCallback(async () => {
     setLoading(true);
@@ -174,19 +175,24 @@ export function PublicHomePage({
     ? `/mock-tests/${flagshipTest.slug || flagshipTest.exam_id}`
     : '/mock-tests';
 
+  const approvedCount = data?.stats.approved_questions ?? 1133;
+
   const heroSlides = [
     {
+      id: 'india-first',
+      tabLabel: '1. India’s First',
       gradient: 'from-[#141736] via-[#4C1566] to-[#8A1C7C]',
-      eyebrow: "INDIA'S FIRST PHYSICAL EDUCATION CBT PLATFORM",
-      highlightTop: "INDIA'S FIRST PHYSICAL EDUCATION",
-      highlightAccent: 'TEST SERIES WITH REAL CBT FORMAT',
+      eyebrow: 'India’s First Physical Education CBT Platform · English & हिन्दी',
+      highlightTop: 'India’s First Physical Education',
+      highlightAccent: 'Test Series with Real CBT Format',
       subtitle:
-        'Built exclusively for Physical Education aspirants across India—practice UGC NET, KVS, NVS, DSSSB, UP TGT/PGT & B.P.Ed./M.P.Ed. mocks inside an authentic NTA-style Computer-Based Test interface.',
+        'Built exclusively for Physical Education aspirants across India — practice UP TGT, UGC NET, KVS, NVS, DSSSB & B.P.Ed./M.P.Ed. mocks inside an authentic NTA Computer-Based Test interface.',
       cardTitle: 'Real CBT Exam Experience',
+      cardMeta: 'NTA Interface · Live Now',
       cardRows: [
-        { label: 'Platform', value: "India's 1st PE CBT" },
+        { label: 'Platform', value: 'India’s 1st PE CBT' },
         { label: 'Exam Interface', value: 'Real NTA CBT UI' },
-        { label: 'Languages', value: 'English & हिन्दी' },
+        { label: 'Verified Bank', value: `${approvedCount}+ MCQs` },
         { label: 'Scoring Engine', value: 'Server-Verified' },
       ],
       ctaLabel: 'Start Real CBT Mock Test',
@@ -195,13 +201,38 @@ export function PublicHomePage({
       secondaryHref: '/mock-tests',
     },
     {
-      gradient: 'from-[#1A1D3D] via-[#53175E] to-[#8A1C7C]',
-      eyebrow: 'ALL-INDIA BILINGUAL CBT MOCK TEST',
-      highlightTop: 'PHYSICAL EDUCATION',
-      highlightAccent: 'FREE FULL-LENGTH MOCK TEST',
+      id: 'up-tgt',
+      tabLabel: '2. UP TGT (+3 / -1)',
+      gradient: 'from-[#2B0C38] via-[#6E1463] to-[#9D174D]',
+      eyebrow: 'Primary Focus · UP TGT Physical Education Segment',
+      highlightTop: 'UP TGT Physical Education',
+      highlightAccent: '20+ Bilingual Sets · +3 / -1 Marking',
       subtitle:
-        'Authentic NTA-style Computer-Based Test for UGC NET, KVS, NVS, DSSSB, UP TGT & PGT aspirants with instant English & हिन्दी language switching.',
+        'Dedicated UP TGT mock test series built on the official +3 marks per question and -1 negative marking pattern. Unlock single sets at ₹49 or the complete series pass at ₹299 (MRP ₹999).',
+      cardTitle: 'UP TGT Test Series',
+      cardMeta: '₹999 MRP · ₹299 Pass',
+      cardRows: [
+        { label: 'UP TGT Sets', value: '20+ Full Mocks' },
+        { label: 'Marking Scheme', value: '+3 / -1 Pattern' },
+        { label: 'Single Set', value: '₹49 per Set' },
+        { label: 'Complete Series', value: '₹299 All-Access' },
+      ],
+      ctaLabel: 'Open UP TGT Test Series',
+      ctaHref: '/mock-tests?segment=up-tgt',
+      secondaryLabel: 'Try Free 125-Q Demo',
+      secondaryHref: freeMockPath,
+    },
+    {
+      id: 'free-mock',
+      tabLabel: '3. Free 125-Q Mock',
+      gradient: 'from-[#1A1D3D] via-[#53175E] to-[#8A1C7C]',
+      eyebrow: 'All-India Bilingual CBT Mock · Free Access',
+      highlightTop: '125-Question Full-Length',
+      highlightAccent: 'Free Bilingual CBT Mock Test',
+      subtitle:
+        'Experience a complete 120-minute NTA-style Computer-Based Test with instant English & हिन्दी language switching, review palette, and detailed explanations.',
       cardTitle: 'Live CBT Exam Blueprint',
+      cardMeta: 'Free Mock · Bilingual',
       cardRows: [
         { label: 'Total Questions', value: `${flagshipTest?.question_count ?? 125} MCQs` },
         { label: 'Exam Duration', value: `${flagshipTest?.duration_minutes ?? 120} Minutes` },
@@ -214,13 +245,16 @@ export function PublicHomePage({
       secondaryHref: '/mock-tests',
     },
     {
+      id: 'ugc-net',
+      tabLabel: '4. UGC NET Paper 2',
       gradient: 'from-[#101935] via-[#1E3A8A] to-[#2563EB]',
-      eyebrow: 'UGC NET & STATE SET PAPER 2',
-      highlightTop: 'UGC NET PHYSICAL EDUCATION',
-      highlightAccent: 'ALL 10 UNITS STRUCTURED PREP',
+      eyebrow: 'UGC NET & State SET · Paper 2 Physical Education',
+      highlightTop: 'UGC NET Physical Education',
+      highlightAccent: 'All 10 Units Structured Prep',
       subtitle:
         'Master Anatomy, Exercise Physiology, Kinesiology, Biomechanics, Sports Psychology, Training Methods, and Test & Measurement with section analytics.',
       cardTitle: 'Paper 2 Syllabus Highlights',
+      cardMeta: '10 Units · NTA Format',
       cardRows: [
         { label: 'Core Units', value: '10 Complete Units' },
         { label: 'Exam Interface', value: 'Authentic NTA CBT' },
@@ -233,18 +267,21 @@ export function PublicHomePage({
       secondaryHref: '/practice-questions',
     },
     {
-      gradient: 'from-[#2B0C38] via-[#7A186F] to-[#BE185D]',
-      eyebrow: 'TGT · PGT · B.P.Ed. · M.P.Ed.',
-      highlightTop: 'RECRUITMENT & ENTRANCE EXAMS',
-      highlightAccent: 'KVS · NVS · DSSSB · UP TGT/PGT',
+      id: 'entrances-practice',
+      tabLabel: '5. KVS · NVS · B.P.Ed.',
+      gradient: 'from-[#0F2A2E] via-[#115E59] to-[#0F766E]',
+      eyebrow: 'KVS · NVS · DSSSB · B.P.Ed. & M.P.Ed. Entrances',
+      highlightTop: 'Recruitment & Entrance Exams',
+      highlightAccent: 'Topic-Wise Bilingual MCQ Bank',
       subtitle:
         'Sharpen accuracy and speed for central & state Physical Education teacher recruitment and university entrance tests across India.',
       cardTitle: 'Topic-Wise Question Bank',
+      cardMeta: 'Instant Answer Check',
       cardRows: [
-        { label: 'Approved Questions', value: `${data?.stats.approved_questions ?? 125}+ Verified` },
-        { label: 'Subject Coverage', value: `${data?.subjects.length ?? 6}+ Core Domains` },
+        { label: 'Approved Questions', value: `${approvedCount}+ Verified` },
+        { label: 'Subject Coverage', value: `${data?.subjects.length ?? 4}+ Core Domains` },
         { label: 'Practice Mode', value: 'Instant Answer Check' },
-        { label: 'Access', value: '100% Free to Start' },
+        { label: 'Access', value: 'Free to Start' },
       ],
       ctaLabel: 'Open Practice Questions',
       ctaHref: '/practice-questions',
@@ -253,15 +290,29 @@ export function PublicHomePage({
     },
   ];
 
+  const SLIDE_TRANSLATE_CLASSES = [
+    'translate-x-0',
+    '-translate-x-full',
+    '-translate-x-[200%]',
+    '-translate-x-[300%]',
+    '-translate-x-[400%]',
+  ] as const;
+
+  const goToPrevSlide = useCallback(() => {
+    setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+  }, [heroSlides.length]);
+
+  const goToNextSlide = useCallback(() => {
+    setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+  }, [heroSlides.length]);
+
   useEffect(() => {
     if (carouselPaused) return;
     const id = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % heroSlides.length);
-    }, 7000);
+    }, 6500);
     return () => window.clearInterval(id);
   }, [carouselPaused, heroSlides.length]);
-
-  const currentSlide = heroSlides[activeSlide];
 
   const extraLatestTests =
     data?.latest_tests.filter(
@@ -343,130 +394,201 @@ export function PublicHomePage({
         </div>
       </div>
 
-      {/* 2. Guidely-Style Full-Width Interactive Hero Banner Carousel */}
+      {/* 2. Interactive Homepage Hero Slider (1. India's First · 2. UP TGT · 3. Free 125-Q · 4. UGC NET · 5. KVS/NVS/B.P.Ed.) */}
       <section
+        aria-roledescription="carousel"
+        aria-label="Featured Physical Education Programs"
         className="relative bg-white pt-4 pb-6"
         onMouseEnter={() => setCarouselPaused(true)}
         onMouseLeave={() => setCarouselPaused(false)}
+        onFocusCapture={() => setCarouselPaused(true)}
+        onBlurCapture={() => setCarouselPaused(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goToPrevSlide();
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goToNextSlide();
+          }
+        }}
+        onTouchStart={(e) => {
+          setTouchStartX(e.touches[0]?.clientX ?? null);
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? touchStartX;
+          const delta = endX - touchStartX;
+          setTouchStartX(null);
+          if (Math.abs(delta) > 45) {
+            if (delta > 0) goToPrevSlide();
+            else goToNextSlide();
+          }
+        }}
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div
-            className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${currentSlide.gradient} text-white shadow-[0_14px_34px_rgba(26,29,61,0.18)]`}
-          >
-            {/* Subtle decorative radial highlights */}
+          <div className="relative overflow-hidden rounded-2xl bg-[#141736] text-white shadow-[0_14px_34px_rgba(26,29,61,0.18)]">
             <div
-              className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"
-              aria-hidden="true"
-            />
-            <div
-              className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#2563EB]/20 blur-3xl"
-              aria-hidden="true"
-            />
-
-            <div className="relative grid items-center gap-7 px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-12 lg:px-14 lg:py-11">
-              <div className="lg:col-span-7">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#FDE68A] backdrop-blur-xs">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {currentSlide.eyebrow}
-                </span>
-
-                <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl lg:text-[42px]">
-                  <span className="block text-[#FACC15]">{currentSlide.highlightTop}</span>
-                  <span className="mt-1 block">{currentSlide.highlightAccent}</span>
-                </h1>
-
-                <p className="mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/88 sm:text-[15.5px]">
-                  {currentSlide.subtitle}
-                </p>
-
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <CrawlLink
-                    href={currentSlide.ctaHref}
-                    onNavigate={onNavigate}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-6 py-3 text-[13.5px] font-bold text-[#1A1D3D] shadow-sm transition hover:bg-[#FDE047] whitespace-nowrap"
+              className={`flex transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                SLIDE_TRANSLATE_CLASSES[activeSlide] ?? 'translate-x-0'
+              }`}
+            >
+              {heroSlides.map((slide, idx) => {
+                const isActive = activeSlide === idx;
+                const HeadingTag = idx === 0 ? 'h1' : 'h2';
+                return (
+                  <div
+                    key={slide.id}
+                    aria-hidden={!isActive}
+                    className={`relative w-full shrink-0 bg-gradient-to-r ${slide.gradient}`}
                   >
-                    {currentSlide.ctaLabel}
-                    <ArrowRight className="h-4 w-4" />
-                  </CrawlLink>
-                  <CrawlLink
-                    href={currentSlide.secondaryHref}
-                    onNavigate={onNavigate}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[13.5px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 whitespace-nowrap"
-                  >
-                    {currentSlide.secondaryLabel}
-                  </CrawlLink>
-                </div>
-              </div>
+                    <div
+                      className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"
+                      aria-hidden="true"
+                    />
+                    <div
+                      className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#2563EB]/20 blur-3xl"
+                      aria-hidden="true"
+                    />
 
-              {/* Right floating white exam card — signature Guidely hero banner structure */}
-              <div className="lg:col-span-5">
-                <div className="rounded-2xl bg-white p-5 text-[#111827] shadow-xl sm:p-6">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#EAECEF] pb-3">
-                    <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
-                      {currentSlide.cardTitle}
-                    </span>
-                    <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-bold text-[#15803D]">
-                      Live Now
-                    </span>
-                  </div>
+                    <div className="relative grid items-center gap-7 px-6 py-8 sm:px-12 sm:py-10 lg:grid-cols-12 lg:px-16 lg:py-11">
+                      <div className="lg:col-span-7">
+                        <p className="text-[12px] font-semibold tracking-[0.02em] text-[#FDE68A]">
+                          {slide.eyebrow}
+                        </p>
 
-                  <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-                    {currentSlide.cardRows.map((row) => (
-                      <div
-                        key={row.label}
-                        className="rounded-xl border border-[#EAECEF] bg-[#F7F8FC] px-3 py-2.5"
-                      >
-                        <div className="text-[11px] font-medium text-[#6B7280]">{row.label}</div>
-                        <div className="mt-0.5 text-[13.5px] font-bold text-[#1A1D3D] tabular-nums">
-                          {row.value}
+                        <HeadingTag className="mt-3 text-3xl font-extrabold leading-[1.12] tracking-[-0.03em] text-white [text-wrap:balance] sm:text-4xl lg:text-[42px]">
+                          <span className="block text-[#FACC15]">{slide.highlightTop}</span>
+                          <span className="mt-1 block">{slide.highlightAccent}</span>
+                        </HeadingTag>
+
+                        <p className="mt-4 max-w-2xl text-[14.5px] leading-relaxed text-white/90 sm:text-[15.5px]">
+                          {slide.subtitle}
+                        </p>
+
+                        <div className="mt-6 flex flex-wrap items-center gap-3">
+                          <CrawlLink
+                            href={slide.ctaHref}
+                            onNavigate={onNavigate}
+                            tabIndex={isActive ? 0 : -1}
+                            className="inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-6 py-3 text-[13.5px] font-bold text-[#1A1D3D] shadow-sm transition hover:bg-[#FDE047] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                          >
+                            {slide.ctaLabel}
+                            <ArrowRight className="h-4 w-4" />
+                          </CrawlLink>
+                          <CrawlLink
+                            href={slide.secondaryHref}
+                            onNavigate={onNavigate}
+                            tabIndex={isActive ? 0 : -1}
+                            className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[13.5px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                          >
+                            {slide.secondaryLabel}
+                          </CrawlLink>
                         </div>
                       </div>
-                    ))}
-                  </div>
 
-                  <CrawlLink
-                    href={currentSlide.ctaHref}
-                    onNavigate={onNavigate}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#8A1C7C] px-4 py-2.5 text-[13.5px] font-bold text-white shadow-xs transition hover:bg-[#6E1463]"
-                  >
-                    {currentSlide.ctaLabel}
-                    <ArrowRight className="h-4 w-4" />
-                  </CrawlLink>
-                </div>
-              </div>
+                      {/* Right crisp Exam Highlight card */}
+                      <div className="lg:col-span-5">
+                        <div className="rounded-2xl bg-white p-5 text-[#111827] shadow-xl sm:p-6">
+                          <div className="flex items-center justify-between gap-2 border-b border-[#EAECEF] pb-3">
+                            <span className="text-xs font-bold tracking-[0.04em] text-[#8A1C7C]">
+                              {slide.cardTitle}
+                            </span>
+                            <span className="text-[11.5px] font-semibold text-[#15803D] tabular-nums">
+                              {slide.cardMeta}
+                            </span>
+                          </div>
+
+                          <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+                            {slide.cardRows.map((row) => (
+                              <div
+                                key={row.label}
+                                className="rounded-xl border border-[#EAECEF] bg-[#F7F8FC] px-3 py-2.5"
+                              >
+                                <div className="text-[11px] font-medium text-[#6B7280]">{row.label}</div>
+                                <div className="mt-0.5 text-[13.5px] font-bold text-[#1A1D3D] tabular-nums">
+                                  {row.value}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <CrawlLink
+                            href={slide.ctaHref}
+                            onNavigate={onNavigate}
+                            tabIndex={isActive ? 0 : -1}
+                            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#8A1C7C] px-4 py-2.5 text-[13.5px] font-bold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A1C7C]"
+                          >
+                            {slide.ctaLabel}
+                            <ArrowRight className="h-4 w-4" />
+                          </CrawlLink>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Carousel prev/next controls */}
+            {/* Carousel prev/next controls (desktop sides) */}
             <button
               type="button"
-              onClick={() => setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+              onClick={goToPrevSlide}
               aria-label="Previous slide"
-              className="absolute left-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white sm:inline-flex"
+              className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] sm:inline-flex"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               type="button"
-              onClick={() => setActiveSlide((prev) => (prev + 1) % heroSlides.length)}
+              onClick={goToNextSlide}
               aria-label="Next slide"
-              className="absolute right-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white sm:inline-flex"
+              className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1D3D] shadow-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] sm:inline-flex"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-5 w-5" />
             </button>
 
-            {/* Carousel dot indicators */}
-            <div className="relative flex items-center justify-center gap-2 pb-4">
-              {heroSlides.map((_, idx) => (
+            {/* Bottom slide switcher bar + mobile arrow controls */}
+            <div className="relative flex items-center justify-between gap-3 border-t border-white/15 bg-black/25 px-4 py-2.5 sm:px-6">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {heroSlides.map((slide, idx) => {
+                  const isActive = activeSlide === idx;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => setActiveSlide(idx)}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${
+                        isActive
+                          ? 'bg-[#FACC15] text-[#1A1D3D]'
+                          : 'bg-white/10 text-white/85 hover:bg-white/20 hover:text-white'
+                      }`}
+                    >
+                      {slide.tabLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => setActiveSlide(idx)}
-                  aria-label={`Go to slide ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all ${
-                    activeSlide === idx ? 'w-7 bg-[#FACC15]' : 'w-2 bg-white/40 hover:bg-white/70'
-                  }`}
-                />
-              ))}
+                  onClick={goToPrevSlide}
+                  aria-label="Previous slide"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goToNextSlide}
+                  aria-label="Next slide"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
