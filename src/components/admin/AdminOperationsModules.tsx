@@ -161,82 +161,190 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
   });
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-        <div className="panel-head">
-          <div>
-            <h2>Unique Students &amp; Subscriptions ({studentOnlyCount})</h2>
-            <p className="muted" style={{ margin: '4px 0 0', fontSize: 12 }}>
-              {studentOnlyCount} registered · {subscribedStudentCount} with active subscriptions ·{' '}
-              {attemptedStudentCount} with exam attempts
-            </p>
-          </div>
+    <div className="min-w-0 space-y-4">
+      <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-[#1A1D3D]">
+            Unique Students &amp; Subscriptions ({studentOnlyCount})
+          </h2>
+          <p className="mt-1 text-xs text-[#5F6368] tabular-nums">
+            {studentOnlyCount} registered · {subscribedStudentCount} with active subscriptions ·{' '}
+            {attemptedStudentCount} with exam attempts
+          </p>
         </div>
 
-        <div className="filter-row" style={{ marginBottom: 14 }}>
-          {(
-            [
-              { id: 'student', label: `Students (${studentOnlyCount})` },
-              { id: 'admin', label: `Admins (${adminOnlyCount})` },
-              { id: 'all', label: `All (${students.length})` },
-            ] as const
-          ).map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className={`filter${roleFilter === r.id ? ' active' : ''}`}
-              onClick={() => setRoleFilter(r.id)}
-            >
-              {r.label}
-            </button>
-          ))}
-          {(['all', 'active', 'suspended'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              className={`filter${statusFilter === st ? ' active' : ''}`}
-              onClick={() => setStatusFilter(st)}
-            >
-              {st === 'all' ? 'All statuses' : st[0].toUpperCase() + st.slice(1)}
-            </button>
-          ))}
-          <div className="search">
-            <span>⌕</span>
+        {/* Role & Status Filters + Search */}
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'student', label: `Students (${studentOnlyCount})` },
+                { id: 'admin', label: `Admins (${adminOnlyCount})` },
+                { id: 'all', label: `All (${students.length})` },
+              ] as const
+            ).map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setRoleFilter(r.id)}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  roleFilter === r.id
+                    ? 'bg-[#FDF2FA] text-[#8A1C7C] border border-[#F3D1EC]'
+                    : 'border border-[#E5E7EB] bg-white text-[#5F6368] hover:text-[#1A1D3D]'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+            {(['all', 'active', 'suspended'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-[#FDF2FA] text-[#8A1C7C] border border-[#F3D1EC]'
+                    : 'border border-[#E5E7EB] bg-white text-[#5F6368] hover:text-[#1A1D3D]'
+                }`}
+              >
+                {st === 'all' ? 'All statuses' : st[0].toUpperCase() + st.slice(1)}
+              </button>
+            ))}
+          </div>
+          <div className="relative w-full sm:ml-auto sm:w-64">
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[#5F6368]">
+              ⌕
+            </span>
             <input
               type="text"
               placeholder="Search name or email…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-lg border border-[#D1D5DB] bg-white pl-7 pr-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
             />
           </div>
         </div>
 
-        <div className="table-wrap">
-          <table className="pe-table">
-            <thead>
+        {/* Mobile Card List */}
+        <div className="divide-y divide-[#EAECEF] rounded-lg border border-[#E5E7EB] sm:hidden">
+          {loading ? (
+            <div className="px-4 py-8 text-center text-xs text-[#5F6368]">
+              Loading accounts…
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="px-4 py-8 text-center text-xs text-[#5F6368]">
+              No matching student records.
+            </div>
+          ) : (
+            visible.map((s) => (
+              <div key={s.user_id} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[#1A1D3D]">{s.full_name}</div>
+                    <div className="text-[11px] text-[#5F6368] [overflow-wrap:anywhere]">
+                      {s.email}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      s.account_status === 'active'
+                        ? 'bg-[#ECFDF5] text-[#15803D]'
+                        : 'bg-[#FEF3C7] text-[#B45309]'
+                    }`}
+                  >
+                    {s.account_status}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#5F6368] tabular-nums">
+                  <span>
+                    {s.role === 'admin' ? (
+                      <span className="font-semibold text-[#1A1D3D]">Admin Access</span>
+                    ) : s.has_all_access_pass ? (
+                      <span className="font-semibold text-[#8A1C7C]">All-Access Pass</span>
+                    ) : (s.subscribed_exam_ids?.length ?? 0) > 0 ? (
+                      <span className="font-semibold text-[#15803D]">
+                        {s.subscribed_exam_ids?.length} Mock Test
+                        {(s.subscribed_exam_ids?.length ?? 0) === 1 ? '' : 's'}
+                      </span>
+                    ) : (
+                      <span>Free</span>
+                    )}
+                  </span>
+                  <span>·</span>
+                  <span>{s.attempt_count} attempts ({s.submitted_count} done)</span>
+                  <span>·</span>
+                  <span className="font-semibold text-[#1A1D3D]">
+                    Avg {s.submitted_count > 0 ? `${s.avg_score_pct}%` : '—'}
+                  </span>
+                  <span>·</span>
+                  <span>Joined {new Date(s.created_at).toLocaleDateString()}</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => void openStudentDetail(s.user_id)}
+                    className="rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                  >
+                    Manage
+                  </button>
+                  {s.role !== 'admin' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        void handleToggleStatus(
+                          s.user_id,
+                          s.account_status === 'active' ? 'suspended' : 'active'
+                        )
+                      }
+                      className="rounded-md border border-[#E5E7EB] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#5F6368] hover:border-[#8A1C7C] hover:text-[#1A1D3D] disabled:opacity-50 cursor-pointer"
+                    >
+                      {s.account_status === 'active' ? 'Suspend' : 'Activate'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden sm:block overflow-x-auto rounded-lg border border-[#E5E7EB]">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
               <tr>
-                <th>USER</th>
-                <th>SUBSCRIPTION</th>
-                <th>REGISTERED</th>
-                <th>ATTEMPTS</th>
-                <th>AVG SCORE</th>
-                <th>STATUS</th>
-                <th>ACTIONS</th>
+                <th className="px-4 py-3">User</th>
+                <th className="px-4 py-3">Subscription</th>
+                <th className="px-4 py-3">Registered</th>
+                <th className="px-4 py-3">Attempts</th>
+                <th className="px-4 py-3">Avg Score</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#EAECEF]">
               {loading ? (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>Loading accounts…</td></tr>
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#5F6368]">
+                    Loading accounts…
+                  </td>
+                </tr>
               ) : visible.length === 0 ? (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>No matching student records.</td></tr>
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#5F6368]">
+                    No matching student records.
+                  </td>
+                </tr>
               ) : (
                 visible.map((s) => (
-                  <tr key={s.user_id}>
-                    <td>
-                      <strong>{s.full_name}</strong>
-                      <small>{s.email}</small>
+                  <tr key={s.user_id} className="hover:bg-[#FAFAFC]">
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#1A1D3D]">{s.full_name}</div>
+                      <div className="text-[11px] text-[#5F6368]">{s.email}</div>
                     </td>
-                    <td>
+                    <td className="px-4 py-3">
                       {s.role === 'admin' ? (
                         <span className="text-xs font-semibold text-[#1A1D3D]">Admin Access</span>
                       ) : s.has_all_access_pass ? (
@@ -250,23 +358,38 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                         <span className="text-xs text-[#5F6368]">Free</span>
                       )}
                     </td>
-                    <td className="tabular-nums">{new Date(s.created_at).toLocaleDateString()}</td>
-                    <td className="tabular-nums">{s.attempt_count} ({s.submitted_count} done)</td>
-                    <td className="tabular-nums"><strong>{s.submitted_count > 0 ? `${s.avg_score_pct}%` : '—'}</strong></td>
-                    <td>
-                      <span className={`status ${s.account_status === 'active' ? 'complete' : 'draft'}`}>
+                    <td className="px-4 py-3 tabular-nums text-[#4B5563]">
+                      {new Date(s.created_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 tabular-nums text-[#4B5563]">
+                      {s.attempt_count} ({s.submitted_count} done)
+                    </td>
+                    <td className="px-4 py-3 tabular-nums font-semibold text-[#1A1D3D]">
+                      {s.submitted_count > 0 ? `${s.avg_score_pct}%` : '—'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${
+                          s.account_status === 'active'
+                            ? 'bg-[#ECFDF5] text-[#15803D]'
+                            : 'bg-[#FEF3C7] text-[#B45309]'
+                        }`}
+                      >
                         {s.account_status}
                       </span>
                     </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" className="small-outline" onClick={() => void openStudentDetail(s.user_id)}>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void openStudentDetail(s.user_id)}
+                          className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                        >
                           Manage
                         </button>
                         {s.role !== 'admin' && (
                           <button
                             type="button"
-                            className="small-outline"
                             disabled={saving}
                             onClick={() =>
                               void handleToggleStatus(
@@ -274,6 +397,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                                 s.account_status === 'active' ? 'suspended' : 'active'
                               )
                             }
+                            className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5F6368] hover:border-[#8A1C7C] hover:text-[#1A1D3D] disabled:opacity-50 cursor-pointer"
                           >
                             {s.account_status === 'active' ? 'Suspend' : 'Activate'}
                           </button>
@@ -290,20 +414,34 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
 
       {/* Student Detail & Subscription Management Modal */}
       {selectedDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl shadow-xl p-6 space-y-5 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-[#1A1D3D]">{selectedDetail.profile.full_name}</h2>
-                <p className="text-xs text-[#5F6368]">
-                  {selectedDetail.profile.email} · Joined {new Date(selectedDetail.profile.created_at).toLocaleDateString()} · Status: {selectedDetail.meta.status}
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-2.5 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl shadow-xl p-4 sm:p-6 space-y-4 sm:space-y-5 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-[#1A1D3D]">
+                  {selectedDetail.profile.full_name}
+                </h2>
+                <p className="text-xs text-[#5F6368] [overflow-wrap:anywhere]">
+                  {selectedDetail.profile.email} · Joined{' '}
+                  {new Date(selectedDetail.profile.created_at).toLocaleDateString()} · Status:{' '}
+                  {selectedDetail.meta.status}
                 </p>
               </div>
-              <button type="button" className="outline-btn" onClick={() => setSelectedDetail(null)}>Close</button>
+              <button
+                type="button"
+                onClick={() => setSelectedDetail(null)}
+                className="shrink-0 rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-semibold text-[#1A1D3D] hover:bg-[#F7F8FC] cursor-pointer"
+              >
+                Close
+              </button>
             </div>
 
             {/* Inline Subscription Management */}
-            <div className="rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/50 p-4 space-y-3">
+            <div className="rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/50 p-3.5 sm:p-4 space-y-3">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#8A1C7C]">
                   Subscriptions &amp; Access ({selectedDetail.entitlements.length})
@@ -313,15 +451,15 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="text-[11px] font-semibold text-[#374151]">
+              <div className="grid gap-2.5 sm:flex sm:flex-wrap sm:items-end">
+                <label className="block min-w-0 text-[11px] font-semibold text-[#374151]">
                   Plan
                   <select
                     value={quickGrantScope}
                     onChange={(e) =>
                       setQuickGrantScope(e.target.value === 'all_access' ? 'all_access' : 'single_test')
                     }
-                    className="mt-1 block rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
+                    className="mt-1 block w-full sm:w-auto rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
                   >
                     <option value="all_access">All-Access Batch Pass</option>
                     <option value="single_test">Specific Mock Test</option>
@@ -329,7 +467,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                 </label>
 
                 {quickGrantScope === 'single_test' && (
-                  <label className="flex-1 min-w-[200px] text-[11px] font-semibold text-[#374151]">
+                  <label className="block w-full min-w-0 sm:flex-1 text-[11px] font-semibold text-[#374151]">
                     Mock Test
                     <select
                       value={quickGrantExamId}
@@ -345,14 +483,14 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                   </label>
                 )}
 
-                <label className="text-[11px] font-semibold text-[#374151]">
+                <label className="block min-w-0 text-[11px] font-semibold text-[#374151]">
                   Validity
                   <select
                     value={quickGrantDays}
                     onChange={(e) =>
                       setQuickGrantDays(e.target.value as 'lifetime' | '30' | '90' | '365')
                     }
-                    className="mt-1 block rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
+                    className="mt-1 block w-full sm:w-auto rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
                   >
                     <option value="365">1 Year</option>
                     <option value="90">90 Days</option>
@@ -365,7 +503,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                   type="button"
                   disabled={subBusy}
                   onClick={() => void handleQuickGrantSubscription()}
-                  className="rounded-lg bg-[#8A1C7C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  className="w-full sm:w-auto rounded-lg bg-[#8A1C7C] px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer"
                 >
                   {subBusy ? 'Saving…' : '+ Grant Access'}
                 </button>
@@ -380,9 +518,9 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                   {selectedDetail.entitlements.map((ent) => (
                     <div
                       key={ent.entitlement_id}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs"
+                      className="flex flex-col gap-2 px-3 py-2.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <div className="font-semibold text-[#1A1D3D]">
                           {ent.scope === 'all_access'
                             ? ent.exam_name || 'All-Access Batch Pass'
@@ -396,7 +534,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {!ent.is_revoked ? (
                           <>
                             <button
@@ -409,7 +547,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                                   'Extended for 1 year'
                                 )
                               }
-                              className="small-outline"
+                              className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
                             >
                               +1 Yr
                             </button>
@@ -423,7 +561,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                                   'Set to Lifetime'
                                 )
                               }
-                              className="small-outline"
+                              className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
                             >
                               Lifetime
                             </button>
@@ -437,8 +575,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                                   'Subscription revoked'
                                 )
                               }
-                              className="small-outline"
-                              style={{ color: '#b91c1c', borderColor: '#fecaca' }}
+                              className="rounded-md border border-[#FECACA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
                             >
                               Revoke
                             </button>
@@ -454,8 +591,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                                 'Subscription restored'
                               )
                             }
-                            className="small-outline"
-                            style={{ color: '#15803d', borderColor: '#bbf7d0' }}
+                            className="rounded-md border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#15803D] hover:bg-[#DCFCE7] cursor-pointer"
                           >
                             Restore
                           </button>
@@ -471,26 +607,78 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                 Attempt History ({selectedDetail.attempts.length})
               </h3>
-              <div className="table-wrap border border-slate-200 rounded-lg">
-                <table className="pe-table">
-                  <thead>
+
+              {/* Mobile Attempt List */}
+              <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 sm:hidden">
+                {selectedDetail.attempts.length === 0 ? (
+                  <div className="px-3 py-4 text-center text-xs text-[#5F6368]">
+                    No exam attempts recorded.
+                  </div>
+                ) : (
+                  selectedDetail.attempts.map((a) => (
+                    <div key={a.attempt_id} className="p-3 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-xs font-semibold text-[#1A1D3D]">{a.exam_name}</div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                            a.status === 'submitted'
+                              ? 'bg-[#ECFDF5] text-[#15803D]'
+                              : 'bg-[#FEF3C7] text-[#B45309]'
+                          }`}
+                        >
+                          {a.status}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#5F6368] tabular-nums">
+                        <span>{new Date(a.started_at).toLocaleString()}</span>
+                        <span>·</span>
+                        <span className="font-semibold text-[#1A1D3D]">
+                          Score: {a.status === 'submitted' ? `${a.score ?? 0} / ${a.total_marks}` : '—'}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="hidden sm:block overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                     <tr>
-                      <th>EXAM</th>
-                      <th>DATE</th>
-                      <th>SCORE</th>
-                      <th>STATUS</th>
+                      <th className="px-3.5 py-2.5">Exam</th>
+                      <th className="px-3.5 py-2.5">Date</th>
+                      <th className="px-3.5 py-2.5">Score</th>
+                      <th className="px-3.5 py-2.5">Status</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-slate-200">
                     {selectedDetail.attempts.length === 0 ? (
-                      <tr><td colSpan={4} style={{ textAlign: 'center', padding: 16 }}>No exam attempts recorded.</td></tr>
+                      <tr>
+                        <td colSpan={4} className="px-3.5 py-4 text-center text-[#5F6368]">
+                          No exam attempts recorded.
+                        </td>
+                      </tr>
                     ) : (
                       selectedDetail.attempts.map((a) => (
                         <tr key={a.attempt_id}>
-                          <td><strong>{a.exam_name}</strong></td>
-                          <td className="tabular-nums">{new Date(a.started_at).toLocaleString()}</td>
-                          <td className="tabular-nums">{a.status === 'submitted' ? `${a.score ?? 0} / ${a.total_marks}` : '—'}</td>
-                          <td><span className={`status ${a.status === 'submitted' ? 'complete' : 'draft'}`}>{a.status}</span></td>
+                          <td className="px-3.5 py-2.5 font-semibold text-[#1A1D3D]">{a.exam_name}</td>
+                          <td className="px-3.5 py-2.5 tabular-nums text-[#4B5563]">
+                            {new Date(a.started_at).toLocaleString()}
+                          </td>
+                          <td className="px-3.5 py-2.5 tabular-nums text-[#1A1D3D]">
+                            {a.status === 'submitted' ? `${a.score ?? 0} / ${a.total_marks}` : '—'}
+                          </td>
+                          <td className="px-3.5 py-2.5">
+                            <span
+                              className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${
+                                a.status === 'submitted'
+                                  ? 'bg-[#ECFDF5] text-[#15803D]'
+                                  : 'bg-[#FEF3C7] text-[#B45309]'
+                              }`}
+                            >
+                              {a.status}
+                            </span>
+                          </td>
                         </tr>
                       ))
                     )}
@@ -510,8 +698,14 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
               </label>
-              <div className="flex justify-end gap-2">
-                <button type="submit" className="primary" disabled={saving}>Save notes</button>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="w-full sm:w-auto rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
+                >
+                  Save notes
+                </button>
               </div>
             </form>
           </div>

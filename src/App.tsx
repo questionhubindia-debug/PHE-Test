@@ -597,48 +597,49 @@ export default function App() {
    * ========================================================================== */
   if (route.kind === 'admin') {
     return (
-      <div className="min-h-screen bg-[#F7F8FC] text-[#111827]">
+      <div className="min-h-screen w-full overflow-x-clip bg-[#F7F8FC] text-[#111827]">
         <header className="sticky top-0 z-30 border-b border-white/10 bg-gradient-to-r from-[#1A1D3D] via-[#3B1653] to-[#6E1463] text-white">
-          <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#FACC15]">
-                <ShieldCheck className="h-5 w-5" />
+          <div className="mx-auto flex min-h-[56px] max-w-[1440px] items-center justify-between gap-2 px-3 py-2 sm:min-h-[64px] sm:gap-4 sm:px-6 sm:py-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#FACC15] sm:h-9 sm:w-9">
+                <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
-              <div>
-                <div className="text-sm font-semibold leading-tight tracking-[-0.015em]">
-                  The Physical Education — Admin Panel
+              <div className="min-w-0">
+                <div className="truncate text-xs font-semibold leading-tight tracking-[-0.015em] sm:text-sm">
+                  <span className="sm:hidden">TPE Admin</span>
+                  <span className="hidden sm:inline">The Physical Education — Admin</span>
                 </div>
-                <div className="text-[11px] text-[#9CA3AF]">
+                <div className="truncate text-[10.5px] text-[#D1D5DB] sm:text-[11px] sm:text-[#9CA3AF]">
                   {user?.role === 'admin'
-                    ? `Signed in as ${user.full_name} (${user.email})`
-                    : 'Role-protected examination operations workspace'}
+                    ? `${user.full_name} (${user.email})`
+                    : 'Role-protected workspace'}
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-white/20 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-white/20 whitespace-nowrap shrink-0 sm:gap-1.5 sm:px-3.5 sm:text-xs"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                Student Site
+                <span>Site</span>
               </button>
               {user && (
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-medium text-[#D1D5DB] hover:bg-white/10 hover:text-white whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2.5 py-1.5 text-[11px] font-medium text-[#D1D5DB] hover:bg-white/10 hover:text-white whitespace-nowrap shrink-0 sm:gap-1.5 sm:px-3.5 sm:text-xs"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  Sign Out
+                  <span>Sign Out</span>
                 </button>
               )}
             </div>
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1440px] px-3 py-4 sm:px-6 sm:py-6">
           <Suspense fallback={<RouteFallback />}>
             <PeAdminView
               user={user}

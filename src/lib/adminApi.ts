@@ -349,4 +349,57 @@ export const adminApi = {
       `/api/admin/premium/entitlements/${entitlementId}`,
       { method: 'DELETE' }
     ),
+
+  // Analytics & Google Analytics Data API
+  getAnalyticsOverview: (days: 7 | 14 | 30 | 90 = 30) =>
+    adminRequest<AdminAnalyticsOverviewPayload>(`/api/admin/analytics/overview?days=${days}`),
+  checkGa4Connection: (body: { property_id?: string; days?: 7 | 14 | 30 | 90 }) =>
+    adminRequest<AdminAnalyticsOverviewPayload>('/api/admin/analytics/check', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 };
+
+export interface AdminAnalyticsOverviewPayload {
+  days: number;
+  platform: {
+    registered_students: number;
+    active_test_takers: number;
+    total_attempts_all_time: number;
+    window_attempts: number;
+    window_submitted: number;
+    completion_rate_pct: number;
+    published_tests: number;
+    paid_orders: number;
+    paid_revenue_inr: number;
+    active_entitlements: number;
+    daily_series: Array<{ date: string; attempts: number; submitted: number; signups: number }>;
+    top_tests: Array<{
+      exam_id: string;
+      exam_name: string;
+      attempts: number;
+      submitted: number;
+      avg_score_pct: number;
+    }>;
+  };
+  ga4: {
+    status: 'connected' | 'api_key_requires_oauth' | 'unconfigured' | 'error';
+    gtm_container_id: string;
+    property_id_configured: boolean;
+    property_id_masked: string | null;
+    has_api_key: boolean;
+    has_service_account: boolean;
+    message: string;
+    realtime_active_users: number | null;
+    totals: {
+      active_users: number;
+      sessions: number;
+      page_views: number;
+      avg_session_seconds: number;
+    } | null;
+    daily: Array<{ date: string; activeUsers: number; sessions: number; pageViews: number }>;
+    top_pages: Array<{ path: string; views: number; activeUsers: number }>;
+    channels: Array<{ channel: string; sessions: number; activeUsers: number }>;
+  };
+}
+

@@ -292,35 +292,47 @@ export function AdminTestSeriesModule({
   const uniqueTopics = Array.from(new Set(approvedBank.map((q) => q.topic)));
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-        <div className="panel-head">
-          <div>
-            <h2>Test Series Builder ({tests.length})</h2>
-            <p className="muted" style={{ margin: '4px 0 0', fontSize: 12 }}>
+    <div className="min-w-0 space-y-4">
+      <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[#1A1D3D] sm:text-lg">
+              Test Series Builder ({tests.length})
+            </h2>
+            <p className="mt-1 text-xs text-[#5F6368]">
               Lifecycle: Draft → Published → Archived. Publishing freezes a version snapshot to protect historical attempts.
             </p>
           </div>
-          <button type="button" className="primary" onClick={openNewBuilder}>
+          <button
+            type="button"
+            className="inline-flex w-full items-center justify-center rounded-lg bg-[#8A1C7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#6E1463] whitespace-nowrap shrink-0 cursor-pointer sm:w-auto"
+            onClick={openNewBuilder}
+          >
             + Create test series
           </button>
         </div>
 
-        <div className="filter-row" style={{ marginBottom: 14 }}>
-          {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              className={`filter${statusFilter === st ? ' active' : ''}`}
-              onClick={() => setStatusFilter(st)}
-            >
-              {st === 'all' ? 'All tests' : st[0].toUpperCase() + st.slice(1)}
-            </button>
-          ))}
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex w-full items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:w-auto sm:flex-wrap sm:pb-0">
+            {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                  statusFilter === st
+                    ? 'border-[#F3D1EC] bg-[#FDF2FA] text-[#8A1C7C]'
+                    : 'border-[#E5E7EB] bg-white text-[#5F6368] hover:text-[#1A1D3D]'
+                }`}
+                onClick={() => setStatusFilter(st)}
+              >
+                {st === 'all' ? 'All tests' : st[0].toUpperCase() + st.slice(1)}
+              </button>
+            ))}
+          </div>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs text-[#1A1D3D]"
+            className="w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs text-[#1A1D3D] sm:w-auto sm:py-1.5"
             aria-label="Filter by category"
           >
             <option value="all">All categories</option>
@@ -333,15 +345,14 @@ export function AdminTestSeriesModule({
         </div>
 
         {selectedExamIds.size > 0 && (
-          <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/70 px-4 py-3 text-xs">
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/70 px-3.5 py-3 text-xs sm:px-4">
             <strong className="text-[#8A1C7C] tabular-nums">
               {selectedExamIds.size} selected
             </strong>
-            <span className="text-[#D1D5DB]">|</span>
             <select
               value={bulkActionCategoryId}
               onChange={(e) => setBulkActionCategoryId(e.target.value)}
-              className="rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs"
+              className="w-full rounded-md border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs sm:w-auto sm:py-1"
             >
               {categories.map((c) => (
                 <option key={c.category_id} value={c.category_id}>
@@ -362,25 +373,26 @@ export function AdminTestSeriesModule({
             >
               Move Category
             </button>
-            <span className="text-[#D1D5DB]">|</span>
-            <input
-              type="number"
-              min={1}
-              max={100000}
-              value={bulkActionPrice}
-              onChange={(e) => setBulkActionPrice(Number(e.target.value))}
-              className="w-16 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
-              title="Price INR"
-            />
-            <input
-              type="number"
-              min={1}
-              max={200000}
-              value={bulkActionMrp}
-              onChange={(e) => setBulkActionMrp(Number(e.target.value))}
-              className="w-16 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
-              title="MRP INR"
-            />
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min={1}
+                max={100000}
+                value={bulkActionPrice}
+                onChange={(e) => setBulkActionPrice(Number(e.target.value))}
+                className="w-16 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
+                title="Price INR"
+              />
+              <input
+                type="number"
+                min={1}
+                max={200000}
+                value={bulkActionMrp}
+                onChange={(e) => setBulkActionMrp(Number(e.target.value))}
+                className="w-16 rounded-md border border-[#D1D5DB] bg-white px-2 py-1 text-xs tabular-nums"
+                title="MRP INR"
+              />
+            </div>
             <button
               type="button"
               disabled={bulkBusy}
@@ -421,8 +433,7 @@ export function AdminTestSeriesModule({
                   `Published ${selectedExamIds.size} test(s)`
                 )
               }
-              className="small-outline"
-              style={{ color: '#15803d', borderColor: '#bbf7d0' }}
+              className="rounded-lg border border-[#BBF7D0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#15803D] hover:bg-[#ECFDF5] cursor-pointer"
             >
               Publish
             </button>
@@ -431,16 +442,157 @@ export function AdminTestSeriesModule({
               onClick={() => setSelectedExamIds(new Set())}
               className="ml-auto text-xs font-medium text-[#5F6368] hover:text-[#111318] cursor-pointer"
             >
-              Clear selection
+              Clear
             </button>
           </div>
         )}
 
-        <div className="table-wrap">
+        {/* Mobile Card List */}
+        <div className="mt-4 sm:hidden">
+          {visibleTests.length > 0 && (
+            <label className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-[#4B5563] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    setSelectedExamIds(new Set(visibleTests.map((t) => t.exam_id)));
+                  } else {
+                    setSelectedExamIds(new Set());
+                  }
+                }}
+              />
+              Select all visible ({visibleTests.length})
+            </label>
+          )}
+          <div className="divide-y divide-[#EAECEF] rounded-xl border border-[#E5E7EB]">
+            {loading ? (
+              <div className="px-4 py-6 text-center text-xs text-[#5F6368]">
+                Loading test series…
+              </div>
+            ) : visibleTests.length === 0 ? (
+              <div className="px-4 py-6 text-center text-xs text-[#5F6368]">
+                No test series match this filter.
+              </div>
+            ) : (
+              visibleTests.map((t) => (
+                <div key={t.exam_id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={selectedExamIds.has(t.exam_id)}
+                      aria-label={`Select ${t.exam_name}`}
+                      onChange={() => {
+                        setSelectedExamIds((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(t.exam_id)) next.delete(t.exam_id);
+                          else next.add(t.exam_id);
+                          return next;
+                        });
+                      }}
+                      className="mt-1 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold leading-snug text-[#1A1D3D]">
+                        {t.exam_name}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[#5F6368]">
+                        {t.category_name} · {t.total_marks} marks
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        t.meta.status === 'published'
+                          ? 'bg-[#ECFDF3] text-[#15803D]'
+                          : 'bg-[#FFF7ED] text-[#C2410C]'
+                      }`}
+                    >
+                      {t.meta.status}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="rounded bg-[#EFF6FF] px-1.5 py-0.5 font-semibold text-[#2563EB] tabular-nums">
+                      v{t.meta.version}
+                    </span>
+                    {t.meta.is_paid ? (
+                      <span className="rounded bg-[#FDF2FA] px-1.5 py-0.5 font-semibold text-[#8A1C7C] tabular-nums">
+                        Paid · ₹{t.meta.price_inr ?? 1}
+                      </span>
+                    ) : (
+                      <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 font-semibold text-[#15803D]">
+                        Free
+                      </span>
+                    )}
+                    <span className="text-[#5F6368] tabular-nums">
+                      {t.question_count} Qs · {t.duration_minutes}m · {t.attempt_count} att.
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <button type="button" className="small-outline" onClick={() => openEditBuilder(t)}>
+                      Configure
+                    </button>
+                    <button type="button" className="small-outline" onClick={() => void handleOpenPreview(t)}>
+                      Preview
+                    </button>
+                    {t.meta.status !== 'published' ? (
+                      <button
+                        type="button"
+                        className="rounded-lg border border-[#BBF7D0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#15803D] cursor-pointer"
+                        onClick={() => void handleQuickStatus(t, 'published')}
+                      >
+                        Publish
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="small-outline"
+                        onClick={() => void handleQuickStatus(t, 'archived')}
+                      >
+                        Archive
+                      </button>
+                    )}
+                    {confirmDeleteId === t.exam_id ? (
+                      <>
+                        <button
+                          type="button"
+                          className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-semibold text-[#B91C1C] cursor-pointer"
+                          disabled={deletingId === t.exam_id}
+                          onClick={() => void handleDeleteTest(t)}
+                        >
+                          {deletingId === t.exam_id ? 'Deleting…' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          className="small-outline"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rounded-lg border border-[#FECACA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#B91C1C] cursor-pointer"
+                        onClick={() => setConfirmDeleteId(t.exam_id)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Desktop Table */}
+        <div className="mt-4 hidden overflow-x-auto sm:block">
           <table className="pe-table">
             <thead>
               <tr>
-                <th style={{ width: 32 }}>
+                <th className="w-8">
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
@@ -466,9 +618,9 @@ export function AdminTestSeriesModule({
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={9} style={{ textAlign: 'center', padding: 24 }}>Loading test series…</td></tr>
+                <tr><td colSpan={9} className="p-6 text-center">Loading test series…</td></tr>
               ) : visibleTests.length === 0 ? (
-                <tr><td colSpan={9} style={{ textAlign: 'center', padding: 24 }}>No test series match this filter.</td></tr>
+                <tr><td colSpan={9} className="p-6 text-center">No test series match this filter.</td></tr>
               ) : (
                 visibleTests.map((t) => (
                   <tr key={t.exam_id}>
@@ -495,11 +647,11 @@ export function AdminTestSeriesModule({
                     <td>{t.duration_minutes} min</td>
                     <td>
                       {t.meta.is_paid ? (
-                        <span className="tag" style={{ background: '#FDF2FA', color: '#8A1C7C', borderColor: '#F3D1EC' }}>
+                        <span className="tag border border-[#F3D1EC] bg-[#FDF2FA] text-[#8A1C7C]">
                           Paid · ₹{t.meta.price_inr ?? 1}
                         </span>
                       ) : (
-                        <span className="tag" style={{ background: '#ECFDF5', color: '#15803D', borderColor: '#BBF7D0' }}>
+                        <span className="tag border border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]">
                           Free
                         </span>
                       )}
@@ -512,7 +664,7 @@ export function AdminTestSeriesModule({
                       </span>
                     </td>
                     <td>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <div className="flex flex-wrap gap-1.5">
                         <button type="button" className="small-outline" onClick={() => openEditBuilder(t)}>
                           Configure
                         </button>
@@ -522,8 +674,7 @@ export function AdminTestSeriesModule({
                         {t.meta.status !== 'published' ? (
                           <button
                             type="button"
-                            className="small-outline"
-                            style={{ color: '#15803d', borderColor: '#bbf7d0' }}
+                            className="small-outline text-[#15803D] border-[#BBF7D0]"
                             onClick={() => void handleQuickStatus(t, 'published')}
                           >
                             Publish
@@ -541,8 +692,7 @@ export function AdminTestSeriesModule({
                           <>
                             <button
                               type="button"
-                              className="small-outline"
-                              style={{ color: '#b91c1c', borderColor: '#fecaca', background: '#fef2f2' }}
+                              className="small-outline text-[#B91C1C] border-[#FECACA] bg-[#FEF2F2]"
                               disabled={deletingId === t.exam_id}
                               onClick={() => void handleDeleteTest(t)}
                             >
@@ -559,8 +709,7 @@ export function AdminTestSeriesModule({
                         ) : (
                           <button
                             type="button"
-                            className="small-outline"
-                            style={{ color: '#b91c1c', borderColor: '#fecaca' }}
+                            className="small-outline text-[#B91C1C] border-[#FECACA]"
                             onClick={() => setConfirmDeleteId(t.exam_id)}
                           >
                             Delete
@@ -578,14 +727,14 @@ export function AdminTestSeriesModule({
 
       {/* Test Series Config & Question Picker Modal */}
       {builderOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-2.5 sm:p-4" role="dialog" aria-modal="true">
           <form
             onSubmit={handleSaveBuilder}
-            className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl shadow-xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl shadow-xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   {editingTest ? `Configure Test Series (v${editingTest.meta.version})` : 'Create Test Series'}
                 </h2>
                 {editingTest && editingTest.attempt_count > 0 && (
@@ -594,10 +743,10 @@ export function AdminTestSeriesModule({
                   </p>
                 )}
               </div>
-              <button type="button" className="outline-btn" onClick={() => setBuilderOpen(false)}>Close</button>
+              <button type="button" className="outline-btn shrink-0" onClick={() => setBuilderOpen(false)}>Close</button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-xs font-semibold text-slate-700">
                 Test title
                 <input
@@ -622,7 +771,7 @@ export function AdminTestSeriesModule({
               </label>
             </div>
 
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <label className="block text-xs font-semibold text-slate-700">
                 Duration (min)
                 <input
@@ -671,7 +820,7 @@ export function AdminTestSeriesModule({
               </label>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-xs font-semibold text-slate-700">
                 Sections (comma-separated)
                 <input
@@ -732,7 +881,7 @@ export function AdminTestSeriesModule({
                 </label>
               </div>
               {isPaid && (
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <label className="block text-xs font-semibold text-slate-700">
                     Price (INR ₹)
                     <input
@@ -755,7 +904,7 @@ export function AdminTestSeriesModule({
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
                     />
                   </label>
-                  <label className="flex items-center gap-2 pt-5 text-xs font-medium text-slate-700 cursor-pointer">
+                  <label className="col-span-2 flex items-center gap-2 pt-1 text-xs font-medium text-slate-700 cursor-pointer sm:col-span-1 sm:pt-5">
                     <input
                       type="checkbox"
                       checked={includedInPass}
@@ -779,15 +928,15 @@ export function AdminTestSeriesModule({
 
             {/* Approved Question Pool Picker */}
             <div className="rounded-lg border border-slate-200 p-3 bg-slate-50 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <strong className="text-xs text-slate-800">
                   Select Approved Questions ({selectedQIds.size} selected)
                 </strong>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                   <select
                     value={pickerTopicFilter}
                     onChange={(e) => setPickerTopicFilter(e.target.value)}
-                    className="rounded border border-slate-200 px-2 py-1 text-xs bg-white"
+                    className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs bg-white sm:w-auto sm:py-1"
                   >
                     <option value="">All topics</option>
                     {uniqueTopics.map((t) => (
@@ -797,7 +946,7 @@ export function AdminTestSeriesModule({
                   <select
                     value={pickerDiffFilter}
                     onChange={(e) => setPickerDiffFilter(e.target.value)}
-                    className="rounded border border-slate-200 px-2 py-1 text-xs bg-white"
+                    className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs bg-white sm:w-auto sm:py-1"
                   >
                     <option value="">All difficulty</option>
                     <option value="Easy">Easy</option>
@@ -810,9 +959,9 @@ export function AdminTestSeriesModule({
                     max={50}
                     value={randomPickCount}
                     onChange={(e) => setRandomPickCount(Number(e.target.value))}
-                    className="w-14 rounded border border-slate-200 px-2 py-1 text-xs bg-white"
+                    className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs bg-white sm:w-14 sm:py-1"
                   />
-                  <button type="button" className="small-outline" onClick={handleRandomSelect}>
+                  <button type="button" className="small-outline w-full sm:w-auto" onClick={handleRandomSelect}>
                     + Pick random
                   </button>
                 </div>
@@ -837,9 +986,9 @@ export function AdminTestSeriesModule({
                             return next;
                           });
                         }}
-                        className="mt-0.5"
+                        className="mt-0.5 shrink-0"
                       />
-                      <span className="flex-1 text-slate-700">
+                      <span className="min-w-0 flex-1 text-slate-700">
                         {q.question_text}
                         <span className="block text-[10px] text-slate-400">
                           {q.topic} · {q.difficulty}
@@ -851,9 +1000,9 @@ export function AdminTestSeriesModule({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" className="outline-btn" onClick={() => setBuilderOpen(false)}>Cancel</button>
-              <button type="submit" className="primary" disabled={saving}>
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+              <button type="button" className="outline-btn w-full sm:w-auto" onClick={() => setBuilderOpen(false)}>Cancel</button>
+              <button type="submit" className="primary w-full sm:w-auto" disabled={saving}>
                 {saving ? 'Saving…' : publishNow ? 'Validate & Publish Test' : 'Save Draft'}
               </button>
             </div>
@@ -863,16 +1012,16 @@ export function AdminTestSeriesModule({
 
       {/* Safe Student Preview Modal (Zero Answer Keys Leaked) */}
       {previewData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl p-6 space-y-4 max-h-[88vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Student Preview — {previewData.examName}</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-2.5 sm:p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl p-4 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 break-words">Student Preview — {previewData.examName}</h2>
                 <p className="text-xs text-slate-500">
                   {previewData.questions.length} questions · {previewData.duration} min · Answer keys stripped for preview safety
                 </p>
               </div>
-              <button type="button" className="outline-btn" onClick={() => setPreviewData(null)}>Close</button>
+              <button type="button" className="outline-btn shrink-0" onClick={() => setPreviewData(null)}>Close</button>
             </div>
 
             {previewData.questions.length === 0 ? (
@@ -880,12 +1029,12 @@ export function AdminTestSeriesModule({
             ) : (
               <div className="space-y-3">
                 {previewData.questions.map((q) => (
-                  <div key={q.question_id} className="rounded-lg border border-slate-200 p-4 bg-slate-50/50">
+                  <div key={q.question_id} className="rounded-lg border border-slate-200 p-3.5 sm:p-4 bg-slate-50/50">
                     <div className="text-xs text-slate-400 mb-1">
                       Question {q.question_number} · {q.topic} · {q.difficulty}
                     </div>
                     <p className="text-sm font-semibold text-slate-900 mb-2.5">{q.question_text}</p>
-                    <div className="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                    <div className="grid grid-cols-1 gap-2 text-xs text-slate-700 sm:grid-cols-2">
                       {q.options.map((opt, idx) => (
                         <div key={opt.option_id} className="rounded border border-slate-200 bg-white px-2.5 py-1.5">
                           {String.fromCharCode(65 + idx)}. {opt.option_text}

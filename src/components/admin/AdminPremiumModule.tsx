@@ -404,62 +404,62 @@ export function AdminPremiumModule({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Top 4 KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
-            <span>Active Subscriptions</span>
-            <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-[#5F6368]">
+            <span className="truncate">Active Subscriptions</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-[#1A1D3D] tabular-nums">
             {activeEntitlementsCount}
           </div>
-          <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
+          <div className="mt-1 text-[11px] sm:text-xs text-[#5F6368] tabular-nums">
             {overview.entitlements.length} total records across users
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
-            <span>All-Access Pass Price</span>
-            <IndianRupee className="h-4 w-4 text-[#8A1C7C]" />
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-[#5F6368]">
+            <span className="truncate">All-Access Pass Price</span>
+            <IndianRupee className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-[#1A1D3D] tabular-nums">
             ₹{overview.pass_config.price_inr}
           </div>
-          <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
+          <div className="mt-1 text-[11px] sm:text-xs text-[#5F6368] tabular-nums">
             MRP ₹{overview.pass_config.mrp_inr} · {overview.pass_config.is_active ? 'Active' : 'Disabled'}
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
-            <span>Paid Mock Tests</span>
-            <ShieldCheck className="h-4 w-4 text-[#8A1C7C]" />
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-[#5F6368]">
+            <span className="truncate">Paid Mock Tests</span>
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">{paidTestsCount}</div>
-          <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-[#1A1D3D] tabular-nums">{paidTestsCount}</div>
+          <div className="mt-1 text-[11px] sm:text-xs text-[#5F6368] tabular-nums">
             {tests.length - paidTestsCount} free mock(s) active
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
-            <span>Collected Revenue</span>
-            <Sparkles className="h-4 w-4 text-[#8A1C7C]" />
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-[#5F6368]">
+            <span className="truncate">Collected Revenue</span>
+            <Sparkles className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-[#1A1D3D] tabular-nums">
             ₹{totalRevenueInr}
           </div>
-          <div className="mt-1 text-xs text-[#5F6368] tabular-nums">
+          <div className="mt-1 text-[11px] sm:text-xs text-[#5F6368] tabular-nums">
             {paidOrdersCount} paid · Cashfree {overview.payments_configured ? 'Live' : 'Pending'}
           </div>
         </div>
       </div>
 
       {/* 4 Sub-tabs */}
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white p-1">
+      <div className="flex w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-[#E5E7EB] bg-white p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
         {(
           [
             { id: 'subscriptions', label: `User Subscriptions (${activeEntitlementsCount})` },
@@ -485,14 +485,14 @@ export function AdminPremiumModule({
 
       {/* Sub-Tab 1: User Subscriptions Management */}
       {activeSubTab === 'subscriptions' && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <form
             onSubmit={(e) => void handleGrantEntitlement(e)}
-            className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4"
+            className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4"
           >
-            <div className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-[#8A1C7C]" />
-              <div>
+            <div className="flex items-start gap-2.5">
+              <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-[#8A1C7C]" />
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-[#1A1D3D]">
                   Grant or Assign User Subscription
                 </h3>
@@ -503,7 +503,7 @@ export function AdminPremiumModule({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Pick Registered Student
                 <select
                   value={selectedStudentId}
@@ -512,7 +512,7 @@ export function AdminPremiumModule({
                     const found = students.find((s) => s.user_id === e.target.value);
                     if (found) setGrantEmail(found.email);
                   }}
-                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
+                  className="mt-1 w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
                 >
                   <option value="">— Select student ({students.length}) —</option>
                   {students.map((s) => (
@@ -523,7 +523,7 @@ export function AdminPremiumModule({
                 </select>
               </label>
 
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Or Enter Student Email
                 <input
                   type="email"
@@ -533,25 +533,25 @@ export function AdminPremiumModule({
                     if (selectedStudentId) setSelectedStudentId('');
                   }}
                   placeholder="student@example.com"
-                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                  className="mt-1 w-full min-w-0 rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
                 />
               </label>
 
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Subscription Plan
                 <select
                   value={grantScope}
                   onChange={(e) =>
                     setGrantScope(e.target.value === 'all_access' ? 'all_access' : 'single_test')
                   }
-                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
+                  className="mt-1 w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
                 >
                   <option value="all_access">All-Access Batch Pass (All Paid Tests)</option>
                   <option value="single_test">Specific Mock Test(s)</option>
                 </select>
               </label>
 
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Validity Duration
                 <div className="mt-1 flex gap-1.5">
                   <select
@@ -561,7 +561,7 @@ export function AdminPremiumModule({
                         e.target.value as 'lifetime' | '30' | '90' | '180' | '365' | 'custom'
                       )
                     }
-                    className="flex-1 rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs"
+                    className="flex-1 min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs"
                   >
                     <option value="365">1 Year (365d)</option>
                     <option value="180">6 Months (180d)</option>
@@ -577,7 +577,7 @@ export function AdminPremiumModule({
                       max={3650}
                       value={grantCustomDays}
                       onChange={(e) => setGrantCustomDays(e.target.value)}
-                      className="w-20 rounded-lg border border-[#D1D5DB] px-2 py-2 text-xs tabular-nums"
+                      className="w-20 shrink-0 rounded-lg border border-[#D1D5DB] px-2 py-2 text-xs tabular-nums"
                       placeholder="Days"
                     />
                   )}
@@ -586,18 +586,18 @@ export function AdminPremiumModule({
             </div>
 
             {grantScope === 'single_test' && (
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] p-3.5 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] p-3 sm:p-3.5 space-y-2.5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <span className="text-xs font-semibold text-[#1A1D3D] tabular-nums">
                     Select Mock Tests to Grant ({selectedGrantExamIds.size} selected)
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
                       value={grantExamSearch}
                       onChange={(e) => setGrantExamSearch(e.target.value)}
                       placeholder="Filter tests…"
-                      className="w-44 rounded-md border border-[#D1D5DB] bg-white px-2.5 py-1 text-xs"
+                      className="w-full sm:w-44 rounded-md border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
                     />
                     <button
                       type="button"
@@ -619,13 +619,13 @@ export function AdminPremiumModule({
                     )}
                   </div>
                 </div>
-                <div className="grid max-h-44 gap-1.5 overflow-y-auto sm:grid-cols-2 pr-1">
+                <div className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2 pr-1">
                   {grantableTests.map((t) => {
                     const checked = selectedGrantExamIds.has(t.exam_id);
                     return (
                       <label
                         key={t.exam_id}
-                        className="flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs cursor-pointer hover:border-[#8A1C7C]"
+                        className="flex min-w-0 items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs cursor-pointer hover:border-[#8A1C7C]"
                       >
                         <input
                           type="checkbox"
@@ -654,7 +654,7 @@ export function AdminPremiumModule({
               <button
                 type="submit"
                 disabled={granting}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
+                className="inline-flex w-full justify-center sm:w-auto items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 {granting ? 'Granting…' : 'Grant Subscription'}
@@ -664,7 +664,7 @@ export function AdminPremiumModule({
 
           {/* Subscriptions Ledger */}
           <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] px-5 py-4">
+            <div className="flex flex-col gap-3 border-b border-[#EAECEF] px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 sm:py-4">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(['all', 'active', 'revoked'] as const).map((st) => (
                   <button
@@ -680,7 +680,7 @@ export function AdminPremiumModule({
                     {st === 'all' ? 'All' : st[0].toUpperCase() + st.slice(1)}
                   </button>
                 ))}
-                <span className="mx-1 text-[#D1D5DB]">|</span>
+                <span className="hidden sm:inline mx-1 text-[#D1D5DB]">|</span>
                 {(
                   [
                     { id: 'all', label: 'All Scopes' },
@@ -702,19 +702,154 @@ export function AdminPremiumModule({
                   </button>
                 ))}
               </div>
-              <div className="relative">
+              <div className="relative w-full sm:w-56">
                 <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#5F6368]" />
                 <input
                   type="text"
                   value={subSearch}
                   onChange={(e) => setSubSearch(e.target.value)}
                   placeholder="Search student or test…"
-                  className="w-56 rounded-lg border border-[#D1D5DB] pl-8 pr-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
+                  className="w-full rounded-lg border border-[#D1D5DB] pl-8 pr-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card List */}
+            <div className="divide-y divide-[#EAECEF] sm:hidden">
+              {filteredEntitlements.length === 0 ? (
+                <div className="px-4 py-8 text-center text-xs text-[#5F6368]">
+                  No matching user subscriptions found.
+                </div>
+              ) : (
+                filteredEntitlements.map((ent) => {
+                  const expired = isEntExpired(ent);
+                  const busy = updatingEntId === ent.entitlement_id;
+                  return (
+                    <div key={ent.entitlement_id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#1A1D3D]">
+                            {ent.user_name || 'Student'}
+                          </div>
+                          <div className="text-[11px] text-[#5F6368] [overflow-wrap:anywhere]">
+                            {ent.user_email || ent.user_id}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            ent.is_revoked
+                              ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                              : expired
+                                ? 'bg-[#FFFBEB] text-[#B45309]'
+                                : 'bg-[#ECFDF5] text-[#15803D]'
+                          }`}
+                        >
+                          {ent.is_revoked ? 'Revoked' : expired ? 'Expired' : 'Active'}
+                        </span>
+                      </div>
+                      <div className="text-xs font-medium text-[#1A1D3D]">
+                        {ent.scope === 'all_access'
+                          ? ent.exam_name || 'All-Access Batch Pass'
+                          : ent.exam_name || ent.exam_id || 'Single Mock'}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#5F6368] tabular-nums">
+                        <span className="capitalize">{ent.source.replace('_', ' ')}</span>
+                        <span>·</span>
+                        <span>
+                          Expires: {ent.expires_at ? new Date(ent.expires_at).toLocaleDateString() : 'Lifetime'}
+                        </span>
+                        {ent.coupon_code && (
+                          <>
+                            <span>·</span>
+                            <span>Coupon {ent.coupon_code}</span>
+                          </>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        {!ent.is_revoked ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void handleUpdateSubscription(
+                                  ent,
+                                  { validity_days: 30 },
+                                  'Validity set to 30 days from today'
+                                )
+                              }
+                              className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                            >
+                              30d
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void handleUpdateSubscription(
+                                  ent,
+                                  { validity_days: 365 },
+                                  'Validity set to 1 year from today'
+                                )
+                              }
+                              className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                            >
+                              1 Yr
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void handleUpdateSubscription(
+                                  ent,
+                                  { validity_days: null },
+                                  'Updated to Lifetime access'
+                                )
+                              }
+                              className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                            >
+                              Lifetime
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void handleUpdateSubscription(
+                                  ent,
+                                  { is_revoked: true },
+                                  'Student subscription revoked'
+                                )
+                              }
+                              className="rounded-md border border-[#FECACA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                            >
+                              Revoke
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void handleUpdateSubscription(
+                                ent,
+                                { is_revoked: false },
+                                'Student subscription restored'
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#15803D] hover:bg-[#DCFCE7] cursor-pointer"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            Restore
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                   <tr>
@@ -872,14 +1007,14 @@ export function AdminPremiumModule({
 
       {/* Sub-Tab 2: Course / Batch Pass & Per-Test Pricing */}
       {activeSubTab === 'pricing' && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* All-Access Course / Batch Pass Config */}
           <form
             onSubmit={(e) => void handleSavePassConfig(e)}
-            className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4"
+            className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-[#1A1D3D]">
                   All-Access Course / Batch Pass Pricing
                 </h2>
@@ -897,8 +1032,8 @@ export function AdminPremiumModule({
               </label>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <label className="block text-xs font-semibold text-[#374151] lg:col-span-2">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <label className="col-span-2 block min-w-0 text-xs font-semibold text-[#374151]">
                 Course / Pass Name
                 <input
                   type="text"
@@ -908,7 +1043,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Selling Price (₹)
                 <input
                   type="number"
@@ -919,7 +1054,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 MRP (₹)
                 <input
                   type="number"
@@ -930,7 +1065,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="col-span-2 lg:col-span-1 block min-w-0 text-xs font-semibold text-[#374151]">
                 Validity (Days)
                 <input
                   type="number"
@@ -944,7 +1079,7 @@ export function AdminPremiumModule({
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <label className="block flex-1 text-xs font-semibold text-[#374151]">
+              <label className="block flex-1 min-w-0 text-xs font-semibold text-[#374151]">
                 Tagline Shown on Checkout Card
                 <input
                   type="text"
@@ -956,7 +1091,7 @@ export function AdminPremiumModule({
               <button
                 type="submit"
                 disabled={savingPass}
-                className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                className="w-full sm:w-auto rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {savingPass ? 'Saving…' : 'Save Course Pass'}
               </button>
@@ -966,7 +1101,7 @@ export function AdminPremiumModule({
           {/* Bulk Pricing Tool */}
           <form
             onSubmit={(e) => void handleBulkPricingApply(e)}
-            className="rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/50 p-5 space-y-3"
+            className="rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/50 p-4 sm:p-5 space-y-3"
           >
             <div>
               <h3 className="text-sm font-semibold text-[#8A1C7C]">
@@ -976,8 +1111,8 @@ export function AdminPremiumModule({
                 Update the selling price, MRP, or Free/Paid status across multiple mock tests in one step.
               </p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end">
-              <label className="block text-xs font-semibold text-[#374151]">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-6 items-end">
+              <label className="col-span-2 sm:col-span-1 block min-w-0 text-xs font-semibold text-[#374151]">
                 Apply To
                 <select
                   value={bulkScope}
@@ -993,7 +1128,7 @@ export function AdminPremiumModule({
               </label>
 
               {bulkScope === 'category' && (
-                <label className="block text-xs font-semibold text-[#374151]">
+                <label className="col-span-2 sm:col-span-1 block min-w-0 text-xs font-semibold text-[#374151]">
                   Category
                   <select
                     value={bulkCategoryId}
@@ -1009,7 +1144,7 @@ export function AdminPremiumModule({
                 </label>
               )}
 
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="col-span-2 sm:col-span-1 block min-w-0 text-xs font-semibold text-[#374151]">
                 Access Type
                 <select
                   value={bulkMode}
@@ -1023,7 +1158,7 @@ export function AdminPremiumModule({
 
               {bulkMode === 'paid' && (
                 <>
-                  <label className="block text-xs font-semibold text-[#374151]">
+                  <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                     Selling Price (₹)
                     <input
                       type="number"
@@ -1034,7 +1169,7 @@ export function AdminPremiumModule({
                       className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs tabular-nums"
                     />
                   </label>
-                  <label className="block text-xs font-semibold text-[#374151]">
+                  <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                     MRP (₹)
                     <input
                       type="number"
@@ -1048,7 +1183,7 @@ export function AdminPremiumModule({
                 </>
               )}
 
-              <div className="flex flex-col gap-1.5">
+              <div className="col-span-2 lg:col-span-1 flex flex-col gap-2">
                 {bulkMode === 'paid' && (
                   <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#374151] cursor-pointer">
                     <input
@@ -1062,7 +1197,7 @@ export function AdminPremiumModule({
                 <button
                   type="submit"
                   disabled={applyingBulkPrice}
-                  className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  className="w-full lg:w-auto rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer"
                 >
                   {applyingBulkPrice ? 'Applying…' : 'Apply Bulk Price'}
                 </button>
@@ -1072,8 +1207,8 @@ export function AdminPremiumModule({
 
           {/* Per-Test Pricing Table */}
           <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] px-5 py-4">
-              <div>
+            <div className="flex flex-col gap-3 border-b border-[#EAECEF] px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 sm:py-4">
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-[#1A1D3D]">
                   Individual Mock Test Pricing ({filteredPricingTests.length})
                 </h3>
@@ -1081,11 +1216,11 @@ export function AdminPremiumModule({
                   Edit Free/Paid status, selling price, MRP, or Batch Pass inclusion for any test.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                 <select
                   value={pricingCategoryFilter}
                   onChange={(e) => setPricingCategoryFilter(e.target.value)}
-                  className="rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
+                  className="w-full sm:w-auto rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs"
                 >
                   <option value="all">All Categories</option>
                   {categories.map((c) => (
@@ -1099,12 +1234,134 @@ export function AdminPremiumModule({
                   value={pricingSearch}
                   onChange={(e) => setPricingSearch(e.target.value)}
                   placeholder="Search test title…"
-                  className="w-48 rounded-lg border border-[#D1D5DB] px-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
+                  className="w-full sm:w-48 rounded-lg border border-[#D1D5DB] px-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card List */}
+            <div className="divide-y divide-[#EAECEF] sm:hidden">
+              {filteredPricingTests.length === 0 ? (
+                <div className="px-4 py-8 text-center text-xs text-[#5F6368]">
+                  No mock tests match this filter.
+                </div>
+              ) : (
+                filteredPricingTests.map((t) => {
+                  const draft = rowDrafts[t.exam_id] ?? {
+                    is_paid: Boolean(t.meta.is_paid),
+                    price_inr: Number(t.meta.price_inr ?? 1) || 1,
+                    mrp_inr: Number(t.meta.mrp_inr ?? 99) || 99,
+                    included_in_pass: t.meta.included_in_pass !== false,
+                  };
+                  const isDirty =
+                    draft.is_paid !== Boolean(t.meta.is_paid) ||
+                    (draft.is_paid &&
+                      (draft.price_inr !== Number(t.meta.price_inr ?? 1) ||
+                        draft.mrp_inr !== Number(t.meta.mrp_inr ?? 99))) ||
+                    draft.included_in_pass !== (t.meta.included_in_pass !== false);
+
+                  return (
+                    <div key={t.exam_id} className="p-4 space-y-2.5">
+                      <div>
+                        <div className="text-xs font-semibold text-[#1A1D3D]">{t.exam_name}</div>
+                        <div className="text-[11px] text-[#5F6368]">
+                          {t.category_name} · {t.question_count} Qs
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <label className="text-[11px] font-semibold text-[#374151]">
+                          Access
+                          <select
+                            value={draft.is_paid ? 'paid' : 'free'}
+                            onChange={(e) => {
+                              const nextPaid = e.target.value === 'paid';
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: {
+                                  ...draft,
+                                  is_paid: nextPaid,
+                                  price_inr: nextPaid ? Math.max(1, draft.price_inr || 1) : 0,
+                                  mrp_inr: nextPaid ? Math.max(draft.price_inr || 1, draft.mrp_inr || 99) : 0,
+                                },
+                              }));
+                            }}
+                            className="mt-1 w-full rounded-md border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs font-medium"
+                          >
+                            <option value="free">Free</option>
+                            <option value="paid">Paid</option>
+                          </select>
+                        </label>
+                        <label className="text-[11px] font-semibold text-[#374151]">
+                          Price (₹)
+                          <input
+                            type="number"
+                            min={1}
+                            max={100000}
+                            disabled={!draft.is_paid}
+                            value={draft.is_paid ? draft.price_inr : 0}
+                            onChange={(e) =>
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: { ...draft, price_inr: Number(e.target.value) },
+                              }))
+                            }
+                            className="mt-1 w-full rounded-md border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs tabular-nums disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF]"
+                          />
+                        </label>
+                        <label className="text-[11px] font-semibold text-[#374151]">
+                          MRP (₹)
+                          <input
+                            type="number"
+                            min={1}
+                            max={200000}
+                            disabled={!draft.is_paid}
+                            value={draft.is_paid ? draft.mrp_inr : 0}
+                            onChange={(e) =>
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: { ...draft, mrp_inr: Number(e.target.value) },
+                              }))
+                            }
+                            className="mt-1 w-full rounded-md border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs tabular-nums disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF]"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#374151] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            disabled={!draft.is_paid}
+                            checked={draft.is_paid && draft.included_in_pass}
+                            onChange={(e) =>
+                              setRowDrafts((prev) => ({
+                                ...prev,
+                                [t.exam_id]: { ...draft, included_in_pass: e.target.checked },
+                              }))
+                            }
+                          />
+                          In Batch Pass
+                        </label>
+                        <button
+                          type="button"
+                          disabled={savingRowId === t.exam_id || !isDirty}
+                          onClick={() => void handleSaveRowPrice(t)}
+                          className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                            isDirty
+                              ? 'bg-[#8A1C7C] text-white hover:bg-[#6E1463]'
+                              : 'border border-[#E5E7EB] bg-[#F7F8FC] text-[#9CA3AF] cursor-default'
+                          }`}
+                        >
+                          <Save className="h-3 w-3" />
+                          {savingRowId === t.exam_id ? 'Saving…' : 'Save'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                   <tr>
@@ -1235,15 +1492,15 @@ export function AdminPremiumModule({
         <div className="space-y-4">
           <form
             onSubmit={(e) => void handleCreateCoupon(e)}
-            className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4"
+            className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4"
           >
             <div className="flex items-center gap-2">
-              <Tag className="h-4 w-4 text-[#8A1C7C]" />
+              <Tag className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
               <h3 className="text-sm font-semibold text-[#1A1D3D]">Create New Coupon Code</h3>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Coupon Code
                 <input
                   type="text"
@@ -1254,7 +1511,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs font-semibold uppercase"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Discount Type
                 <select
                   value={discountType}
@@ -1265,7 +1522,7 @@ export function AdminPremiumModule({
                   <option value="flat">Flat INR (₹)</option>
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Discount Value ({discountType === 'percent' ? '%' : '₹'})
                 <input
                   type="number"
@@ -1277,7 +1534,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Applicable Scope
                 <select
                   value={couponScope}
@@ -1292,7 +1549,7 @@ export function AdminPremiumModule({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Description
                 <input
                   type="text"
@@ -1302,7 +1559,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Max Global Uses
                 <input
                   type="number"
@@ -1313,7 +1570,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Per-Student Limit
                 <input
                   type="number"
@@ -1324,7 +1581,7 @@ export function AdminPremiumModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="block min-w-0 text-xs font-semibold text-[#374151]">
                 Expiry Date (Optional)
                 <input
                   type="date"
@@ -1339,7 +1596,7 @@ export function AdminPremiumModule({
               <button
                 type="submit"
                 disabled={creatingCoupon}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
+                className="inline-flex w-full justify-center sm:w-auto items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {creatingCoupon ? 'Creating…' : 'Create Coupon'}
@@ -1348,7 +1605,69 @@ export function AdminPremiumModule({
           </form>
 
           <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Mobile Card List */}
+            <div className="divide-y divide-[#EAECEF] sm:hidden">
+              {overview.coupons.length === 0 ? (
+                <div className="px-4 py-8 text-center text-xs text-[#5F6368]">
+                  No coupons configured yet.
+                </div>
+              ) : (
+                overview.coupons.map((c) => (
+                  <div key={c.coupon_id} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#1A1D3D]">{c.code}</div>
+                        <div className="text-[11px] text-[#5F6368]">
+                          {c.description || 'Promotional coupon'}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          c.is_active
+                            ? 'bg-[#ECFDF5] text-[#15803D]'
+                            : 'bg-[#F3F4F6] text-[#5F6368]'
+                        }`}
+                      >
+                        {c.is_active ? 'Active' : 'Paused'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#4B5563] tabular-nums">
+                      <span className="font-semibold text-[#1A1D3D]">
+                        {c.discount_type === 'percent'
+                          ? `${c.discount_value}% OFF`
+                          : `₹${c.discount_value} OFF`}
+                      </span>
+                      <span>·</span>
+                      <span className="capitalize">{c.scope.replace('_', ' ')}</span>
+                      <span>·</span>
+                      <span>
+                        Used {c.used_count}/{c.max_uses ?? '∞'} (limit {c.per_user_limit}/user)
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleCoupon(c.coupon_id, c.is_active)}
+                        className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] cursor-pointer"
+                      >
+                        {c.is_active ? 'Pause' : 'Activate'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteCoupon(c.coupon_id, c.code)}
+                        aria-label={`Delete ${c.code}`}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#FECACA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                   <tr>
@@ -1430,9 +1749,9 @@ export function AdminPremiumModule({
       {/* Sub-Tab 4: Payment Orders */}
       {activeSubTab === 'orders' && (
         <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[#EAECEF] px-5 py-4">
-            <div className="flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-[#8A1C7C]" />
+          <div className="flex flex-col gap-1.5 border-b border-[#EAECEF] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+            <div className="flex items-center gap-2 min-w-0">
+              <CreditCard className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
               <h3 className="text-sm font-semibold text-[#1A1D3D]">
                 Orders &amp; Coupon Redemptions ({overview.orders.length})
               </h3>
@@ -1441,7 +1760,60 @@ export function AdminPremiumModule({
               Gateway: {overview.payments_configured ? 'Cashfree PG Production' : 'Keys Pending'}
             </span>
           </div>
-          <div className="overflow-x-auto">
+
+          {/* Mobile Card List */}
+          <div className="divide-y divide-[#EAECEF] sm:hidden">
+            {overview.orders.length === 0 ? (
+              <div className="px-4 py-8 text-center text-xs text-[#5F6368]">
+                No payment orders or coupon redemptions yet.
+              </div>
+            ) : (
+              overview.orders.map((ord) => (
+                <div key={ord.order_id} className="p-4 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#1A1D3D]">
+                        {ord.user_name || 'Student'}
+                      </div>
+                      <div className="text-[11px] text-[#5F6368] [overflow-wrap:anywhere]">
+                        {ord.user_email}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-xs font-bold tabular-nums text-[#1A1D3D]">
+                        ₹{Math.round(ord.final_amount_paise / 100)}
+                      </div>
+                      <div
+                        className={`text-[11px] font-semibold capitalize ${
+                          ord.status === 'paid' ? 'text-[#15803D]' : 'text-[#5F6368]'
+                        }`}
+                      >
+                        {ord.status}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-xs font-medium text-[#1A1D3D]">
+                    {ord.scope === 'all_access'
+                      ? 'All-Access Batch Pass'
+                      : ord.exam_name || ord.exam_id}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#5F6368] tabular-nums">
+                    <span>{ord.gateway}</span>
+                    {ord.coupon_code && (
+                      <>
+                        <span>·</span>
+                        <span>Coupon {ord.coupon_code}</span>
+                      </>
+                    )}
+                    <span>·</span>
+                    <span>{new Date(ord.created_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                 <tr>

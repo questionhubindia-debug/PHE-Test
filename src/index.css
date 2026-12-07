@@ -43,6 +43,7 @@
   html {
     font-family: 'DM Sans', 'Plus Jakarta Sans', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -51,6 +52,7 @@
     font-family: 'DM Sans', 'Plus Jakarta Sans', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, sans-serif;
     color: var(--text-primary);
     font-size: 14px;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -1554,6 +1556,18 @@
   background: #fdf2fa;
   border-color: #f3d1ec;
   color: #8a1c7c;
+}
+
+@media (max-width: 640px) {
+  #admin .panel {
+    padding: 14px;
+  }
+  #admin .panel-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
 }
 
 .no-scrollbar {

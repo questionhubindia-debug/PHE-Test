@@ -209,9 +209,9 @@ export function AdminCustomizationModule({
     : auditLogs;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Sub-navigation */}
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white p-1">
+      <div className="flex w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-[#E5E7EB] bg-white p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
         {(
           [
             { id: 'defaults', label: 'Platform & Exam Defaults', icon: SlidersHorizontal },
@@ -240,16 +240,16 @@ export function AdminCustomizationModule({
 
       {/* Tab 1: Platform & Exam Defaults */}
       {subTab === 'defaults' && (
-        <form onSubmit={(e) => void handleSaveSettings(e)} className="space-y-6">
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-5">
+        <form onSubmit={(e) => void handleSaveSettings(e)} className="space-y-4 sm:space-y-6">
+          <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4 sm:space-y-5">
             <div>
-              <h2 className="text-base font-semibold text-[#1A1D3D]">Brand &amp; Default Exam Rules</h2>
+              <h2 className="text-sm font-semibold text-[#1A1D3D] sm:text-base">Brand &amp; Default Exam Rules</h2>
               <p className="mt-0.5 text-xs text-[#5F6368]">
                 Configure default pricing, marking scheme, language, and instructions applied across new tests and student profiles.
               </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               <label className="block text-xs font-semibold text-[#374151]">
                 Platform Name
                 <input
@@ -281,7 +281,7 @@ export function AdminCustomizationModule({
               </label>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
               <label className="block text-xs font-semibold text-[#374151]">
                 Default Marks / Q
                 <input
@@ -306,7 +306,7 @@ export function AdminCustomizationModule({
                   className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-[#374151]">
+              <label className="col-span-2 block text-xs font-semibold text-[#374151] sm:col-span-1">
                 Default Review Policy
                 <select
                   value={defaultReviewPolicy}
@@ -368,7 +368,7 @@ export function AdminCustomizationModule({
           </div>
 
           {/* Student Target Exam Options */}
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4">
+          <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-[#1A1D3D]">Student Target Exam Options</h3>
               <p className="mt-0.5 text-xs text-[#5F6368]">
@@ -380,14 +380,14 @@ export function AdminCustomizationModule({
               {targetExams.map((opt) => (
                 <div
                   key={opt}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] px-3 py-1.5 text-xs font-medium text-[#1A1D3D]"
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] px-3 py-1.5 text-xs font-medium text-[#1A1D3D]"
                 >
-                  <span>{opt}</span>
+                  <span className="truncate">{opt}</span>
                   <button
                     type="button"
                     onClick={() => setTargetExams((prev) => prev.filter((item) => item !== opt))}
                     aria-label={`Remove ${opt}`}
-                    className="text-[#5F6368] hover:text-[#B91C1C] cursor-pointer"
+                    className="shrink-0 text-[#5F6368] hover:text-[#B91C1C] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -395,7 +395,7 @@ export function AdminCustomizationModule({
               ))}
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 value={newTargetExam}
@@ -407,12 +407,12 @@ export function AdminCustomizationModule({
                   }
                 }}
                 placeholder="Add target exam option (e.g., UP TGT Physical Education)"
-                className="flex-1 min-w-[240px] rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C]"
+                className="w-full min-w-0 rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C] sm:flex-1"
               />
               <button
                 type="button"
                 onClick={handleAddTargetExam}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] hover:text-[#8A1C7C] cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] hover:text-[#8A1C7C] whitespace-nowrap cursor-pointer sm:w-auto"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Option
@@ -420,8 +420,8 @@ export function AdminCustomizationModule({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4">
-            <div className="text-xs text-[#5F6368]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="text-xs text-[#5F6368] [overflow-wrap:anywhere]">
               {settings?.updated_by
                 ? `Last updated by ${settings.updated_by} on ${new Date(settings.updated_at).toLocaleString()}`
                 : 'Changes sync across the entire platform immediately.'}
@@ -429,7 +429,7 @@ export function AdminCustomizationModule({
             <button
               type="submit"
               disabled={savingSettings}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer sm:w-auto"
             >
               <Save className="h-3.5 w-3.5" />
               {savingSettings ? 'Saving…' : 'Save Platform Settings'}
@@ -440,9 +440,9 @@ export function AdminCustomizationModule({
 
       {/* Tab 2: Practice Subjects & Topics */}
       {subTab === 'taxonomy' && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
           {/* Subjects Column */}
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4">
+          <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-[#1A1D3D]">Practice Subjects ({subjects.length})</h3>
               <p className="mt-0.5 text-xs text-[#5F6368]">
@@ -459,20 +459,20 @@ export function AdminCustomizationModule({
                 placeholder="New subject name (e.g., Sports Medicine)"
                 className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
               />
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   value={newSubjectDesc}
                   onChange={(e) => setNewSubjectDesc(e.target.value)}
                   placeholder="Short description"
-                  className="flex-1 rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                  className="w-full min-w-0 rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs sm:flex-1"
                 />
                 <button
                   type="submit"
                   disabled={addingSubject}
-                  className="rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  className="w-full rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer sm:w-auto"
                 >
-                  Add
+                  Add Subject
                 </button>
               </div>
             </form>
@@ -480,7 +480,7 @@ export function AdminCustomizationModule({
             <div className="divide-y divide-[#EAECEF] border-t border-[#EAECEF]">
               {subjects.map((sub) => (
                 <div key={sub.subject_id} className="flex items-start justify-between gap-3 py-3">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="text-xs font-semibold text-[#1A1D3D]">{sub.name}</div>
                     <div className="mt-0.5 text-[11px] text-[#5F6368]">{sub.description || '—'}</div>
                     <div className="mt-1 text-[11px] text-[#5F6368] tabular-nums">
@@ -490,7 +490,7 @@ export function AdminCustomizationModule({
                   <button
                     type="button"
                     onClick={() => void handleToggleSubjectStatus(sub)}
-                    className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                    className={`shrink-0 rounded-md border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                       sub.status === 'active'
                         ? 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]'
                         : 'border-[#E5E7EB] bg-[#F7F8FC] text-[#5F6368]'
@@ -504,7 +504,7 @@ export function AdminCustomizationModule({
           </div>
 
           {/* Topics Column */}
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4">
+          <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-[#1A1D3D]">Practice Topics ({topics.length})</h3>
               <p className="mt-0.5 text-xs text-[#5F6368]">
@@ -524,21 +524,21 @@ export function AdminCustomizationModule({
                   </option>
                 ))}
               </select>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   required
                   value={newTopicName}
                   onChange={(e) => setNewTopicName(e.target.value)}
                   placeholder="New topic name (e.g., Sports Injuries)"
-                  className="flex-1 rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                  className="w-full min-w-0 rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs sm:flex-1"
                 />
                 <button
                   type="submit"
                   disabled={addingTopic}
-                  className="rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  className="w-full rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap cursor-pointer sm:w-auto"
                 >
-                  Add
+                  Add Topic
                 </button>
               </div>
             </form>
@@ -548,16 +548,16 @@ export function AdminCustomizationModule({
                 const parent = subjects.find((s) => s.subject_id === topic.subject_id);
                 return (
                   <div key={topic.topic_id} className="flex items-center justify-between gap-3 py-2.5">
-                    <div>
-                      <div className="text-xs font-semibold text-[#1A1D3D]">{topic.name}</div>
-                      <div className="text-[11px] text-[#5F6368] tabular-nums">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-semibold text-[#1A1D3D]">{topic.name}</div>
+                      <div className="truncate text-[11px] text-[#5F6368] tabular-nums">
                         {parent?.name ?? 'Physical Education'} · {topic.question_count ?? 0} questions
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => void handleToggleTopicStatus(topic)}
-                      className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                      className={`shrink-0 rounded-md border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                         topic.status === 'active'
                           ? 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]'
                           : 'border-[#E5E7EB] bg-[#F7F8FC] text-[#5F6368]'
@@ -575,9 +575,9 @@ export function AdminCustomizationModule({
 
       {/* Tab 3: Audit Log */}
       {subTab === 'audit' && (
-        <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] px-5 py-4">
-            <div>
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-[#EAECEF] px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 sm:py-4">
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold text-[#1A1D3D]">Admin Activity Audit Log</h3>
               <p className="text-xs text-[#5F6368]">
                 Tracks category, pricing, subscription, test, and settings changes.
@@ -588,10 +588,40 @@ export function AdminCustomizationModule({
               value={auditFilter}
               onChange={(e) => setAuditFilter(e.target.value)}
               placeholder="Filter by action or admin email…"
-              className="w-60 rounded-lg border border-[#D1D5DB] px-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
+              className="w-full rounded-lg border border-[#D1D5DB] px-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C] sm:w-60"
             />
           </div>
-          <div className="overflow-x-auto">
+
+          {/* Mobile Audit Cards */}
+          <div className="divide-y divide-[#EAECEF] sm:hidden">
+            {filteredLogs.length === 0 ? (
+              <div className="px-4 py-8 text-center text-xs text-[#5F6368]">
+                No audit events recorded yet.
+              </div>
+            ) : (
+              filteredLogs.slice(0, 80).map((log) => (
+                <div key={log.audit_id} className="px-4 py-3 space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#1A1D3D] break-all">
+                      {log.action}
+                    </span>
+                    <span className="shrink-0 rounded bg-[#F7F8FC] px-1.5 py-0.5 text-[10.5px] font-medium text-[#4B5563]">
+                      {log.resource_type}
+                    </span>
+                  </div>
+                  <div className="truncate text-[11px] text-[#4B5563]">
+                    {log.actor_email || log.actor_name}
+                  </div>
+                  <div className="text-[10.5px] tabular-nums text-[#5F6368]">
+                    {new Date(log.created_at).toLocaleString()}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Audit Table */}
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase tracking-wide text-[#5F6368]">
                 <tr>

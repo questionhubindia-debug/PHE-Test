@@ -13,11 +13,11 @@ interface AdminQuestionBankProps {
   onNotify: (msg: string) => void;
 }
 
-const STATUS_BADGES: Record<QuestionWorkflowStatus, { label: string; bg: string; color: string }> = {
-  draft: { label: 'Draft', bg: '#f1f5f9', color: '#475569' },
-  pending_review: { label: 'Pending review', bg: '#fff7ed', color: '#c2410c' },
-  approved: { label: 'Approved', bg: '#ecfdf3', color: '#15803d' },
-  archived: { label: 'Archived', bg: '#fef2f2', color: '#b91c1c' },
+const STATUS_BADGES: Record<QuestionWorkflowStatus, { label: string; badgeClass: string }> = {
+  draft: { label: 'Draft', badgeClass: 'bg-[#F1F5F9] text-[#475569]' },
+  pending_review: { label: 'Pending review', badgeClass: 'bg-[#FFF7ED] text-[#C2410C]' },
+  approved: { label: 'Approved', badgeClass: 'bg-[#ECFDF3] text-[#15803D]' },
+  archived: { label: 'Archived', badgeClass: 'bg-[#FEF2F2] text-[#B91C1C]' },
 };
 
 export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionBankProps) {
@@ -230,23 +230,29 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div className="panel recent-panel" style={{ marginBottom: 0 }}>
-        <div className="panel-head">
-          <div>
-            <h2>Question Bank ({total})</h2>
-            <p className="muted" style={{ margin: '4px 0 0', fontSize: 12 }}>
+    <div className="min-w-0 space-y-4">
+      <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[#1A1D3D] sm:text-lg">
+              Question Bank ({total})
+            </h2>
+            <p className="mt-1 text-xs text-[#5F6368]">
               Lifecycle: Draft → Pending Review → Approved → Archived. Approved edits automatically store a version snapshot.
             </p>
           </div>
-          <button type="button" className="primary" onClick={openNewEditor}>
+          <button
+            type="button"
+            className="inline-flex w-full items-center justify-center rounded-lg bg-[#8A1C7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#6E1463] whitespace-nowrap shrink-0 cursor-pointer sm:w-auto"
+            onClick={openNewEditor}
+          >
             + Add question
           </button>
         </div>
 
         {/* Filters */}
-        <div className="filter-row" style={{ marginBottom: 14 }}>
-          <div className="search" style={{ marginLeft: 0 }}>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="col-span-2 flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#98A2B3] sm:w-60 sm:py-0">
             <span>⌕</span>
             <input
               type="text"
@@ -256,6 +262,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                 setSearch(e.target.value);
                 setPage(1);
               }}
+              className="w-full min-w-0 border-0 bg-transparent text-xs text-[#111827] outline-none sm:py-2"
             />
           </div>
 
@@ -265,7 +272,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
               setSubjectFilter(e.target.value);
               setPage(1);
             }}
-            className="filter"
+            className="w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-2 text-xs text-[#4B5563] sm:w-auto"
           >
             <option value="">All subjects</option>
             {subjects.map((s) => (
@@ -279,7 +286,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
               setDifficultyFilter(e.target.value);
               setPage(1);
             }}
-            className="filter"
+            className="w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-2 text-xs text-[#4B5563] sm:w-auto"
           >
             <option value="">All difficulties</option>
             <option value="Easy">Easy</option>
@@ -293,7 +300,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="filter"
+            className="w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-2 text-xs text-[#4B5563] sm:w-auto"
           >
             <option value="">All statuses</option>
             <option value="draft">Draft</option>
@@ -308,14 +315,14 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
               setSourceFilter(e.target.value);
               setPage(1);
             }}
-            className="filter"
+            className="w-full rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-2 text-xs text-[#4B5563] sm:w-auto"
           >
             <option value="">All sources</option>
             <option value="manual">Manual</option>
             <option value="json">JSON Upload</option>
           </select>
 
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475467', cursor: 'pointer' }}>
+          <label className="col-span-2 inline-flex items-center gap-2 pt-1 text-xs text-[#475467] cursor-pointer sm:col-span-1 sm:pt-0">
             <input
               type="checkbox"
               checked={missingExpOnly}
@@ -328,8 +335,113 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
           </label>
         </div>
 
-        {/* Table */}
-        <div className="table-wrap">
+        {/* Mobile Cards */}
+        <div className="mt-4 divide-y divide-[#EAECEF] rounded-xl border border-[#E5E7EB] sm:hidden">
+          {loading ? (
+            <div className="px-4 py-6 text-center text-xs text-[#5F6368]">Loading questions…</div>
+          ) : questions.length === 0 ? (
+            <div className="px-4 py-6 text-center text-xs text-[#5F6368]">No questions match your filters.</div>
+          ) : (
+            questions.map((q) => {
+              const badge = STATUS_BADGES[q.status];
+              return (
+                <div key={q.question_id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-xs font-semibold leading-snug text-[#1A1D3D] line-clamp-3">
+                      {q.question_text}
+                    </div>
+                    <span className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold ${badge.badgeClass}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#5F6368]">
+                    <span className="font-semibold text-[#374151]">{q.subject_name}</span>
+                    <span>·</span>
+                    <span>{q.topic}</span>
+                    <span>·</span>
+                    <span>{q.difficulty}</span>
+                    <span>·</span>
+                    <span className="font-mono tabular-nums">+{q.marks}/−{q.negative_marks}</span>
+                    <span>·</span>
+                    <span className="uppercase font-semibold">{q.source}</span>
+                    <span>·</span>
+                    <span>v{q.version}</span>
+                    {q.missing_explanation && (
+                      <span className="text-[#B45309] font-medium">· Missing explanation</span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" className="small-outline" onClick={() => openEditModal(q)}>
+                      Edit
+                    </button>
+                    {q.status === 'draft' && (
+                      <button
+                        type="button"
+                        className="small-outline"
+                        onClick={() => void handleQuickStatus(q, 'pending_review')}
+                      >
+                        Submit
+                      </button>
+                    )}
+                    {(q.status === 'draft' || q.status === 'pending_review') && (
+                      <button
+                        type="button"
+                        className="rounded-lg border border-[#BBF7D0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#15803D] cursor-pointer"
+                        onClick={() => void handleQuickStatus(q, 'approved')}
+                      >
+                        Approve
+                      </button>
+                    )}
+                    <button type="button" className="small-outline" onClick={() => void handleDuplicate(q)}>
+                      Copy
+                    </button>
+                    {q.status !== 'archived' && (
+                      <button
+                        type="button"
+                        className="small-outline"
+                        onClick={() => void handleQuickStatus(q, 'archived')}
+                      >
+                        Archive
+                      </button>
+                    )}
+                    {confirmDeleteId === q.question_id ? (
+                      <>
+                        <button
+                          type="button"
+                          className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-semibold text-[#B91C1C] cursor-pointer"
+                          disabled={deletingId === q.question_id}
+                          onClick={() => void handleDeleteQuestion(q)}
+                        >
+                          {deletingId === q.question_id ? 'Deleting…' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          className="small-outline"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rounded-lg border border-[#FECACA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#B91C1C] cursor-pointer"
+                        onClick={() => setConfirmDeleteId(q.question_id)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="mt-4 hidden overflow-x-auto sm:block">
           <table className="pe-table">
             <thead>
               <tr>
@@ -344,19 +456,19 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>Loading questions…</td></tr>
+                <tr><td colSpan={7} className="p-6 text-center">Loading questions…</td></tr>
               ) : questions.length === 0 ? (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24 }}>No questions match your filters.</td></tr>
+                <tr><td colSpan={7} className="p-6 text-center">No questions match your filters.</td></tr>
               ) : (
                 questions.map((q) => {
                   const badge = STATUS_BADGES[q.status];
                   return (
                     <tr key={q.question_id}>
-                      <td style={{ maxWidth: 320, whiteSpace: 'normal' }}>
+                      <td className="max-w-[320px] whitespace-normal">
                         <strong>{q.question_text.slice(0, 96)}{q.question_text.length > 96 ? '…' : ''}</strong>
                         <small>
                           v{q.version} · {q.question_type}
-                          {q.missing_explanation ? ' · ⚠ Missing explanation' : ''}
+                          {q.missing_explanation ? ' · Missing explanation' : ''}
                         </small>
                       </td>
                       <td>
@@ -365,14 +477,14 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                       </td>
                       <td>{q.difficulty}</td>
                       <td>+{q.marks} / −{q.negative_marks}</td>
-                      <td style={{ textTransform: 'uppercase', fontSize: 10, fontWeight: 700 }}>{q.source}</td>
+                      <td className="uppercase text-[10px] font-bold">{q.source}</td>
                       <td>
-                        <span className="status" style={{ background: badge.bg, color: badge.color }}>
+                        <span className={`status ${badge.badgeClass}`}>
                           {badge.label}
                         </span>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <div className="flex flex-wrap gap-1.5">
                           <button type="button" className="small-outline" onClick={() => openEditModal(q)}>
                             Edit
                           </button>
@@ -388,8 +500,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                           {(q.status === 'draft' || q.status === 'pending_review') && (
                             <button
                               type="button"
-                              className="small-outline"
-                              style={{ color: '#15803d', borderColor: '#bbf7d0' }}
+                              className="small-outline text-[#15803D] border-[#BBF7D0]"
                               onClick={() => void handleQuickStatus(q, 'approved')}
                             >
                               Approve
@@ -411,8 +522,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                             <>
                               <button
                                 type="button"
-                                className="small-outline"
-                                style={{ color: '#b91c1c', borderColor: '#fecaca', background: '#fef2f2' }}
+                                className="small-outline text-[#B91C1C] border-[#FECACA] bg-[#FEF2F2]"
                                 disabled={deletingId === q.question_id}
                                 onClick={() => void handleDeleteQuestion(q)}
                               >
@@ -429,8 +539,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                           ) : (
                             <button
                               type="button"
-                              className="small-outline"
-                              style={{ color: '#b91c1c', borderColor: '#fecaca' }}
+                              className="small-outline text-[#B91C1C] border-[#FECACA]"
                               onClick={() => setConfirmDeleteId(q.question_id)}
                             >
                               Delete
@@ -447,12 +556,12 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
         </div>
 
         {/* Pagination */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 4px 6px', fontSize: 12, color: 'var(--muted)' }}>
+        <div className="mt-3 flex flex-col gap-2 pt-2 text-xs text-[#6B7280] sm:flex-row sm:items-center sm:justify-between">
           <span>Page {page} of {totalPages} ({total} matching questions)</span>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              className="small-outline"
+              className="small-outline flex-1 sm:flex-initial"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
@@ -460,7 +569,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
             </button>
             <button
               type="button"
-              className="small-outline"
+              className="small-outline flex-1 sm:flex-initial"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
@@ -472,14 +581,14 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
 
       {/* Question Editor Modal */}
       {editorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-2.5 sm:p-4" role="dialog" aria-modal="true">
           <form
             onSubmit={handleSaveQuestion}
-            className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   {editingQuestion ? `Edit Question (v${editingQuestion.version})` : 'Create Question'}
                 </h2>
                 {editingQuestion?.status === 'approved' && (
@@ -488,7 +597,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                   </p>
                 )}
               </div>
-              <button type="button" className="outline-btn" onClick={() => setEditorOpen(false)}>Close</button>
+              <button type="button" className="outline-btn shrink-0" onClick={() => setEditorOpen(false)}>Close</button>
             </div>
 
             <div className="space-y-3">
@@ -503,7 +612,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                 />
               </label>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="block text-xs font-semibold text-slate-700">
                   Subject
                   <select
@@ -549,7 +658,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                 </label>
               </div>
 
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <label className="block text-xs font-semibold text-slate-700">
                   Type
                   <select
@@ -616,7 +725,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                 </label>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {(['A', 'B', 'C', 'D'] as const).map((letter, idx) => (
                   <label key={letter} className="block text-xs font-semibold text-slate-700">
                     Option {letter}
@@ -635,7 +744,7 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
                 ))}
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="block text-xs font-semibold text-slate-700">
                   Correct option (single-answer)
                   <select
@@ -701,9 +810,9 @@ export function AdminQuestionBank({ onCatalogChanged, onNotify }: AdminQuestionB
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" className="outline-btn" onClick={() => setEditorOpen(false)}>Cancel</button>
-              <button type="submit" className="primary" disabled={saving}>
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+              <button type="button" className="outline-btn w-full sm:w-auto" onClick={() => setEditorOpen(false)}>Cancel</button>
+              <button type="submit" className="primary w-full sm:w-auto" disabled={saving}>
                 {saving ? 'Saving…' : editingQuestion ? 'Save changes' : 'Create question'}
               </button>
             </div>

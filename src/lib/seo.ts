@@ -84,7 +84,12 @@ export function buildOrganizationJsonLd(originOverride?: string): Record<string,
     name: SITE_NAME,
     alternateName: 'thephysicaleducation.in',
     url: base,
-    logo: `${base}/android-chrome-512x512.png`,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${base}/android-chrome-512x512.png`,
+      width: 512,
+      height: 512,
+    },
     description:
       'India’s first Physical Education-based test series platform with real NTA CBT format, empowering UP TGT, UGC NET, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants across India.',
     founder: {

@@ -1,6 +1,7 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { invalidateCatalogCaches } from './cache.ts';
+import { fetchGa4AnalyticsOverview, sanitizePropertyId } from './ga4Analytics.ts';
 import { normalizeJsonImportPayload } from './jsonImport.ts';
 import { premiumStore } from './premiumStore.ts';
 import { cbtStore } from './store.ts';
@@ -1792,5 +1793,159 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
       limit: Number(req.query.limit ?? 100) || 100,
     });
     res.json({ logs });
+  });
+
+  async function buildPlatformAnalyticsSnapshot(daysInput: unknown, propertyIdOverride?: string | null) {
+    const allowedDays = [7, 14, 30, 90];
+    const parsedDays = Number(daysInput);
+    const days = allowedDays.includes(parsedDays) ? parsedDays : 30;
+
+    await Promise.all([adminPhase3Store.ensureHydrated(), premiumStore.hydrateAllUsersFromSupabase()]);
+
+    const [exams, profilesAndAttempts, ga4] = await Promise.all([
+      isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
+      isSupabaseConfigured()
+        ? supabaseStore.listAllProfilesAndAttempts()
+        : Promise.resolve(cbtStore.listAllProfilesAndAttempts()),
+      fetchGa4AnalyticsOverview({ days, propertyIdOverride }),
+    ]);
+
+    const { orders, entitlements } = premiumStore.listAllOrdersAndEntitlements();
+    const studentStats = buildDeduplicatedStudentStats(
+      profilesAndAttempts.profiles,
+      profilesAndAttempts.attempts
+    );
+
+    const cutoffMs = Date.now() - days * 86_400_000;
+    const windowAttempts = profilesAndAttempts.attempts.filter((a) => {
+      const ts = Date.parse(a.started_at || '');
+      return Number.isFinite(ts) ? ts >= cutoffMs : false;
+    });
+    const submittedCount = windowAttempts.filter((a) => a.status === 'submitted').length;
+    const paidOrders = orders.filter((o) => o.status === 'paid');
+    const paidRevenueInr = Math.round(
+      paidOrders.reduce((sum, o) => sum + Number(o.final_amount_paise ?? 0), 0) / 100
+    );
+    const activeEntitlements = entitlements.filter(
+      (e) => !e.is_revoked && (!e.expires_at || Date.parse(e.expires_at) > Date.now())
+    ).length;
+
+    const dailyBucketMap = new Map<string, { attempts: number; submitted: number; signups: number }>();
+    for (let offset = days - 1; offset >= 0; offset -= 1) {
+      const d = new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
+      dailyBucketMap.set(d, { attempts: 0, submitted: 0, signups: 0 });
+    }
+    for (const att of windowAttempts) {
+      const dayKey = (att.started_at || '').slice(0, 10);
+      const bucket = dailyBucketMap.get(dayKey);
+      if (bucket) {
+        bucket.attempts += 1;
+        if (att.status === 'submitted') bucket.submitted += 1;
+      }
+    }
+    const seenStudentEmails = new Set<string>();
+    for (const p of profilesAndAttempts.profiles) {
+      if (p.role !== 'student') continue;
+      const key = normalizeStudentIdentityKey(p);
+      if (seenStudentEmails.has(key)) continue;
+      seenStudentEmails.add(key);
+      const dayKey = (p.created_at || '').slice(0, 10);
+      const bucket = dailyBucketMap.get(dayKey);
+      if (bucket) bucket.signups += 1;
+    }
+
+    const examStatMap = new Map<
+      string,
+      { exam_id: string; exam_name: string; attempts: number; submitted: number; pctSum: number }
+    >();
+    for (const ex of exams) {
+      examStatMap.set(ex.exam_id, {
+        exam_id: ex.exam_id,
+        exam_name: ex.exam_name,
+        attempts: 0,
+        submitted: 0,
+        pctSum: 0,
+      });
+    }
+    for (const att of profilesAndAttempts.attempts) {
+      const existing = examStatMap.get(att.exam_id) ?? {
+        exam_id: att.exam_id,
+        exam_name: att.exam_name,
+        attempts: 0,
+        submitted: 0,
+        pctSum: 0,
+      };
+      existing.attempts += 1;
+      if (att.status === 'submitted') {
+        existing.submitted += 1;
+        const pct = att.total_marks > 0 ? ((att.score ?? 0) / att.total_marks) * 100 : 0;
+        existing.pctSum += Math.max(0, Math.min(100, pct));
+      }
+      examStatMap.set(att.exam_id, existing);
+    }
+
+    const topTests = Array.from(examStatMap.values())
+      .sort((a, b) => b.attempts - a.attempts)
+      .slice(0, 8)
+      .map((item) => ({
+        exam_id: item.exam_id,
+        exam_name: item.exam_name,
+        attempts: item.attempts,
+        submitted: item.submitted,
+        avg_score_pct: item.submitted > 0 ? Math.round(item.pctSum / item.submitted) : 0,
+      }));
+
+    return {
+      days,
+      platform: {
+        registered_students: studentStats.uniqueRegisteredStudents,
+        active_test_takers: studentStats.uniqueAttemptedStudents,
+        total_attempts_all_time: profilesAndAttempts.attempts.length,
+        window_attempts: windowAttempts.length,
+        window_submitted: submittedCount,
+        completion_rate_pct:
+          windowAttempts.length > 0 ? Math.round((submittedCount / windowAttempts.length) * 100) : 0,
+        published_tests: exams.filter((e) => e.is_published).length,
+        paid_orders: paidOrders.length,
+        paid_revenue_inr: Math.round(paidRevenueInr),
+        active_entitlements: activeEntitlements,
+        daily_series: Array.from(dailyBucketMap.entries()).map(([date, counts]) => ({
+          date,
+          ...counts,
+        })),
+        top_tests: topTests,
+      },
+      ga4,
+    };
+  }
+
+  app.get('/api/admin/analytics/overview', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const snapshot = await buildPlatformAnalyticsSnapshot(req.query.days);
+      res.json(snapshot);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load analytics.' });
+    }
+  });
+
+  app.post('/api/admin/analytics/check', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rawPropertyId = typeof body.property_id === 'string' ? body.property_id.trim() : '';
+      const propertyId = rawPropertyId ? sanitizePropertyId(rawPropertyId) : null;
+      if (rawPropertyId && !propertyId) {
+        const looksLikeMeasurementId = /^(G-|GTM-)?[A-Z0-9]{6,14}$/i.test(rawPropertyId) && /[a-z]/i.test(rawPropertyId);
+        res.status(400).json({
+          error: looksLikeMeasurementId
+            ? `"${rawPropertyId}" is a Measurement / Tag ID (G-... / GTM-...), not a GA4 Property ID. Find your numeric Property ID (e.g., 412345678) in Google Analytics → Admin → Property Settings → Property Details.`
+            : 'Enter a valid numeric GA4 Property ID (4–20 digits, e.g., 412345678) from Google Analytics → Admin → Property Details.',
+        });
+        return;
+      }
+      const snapshot = await buildPlatformAnalyticsSnapshot(body.days, propertyId);
+      res.json(snapshot);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to test GA4 connection.' });
+    }
   });
 }
