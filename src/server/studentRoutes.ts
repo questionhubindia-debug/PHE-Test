@@ -324,7 +324,7 @@ export function registerStudentPlatformRoutes(
       ]);
       const payload = await getOrSetCached<PublicHomePayload>('student:public_home', 30_000, async () => {
         const nowMs = Date.now();
-        const [exams, categories, topicCounts, globalCounts] = await Promise.all([
+        const [exams, rawCategories, topicCounts, globalCounts] = await Promise.all([
           fetchPublishedExamsSafe(),
           fetchCategoriesSafe(),
           fetchPracticeTopicsSafe(),
@@ -333,8 +333,12 @@ export function registerStudentPlatformRoutes(
             : Promise.resolve<Map<string, number> | null>(null),
         ]);
 
-        const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id)));
-        const cards = exams.map((e) => toStudentTestCard(e, resolvedCounts.get(e.exam_id) ?? 0, nowMs));
+        const enrichedCategories = adminPhase3Store.enrichCategories(rawCategories);
+        const categories = adminPhase3Store.filterVisibleCategories(enrichedCategories);
+        const visibleCategoryIds = new Set(categories.map((c) => c.category_id));
+        const visibleExams = exams.filter((e) => visibleCategoryIds.has(e.category_id));
+        const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(visibleExams.map((e) => e.exam_id)));
+        const cards = visibleExams.map((e) => toStudentTestCard(e, resolvedCounts.get(e.exam_id) ?? 0, nowMs));
         const subjects = buildActiveSubjectsSummary(topicCounts);
         const totalApprovedQuestions = topicCounts.reduce((acc, t) => acc + t.count, 0);
 
@@ -350,10 +354,14 @@ export function registerStudentPlatformRoutes(
           (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
         );
         const folderCounts = categories.map((cat) => {
-          const matching = openLiveCards.filter((c) => c.category_id === cat.category_id);
+          const allowedCatIds = adminPhase3Store.getCategoryFilterIds(cat.category_id, categories);
+          const matching = openLiveCards.filter((c) => allowedCatIds.has(c.category_id));
           return {
             category_id: cat.category_id,
             category_name: cat.category_name,
+            description: cat.description,
+            parent_category_id: cat.parent_category_id,
+            display_order: cat.display_order,
             test_count: matching.length,
             question_count: matching.reduce((acc, item) => acc + item.question_count, 0),
           };
@@ -367,6 +375,8 @@ export function registerStudentPlatformRoutes(
             category_id: c.category_id,
             category_name: c.category_name,
             description: c.description,
+            parent_category_id: c.parent_category_id,
+            display_order: c.display_order,
           })),
           stats: {
             published_tests: cards.length,
@@ -649,7 +659,7 @@ export function registerStudentPlatformRoutes(
       const cacheKey = `student:tests:${search}|${typeFilter}|${categoryFilter}|${subjectFilter}|${sort}|${page}|${pageSize}`;
       const basePayload = await getOrSetCached<StudentTestsListPayload>(cacheKey, 30_000, async () => {
         const nowMs = Date.now();
-        const [exams, categories, topicCounts, globalCounts] = await Promise.all([
+        const [exams, rawCategories, topicCounts, globalCounts] = await Promise.all([
           fetchPublishedExamsSafe(),
           fetchCategoriesSafe(),
           fetchPracticeTopicsSafe(),
@@ -658,16 +668,39 @@ export function registerStudentPlatformRoutes(
             : Promise.resolve<Map<string, number> | null>(null),
         ]);
 
+        const enrichedCategories = adminPhase3Store.enrichCategories(rawCategories);
+        const categories = adminPhase3Store.filterVisibleCategories(enrichedCategories);
+        const visibleCategoryIds = new Set(categories.map((c) => c.category_id));
+        const visibleExams = exams.filter((e) => visibleCategoryIds.has(e.category_id));
+        const normalizeSlug = (val: string) =>
+          val
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+
+        let allowedCategoryIds: Set<string> | null = null;
+        if (categoryFilter !== 'all') {
+          const matchedCat = categories.find(
+            (c) =>
+              c.category_id === categoryFilter ||
+              normalizeSlug(c.category_name) === normalizeSlug(categoryFilter)
+          );
+          allowedCategoryIds = matchedCat
+            ? adminPhase3Store.getCategoryFilterIds(matchedCat.category_id, categories)
+            : new Set<string>([categoryFilter]);
+        }
+
         const subjects = buildActiveSubjectsSummary(topicCounts);
         const selectedSubject =
           subjectFilter !== 'all'
             ? subjects.find((s) => s.subject_id === subjectFilter || s.slug === subjectFilter)
             : undefined;
 
-        const resolvedCounts = globalCounts ?? (await fetchGlobalAttemptCounts(exams.map((e) => e.exam_id)));
+        const resolvedCounts =
+          globalCounts ?? (await fetchGlobalAttemptCounts(visibleExams.map((e) => e.exam_id)));
 
-        const filtered = exams.filter((exam) => {
-          if (categoryFilter !== 'all' && exam.category_id !== categoryFilter) {
+        const filtered = visibleExams.filter((exam) => {
+          if (allowedCategoryIds && !allowedCategoryIds.has(exam.category_id)) {
             return false;
           }
           if (typeFilter === 'full_length' && deriveTestType(exam) !== 'full_length') {
@@ -714,10 +747,18 @@ export function registerStudentPlatformRoutes(
           page: safePage,
           page_size: pageSize,
           total_pages: totalPages,
-          categories: categories.map((c) => ({
-            category_id: c.category_id,
-            category_name: c.category_name,
-          })),
+          categories: categories.map((c) => {
+            const idsForCount = adminPhase3Store.getCategoryFilterIds(c.category_id, categories);
+            const count = visibleExams.filter((ex) => idsForCount.has(ex.category_id)).length;
+            return {
+              category_id: c.category_id,
+              category_name: c.category_name,
+              description: c.description,
+              parent_category_id: c.parent_category_id,
+              display_order: c.display_order,
+              test_count: count,
+            };
+          }),
           subjects: subjects.map((s) => ({
             subject_id: s.subject_id,
             name: s.name,

@@ -326,23 +326,35 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
     }
   });
 
-  // ---- 1b. Exam Categories Management (Full CRUD + Safe Merge/Reassign) ----
+  // ---- 1b. Exam Categories Management (Full CRUD + Nested Folders + Reorder + Visibility + Live Sync) ----
   app.get('/api/admin/categories', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
       await adminPhase3Store.ensureHydrated();
-      const [categories, exams] = await Promise.all([
+      const [rawCategories, exams] = await Promise.all([
         isSupabaseConfigured() ? supabaseStore.listCategories() : Promise.resolve(cbtStore.listCategories()),
         isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
       ]);
+      const categories = adminPhase3Store.enrichCategories(rawCategories);
       const counts = new Map<string, number>();
       for (const ex of exams) {
         counts.set(ex.category_id, (counts.get(ex.category_id) ?? 0) + 1);
       }
+      res.setHeader('Cache-Control', 'private, no-store');
       res.json({
-        categories: categories.map((c) => ({
-          ...c,
-          exam_count: counts.get(c.category_id) ?? 0,
-        })),
+        categories: categories.map((c) => {
+          const directCount = counts.get(c.category_id) ?? 0;
+          const subtreeIds = adminPhase3Store.getCategoryFilterIds(c.category_id, rawCategories);
+          let totalCount = 0;
+          for (const id of subtreeIds) {
+            totalCount += counts.get(id) ?? 0;
+          }
+          return {
+            ...c,
+            exam_count: directCount,
+            direct_exam_count: directCount,
+            total_exam_count: totalCount,
+          };
+        }),
       });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load exam categories.' });
@@ -351,16 +363,54 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
 
   app.post('/api/admin/categories', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const body = (req.body ?? {}) as Record<string, unknown>;
       const category_name = typeof body.category_name === 'string' ? body.category_name.trim() : '';
       const description = typeof body.description === 'string' ? body.description.trim() : '';
+      const rawParentId =
+        typeof body.parent_category_id === 'string' && body.parent_category_id.trim()
+          ? body.parent_category_id.trim()
+          : null;
+      const displayOrder =
+        typeof body.display_order === 'number' && Number.isFinite(body.display_order)
+          ? Math.max(0, Math.round(body.display_order))
+          : undefined;
+      const isVisible = typeof body.is_visible === 'boolean' ? body.is_visible : true;
+
       if (category_name.length < 2 || category_name.length > 120) {
         res.status(400).json({ error: 'Category name must be between 2 and 120 characters.' });
         return;
       }
+
+      const rawCats = isSupabaseConfigured()
+        ? await supabaseStore.listCategories()
+        : cbtStore.listCategories();
+      const existingCats = adminPhase3Store.enrichCategories(rawCats);
+      if (rawParentId) {
+        const parentCat = existingCats.find((c) => c.category_id === rawParentId);
+        if (!parentCat) {
+          res.status(400).json({ error: 'Selected parent folder does not exist.' });
+          return;
+        }
+        const parentDepth = adminPhase3Store.getCategoryDepth(rawParentId, rawCats);
+        if (parentDepth >= 2) {
+          res.status(400).json({ error: 'Folders can be nested up to 3 levels deep.' });
+          return;
+        }
+      }
+
       const created = isSupabaseConfigured()
         ? await supabaseStore.createCategory(category_name, description)
         : cbtStore.createCategory(category_name, description);
+
+      const siblingCount = existingCats.filter(
+        (c) => (c.parent_category_id ?? null) === rawParentId
+      ).length;
+      const meta = adminPhase3Store.setCategoryMeta(created.category_id, {
+        parent_category_id: rawParentId,
+        display_order: displayOrder ?? siblingCount + 1,
+        is_visible: isVisible,
+      });
 
       adminPhase3Store.logAudit({
         actor_id: req.user!.user_id,
@@ -369,31 +419,174 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         action: 'category.create',
         resource_type: 'category',
         resource_id: created.category_id,
-        metadata: { category_name: created.category_name },
+        metadata: {
+          category_name: created.category_name,
+          parent_category_id: meta.parent_category_id,
+          is_visible: meta.is_visible !== false,
+        },
       });
       await adminPhase3Store.flushRemoteConfig();
       invalidateCatalogCaches();
-      res.status(201).json({ category: { ...created, exam_count: 0 } });
+      res.status(201).json({
+        category: {
+          ...created,
+          parent_category_id: meta.parent_category_id,
+          display_order: meta.display_order,
+          is_visible: meta.is_visible !== false,
+          exam_count: 0,
+          direct_exam_count: 0,
+          total_exam_count: 0,
+        },
+      });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create category.' });
     }
   });
 
+  app.post('/api/admin/categories/reorder', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      await adminPhase3Store.ensureHydrated();
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const categoryId = typeof body.category_id === 'string' ? body.category_id.trim() : '';
+      const direction = body.direction === 'up' || body.direction === 'down' ? body.direction : null;
+      if (!categoryId || !direction) {
+        res.status(400).json({ error: 'Provide category_id and direction ("up" or "down").' });
+        return;
+      }
+
+      const rawCats = isSupabaseConfigured()
+        ? await supabaseStore.listCategories()
+        : cbtStore.listCategories();
+      const moved = adminPhase3Store.reorderCategorySibling(categoryId, direction, rawCats);
+      if (!moved) {
+        res.status(400).json({ error: 'Folder is already at the boundary of its group.' });
+        return;
+      }
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'category.reorder',
+        resource_type: 'category',
+        resource_id: categoryId,
+        metadata: { direction },
+      });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
+      res.json({ reordered: true, category_id: categoryId, direction });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to reorder folder.' });
+    }
+  });
+
+  app.post('/api/admin/categories/sync', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      await adminPhase3Store.ensureHydrated(true);
+      const rawCats = isSupabaseConfigured()
+        ? await supabaseStore.listCategories()
+        : cbtStore.listCategories();
+      const syncStats = adminPhase3Store.syncCategoryMetaWithLive(rawCats);
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'category.sync',
+        resource_type: 'category',
+        resource_id: 'all',
+        metadata: syncStats,
+      });
+      await adminPhase3Store.flushRemoteConfig();
+      invalidateCatalogCaches();
+      res.json({
+        synced: true,
+        ...syncStats,
+        categories: adminPhase3Store.enrichCategories(rawCats),
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to synchronize folders.' });
+    }
+  });
+
   app.patch('/api/admin/categories/:categoryId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const categoryId = String(req.params.categoryId);
       const body = (req.body ?? {}) as Record<string, unknown>;
       const patch: { category_name?: string; description?: string } = {};
       if (typeof body.category_name === 'string') patch.category_name = body.category_name;
       if (typeof body.description === 'string') patch.description = body.description;
-      if (patch.category_name === undefined && patch.description === undefined) {
-        res.status(400).json({ error: 'Provide a category name or description to update.' });
+      const hasParentPatch = Object.prototype.hasOwnProperty.call(body, 'parent_category_id');
+      const hasOrderPatch = typeof body.display_order === 'number' && Number.isFinite(body.display_order);
+      const hasVisiblePatch = typeof body.is_visible === 'boolean';
+
+      if (
+        patch.category_name === undefined &&
+        patch.description === undefined &&
+        !hasParentPatch &&
+        !hasOrderPatch &&
+        !hasVisiblePatch
+      ) {
+        res.status(400).json({
+          error: 'Provide a category name, description, parent folder, order, or visibility to update.',
+        });
         return;
       }
 
-      const updated = isSupabaseConfigured()
-        ? await supabaseStore.updateCategory(categoryId, patch)
-        : cbtStore.updateCategory(categoryId, patch);
+      const rawCats = isSupabaseConfigured()
+        ? await supabaseStore.listCategories()
+        : cbtStore.listCategories();
+      const existingCats = adminPhase3Store.enrichCategories(rawCats);
+      const currentCat = existingCats.find((c) => c.category_id === categoryId);
+      if (!currentCat) {
+        res.status(404).json({ error: 'Category not found.' });
+        return;
+      }
+
+      let nextParentId: string | null | undefined = undefined;
+      if (hasParentPatch) {
+        nextParentId =
+          typeof body.parent_category_id === 'string' && body.parent_category_id.trim()
+            ? body.parent_category_id.trim()
+            : null;
+        if (nextParentId === categoryId) {
+          res.status(400).json({ error: 'A folder cannot be placed inside itself.' });
+          return;
+        }
+        if (nextParentId) {
+          const parentCat = existingCats.find((c) => c.category_id === nextParentId);
+          if (!parentCat) {
+            res.status(400).json({ error: 'Selected parent folder does not exist.' });
+            return;
+          }
+          const descendants = adminPhase3Store.getCategoryFilterIds(categoryId, rawCats);
+          if (descendants.has(nextParentId)) {
+            res.status(400).json({ error: 'A folder cannot be moved inside one of its own subfolders.' });
+            return;
+          }
+          const newParentDepth = adminPhase3Store.getCategoryDepth(nextParentId, rawCats);
+          const subtreeHeight = adminPhase3Store.getSubtreeMaxHeight(categoryId, rawCats);
+          if (newParentDepth + 1 + subtreeHeight > 2) {
+            res.status(400).json({
+              error: 'Folders can be nested up to 3 levels deep (moving this folder with its subfolders would exceed 3 levels).',
+            });
+            return;
+          }
+        }
+      }
+
+      const updated =
+        patch.category_name !== undefined || patch.description !== undefined
+          ? isSupabaseConfigured()
+            ? await supabaseStore.updateCategory(categoryId, patch)
+            : cbtStore.updateCategory(categoryId, patch)
+          : currentCat;
+
+      const meta = adminPhase3Store.setCategoryMeta(categoryId, {
+        ...(hasParentPatch ? { parent_category_id: nextParentId } : {}),
+        ...(hasOrderPatch ? { display_order: Math.max(0, Math.round(Number(body.display_order))) } : {}),
+        ...(hasVisiblePatch ? { is_visible: Boolean(body.is_visible) } : {}),
+      });
 
       adminPhase3Store.logAudit({
         actor_id: req.user!.user_id,
@@ -402,11 +595,22 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         action: 'category.update',
         resource_type: 'category',
         resource_id: updated.category_id,
-        metadata: { category_name: updated.category_name },
+        metadata: {
+          category_name: updated.category_name,
+          parent_category_id: meta.parent_category_id,
+          is_visible: meta.is_visible !== false,
+        },
       });
       await adminPhase3Store.flushRemoteConfig();
       invalidateCatalogCaches();
-      res.json({ category: updated });
+      res.json({
+        category: {
+          ...updated,
+          parent_category_id: meta.parent_category_id,
+          display_order: meta.display_order,
+          is_visible: meta.is_visible !== false,
+        },
+      });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update category.' });
     }
@@ -414,7 +618,19 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
 
   app.delete('/api/admin/categories/:categoryId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      await adminPhase3Store.ensureHydrated();
       const categoryId = String(req.params.categoryId);
+      const existingCats = adminPhase3Store.enrichCategories(
+        isSupabaseConfigured() ? await supabaseStore.listCategories() : cbtStore.listCategories()
+      );
+      const childSubfolders = existingCats.filter((c) => c.parent_category_id === categoryId);
+      if (childSubfolders.length > 0) {
+        res.status(400).json({
+          error: `Delete or move the ${childSubfolders.length} subfolder(s) inside this folder before deleting it.`,
+        });
+        return;
+      }
+
       const body = (req.body ?? {}) as Record<string, unknown>;
       const reassignTo =
         typeof req.query.reassign_to === 'string' && req.query.reassign_to.trim()
@@ -427,6 +643,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         ? await supabaseStore.deleteCategory(categoryId, reassignTo)
         : cbtStore.deleteCategory(categoryId, reassignTo);
 
+      adminPhase3Store.deleteCategoryMeta(categoryId);
       adminPhase3Store.logAudit({
         actor_id: req.user!.user_id,
         actor_name: req.user!.full_name,
@@ -918,13 +1135,23 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
     try {
       await adminPhase3Store.ensureHydrated();
       const settings = adminPhase3Store.getSettings();
-      const categories = isSupabaseConfigured()
+      const rawCategories = isSupabaseConfigured()
         ? await supabaseStore.listCategories()
         : cbtStore.listCategories();
+      const categories = adminPhase3Store.enrichCategories(rawCategories);
+      const fullMockCat = categories.find((c) =>
+        c.category_name.toLowerCase().includes('full mock')
+      );
+      const firstSubfolder = categories.find((c) => Boolean(c.parent_category_id));
       const upTgtCat = categories.find((c) =>
         c.category_name.toLowerCase().includes('up tgt')
       );
-      const defaultCategoryId = upTgtCat?.category_id ?? categories[0]?.category_id ?? '';
+      const defaultCategoryId =
+        fullMockCat?.category_id ??
+        firstSubfolder?.category_id ??
+        upTgtCat?.category_id ??
+        categories[0]?.category_id ??
+        '';
       if (!defaultCategoryId) {
         res.status(400).json({ error: 'No exam categories found. Create or seed a category first.' });
         return;

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Folder, FolderOpen, Layers, Search, X } from 'lucide-react';
 import { adminApi, type AdminTestSeriesItem } from '../../lib/adminApi.ts';
 import type { EnrichedAdminQuestion } from '../../types/admin.ts';
 import type { ExamCategory } from '../../types/database.ts';
+import { AdminFolderPicker } from './AdminFolderPicker.tsx';
 
 interface AdminTestSeriesModuleProps {
   categories: ExamCategory[];
@@ -19,6 +21,7 @@ export function AdminTestSeriesModule({
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Bulk selection & actions state
   const [selectedExamIds, setSelectedExamIds] = useState<Set<string>>(new Set());
@@ -34,7 +37,23 @@ export function AdminTestSeriesModule({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const categoryById = new Map(categories.map((c) => [c.category_id, c]));
+  const formatCategoryLabel = (cat: ExamCategory) => {
+    const parts: string[] = [];
+    const visited = new Set<string>();
+    let cur: ExamCategory | undefined = cat;
+    while (cur && !visited.has(cur.category_id)) {
+      visited.add(cur.category_id);
+      parts.unshift(cur.category_name);
+      cur = cur.parent_category_id ? categoryById.get(cur.parent_category_id) : undefined;
+    }
+    return parts.join(' › ');
+  };
+
   const upTgtCategoryId =
+    categories.find((c) => c.category_name.toLowerCase().includes('topic wise'))?.category_id ??
+    categories.find((c) => c.category_name.toLowerCase().includes('full mock'))?.category_id ??
+    categories.find((c) => Boolean(c.parent_category_id))?.category_id ??
     categories.find((c) => c.category_name.toLowerCase().includes('up tgt'))?.category_id ??
     categories[0]?.category_id ??
     '';
@@ -280,9 +299,98 @@ export function AdminTestSeriesModule({
     }
   }
 
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string, ExamCategory[]>();
+    for (const c of categories) {
+      if (!c.parent_category_id) continue;
+      const list = map.get(c.parent_category_id) ?? [];
+      list.push(c);
+      map.set(c.parent_category_id, list);
+    }
+    return map;
+  }, [categories]);
+
+  const rootFolders = useMemo(
+    () => categories.filter((c) => !c.parent_category_id || !categoryById.has(c.parent_category_id)),
+    [categories]
+  );
+
+  const testCountsByCategoryId = useMemo(() => {
+    const direct = new Map<string, number>();
+    for (const t of tests) {
+      if (statusFilter !== 'all' && t.meta.status !== statusFilter) continue;
+      direct.set(t.category_id, (direct.get(t.category_id) ?? 0) + 1);
+    }
+    const subtree = new Map<string, number>();
+    const compute = (id: string, visited = new Set<string>()): number => {
+      if (subtree.has(id)) return subtree.get(id)!;
+      if (visited.has(id)) return 0;
+      visited.add(id);
+      const kids = childrenByParent.get(id) ?? [];
+      const total =
+        (direct.get(id) ?? 0) + kids.reduce((acc, k) => acc + compute(k.category_id, visited), 0);
+      subtree.set(id, total);
+      return total;
+    };
+    for (const c of categories) {
+      compute(c.category_id);
+    }
+    return subtree;
+  }, [tests, statusFilter, categories, childrenByParent]);
+
+  const getAncestorChain = (catId: string): ExamCategory[] => {
+    const chain: ExamCategory[] = [];
+    const visited = new Set<string>();
+    let cur = categoryById.get(catId);
+    while (cur && !visited.has(cur.category_id)) {
+      visited.add(cur.category_id);
+      chain.unshift(cur);
+      cur = cur.parent_category_id ? categoryById.get(cur.parent_category_id) : undefined;
+    }
+    return chain;
+  };
+
+  const activeCategoryObj = categoryFilter !== 'all' ? categoryById.get(categoryFilter) : undefined;
+  const activeChain = activeCategoryObj ? getAncestorChain(activeCategoryObj.category_id) : [];
+  const activeRootFolder =
+    activeChain[0] ?? (rootFolders.length === 1 ? rootFolders[0] : null);
+  const level1Subfolders = activeRootFolder
+    ? childrenByParent.get(activeRootFolder.category_id) ?? []
+    : [];
+  const activeLevel1Folder = activeChain[1] ?? null;
+  const level2Subfolders = activeLevel1Folder
+    ? childrenByParent.get(activeLevel1Folder.category_id) ?? []
+    : [];
+
+  const statusFilteredCount = useMemo(
+    () => tests.filter((t) => statusFilter === 'all' || t.meta.status === statusFilter).length,
+    [tests, statusFilter]
+  );
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+
   const visibleTests = tests.filter((t) => {
     if (statusFilter !== 'all' && t.meta.status !== statusFilter) return false;
-    if (categoryFilter !== 'all' && t.category_id !== categoryFilter) return false;
+    if (categoryFilter !== 'all') {
+      const allowedIds = new Set<string>([categoryFilter]);
+      const queue = [categoryFilter];
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        for (const c of categories) {
+          if (c.parent_category_id === cur && !allowedIds.has(c.category_id)) {
+            allowedIds.add(c.category_id);
+            queue.push(c.category_id);
+          }
+        }
+      }
+      if (!allowedIds.has(t.category_id)) return false;
+    }
+    if (normalizedSearch) {
+      const catObj = categoryById.get(t.category_id);
+      const pathText = catObj ? formatCategoryLabel(catObj) : t.category_name;
+      const hay = `${t.exam_name} ${pathText}`.toLowerCase();
+      if (!hay.includes(normalizedSearch)) return false;
+    }
     return true;
   });
 
@@ -297,7 +405,8 @@ export function AdminTestSeriesModule({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-[#1A1D3D] sm:text-lg">
-              Test Series Builder ({tests.length})
+              Test Series Builder ({visibleTests.length}
+              {visibleTests.length !== tests.length ? ` of ${tests.length}` : ''})
             </h2>
             <p className="mt-1 text-xs text-[#5F6368]">
               Lifecycle: Draft → Published → Archived. Publishing freezes a version snapshot to protect historical attempts.
@@ -312,8 +421,9 @@ export function AdminTestSeriesModule({
           </button>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="flex w-full items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:w-auto sm:flex-wrap sm:pb-0">
+        {/* Status Tabs + Search + Searchable Tree Folder Picker */}
+        <div className="mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex w-full items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 lg:w-auto lg:flex-wrap lg:pb-0">
             {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
               <button
                 key={st}
@@ -329,49 +439,229 @@ export function AdminTestSeriesModule({
               </button>
             ))}
           </div>
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-2 text-xs text-[#1A1D3D] sm:w-auto sm:py-1.5"
-            aria-label="Filter by category"
-          >
-            <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c.category_id} value={c.category_id}>
-                {c.category_name}
-              </option>
-            ))}
-          </select>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-52">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search mock tests…"
+                aria-label="Search mock tests"
+                className="w-full rounded-lg border border-[#D1D5DB] bg-white py-1.5 pl-8 pr-7 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#4B5563] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <AdminFolderPicker
+              categories={categories}
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+              allowAll
+              allLabel="All folders"
+              countsByCategoryId={testCountsByCategoryId}
+              totalCount={statusFilteredCount}
+              compact
+              className="w-full sm:w-64"
+              ariaLabel="Jump to folder"
+            />
+          </div>
         </div>
+
+        {/* 1-Click Cascading Folder & Topic Explorer Bar */}
+        {categories.length > 0 && (
+          <div className="mt-3 rounded-xl border border-[#EAECEF] bg-[#FAFAFC] p-2.5 space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('all')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  categoryFilter === 'all'
+                    ? 'bg-[#1A1D3D] text-white'
+                    : 'bg-white border border-[#E5E7EB] text-[#374151] hover:border-[#8A1C7C]/40 hover:text-[#8A1C7C]'
+                }`}
+              >
+                <Layers className="h-3 w-3" />
+                <span>All</span>
+                <span
+                  className={`text-[10.5px] tabular-nums ${
+                    categoryFilter === 'all' ? 'text-white/80' : 'text-[#6B7280]'
+                  }`}
+                >
+                  ({statusFilteredCount})
+                </span>
+              </button>
+
+              {rootFolders.length > 1 &&
+                rootFolders.map((root) => {
+                  const isRootSelected = activeChain[0]?.category_id === root.category_id;
+                  const count = testCountsByCategoryId.get(root.category_id) ?? 0;
+                  return (
+                    <button
+                      key={root.category_id}
+                      type="button"
+                      onClick={() => setCategoryFilter(root.category_id)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        isRootSelected
+                          ? 'bg-[#8A1C7C] text-white'
+                          : 'bg-white border border-[#E5E7EB] text-[#374151] hover:border-[#8A1C7C]/40 hover:text-[#8A1C7C]'
+                      }`}
+                    >
+                      <FolderOpen className="h-3 w-3" />
+                      <span>{root.category_name}</span>
+                      <span
+                        className={`text-[10.5px] tabular-nums ${
+                          isRootSelected ? 'text-white/80' : 'text-[#6B7280]'
+                        }`}
+                      >
+                        ({count})
+                      </span>
+                    </button>
+                  );
+                })}
+
+              {level1Subfolders.map((sub) => {
+                const isSubActive =
+                  categoryFilter === sub.category_id ||
+                  activeLevel1Folder?.category_id === sub.category_id;
+                const count = testCountsByCategoryId.get(sub.category_id) ?? 0;
+                const topicKids = childrenByParent.get(sub.category_id) ?? [];
+                return (
+                  <button
+                    key={sub.category_id}
+                    type="button"
+                    onClick={() =>
+                      setCategoryFilter(
+                        categoryFilter === sub.category_id ? 'all' : sub.category_id
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                      isSubActive
+                        ? 'bg-[#8A1C7C] text-white shadow-xs'
+                        : 'bg-white border border-[#E5E7EB] text-[#374151] hover:border-[#8A1C7C]/40 hover:bg-[#FDF2FA]/60 hover:text-[#8A1C7C]'
+                    }`}
+                  >
+                    {isSubActive ? (
+                      <FolderOpen className="h-3 w-3 shrink-0" />
+                    ) : (
+                      <Folder className="h-3 w-3 shrink-0 text-[#8A1C7C]/75" />
+                    )}
+                    <span>{sub.category_name}</span>
+                    <span
+                      className={`text-[10.5px] tabular-nums ${
+                        isSubActive ? 'text-white/85' : 'text-[#6B7280]'
+                      }`}
+                    >
+                      ({count})
+                    </span>
+                    {topicKids.length > 0 && (
+                      <span
+                        className={`rounded px-1 text-[9.5px] font-bold ${
+                          isSubActive
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[#FDF2FA] text-[#8A1C7C]'
+                        }`}
+                      >
+                        {topicKids.length} topics
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {categoryFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('all')}
+                  className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#8A1C7C] hover:bg-[#FDF2FA] cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {/* Level-2 Topic Subfolder Strip (appears automatically when Topic Wise Test is clicked) */}
+            {activeLevel1Folder && level2Subfolders.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-[#EAECEF] pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter(activeLevel1Folder.category_id)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                    categoryFilter === activeLevel1Folder.category_id
+                      ? 'border-[#1A1D3D] bg-[#1A1D3D] text-white'
+                      : 'border-[#E5E7EB] bg-white text-[#374151] hover:border-[#8A1C7C]/40 hover:text-[#8A1C7C]'
+                  }`}
+                >
+                  <span>All {activeLevel1Folder.category_name}</span>
+                  <span className="tabular-nums opacity-80">
+                    ({testCountsByCategoryId.get(activeLevel1Folder.category_id) ?? 0})
+                  </span>
+                </button>
+
+                {level2Subfolders.map((topic) => {
+                  const isTopicActive = categoryFilter === topic.category_id;
+                  const count = testCountsByCategoryId.get(topic.category_id) ?? 0;
+                  return (
+                    <button
+                      key={topic.category_id}
+                      type="button"
+                      onClick={() =>
+                        setCategoryFilter(
+                          isTopicActive ? activeLevel1Folder.category_id : topic.category_id
+                        )
+                      }
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        isTopicActive
+                          ? 'border-[#8A1C7C] bg-[#8A1C7C] text-white'
+                          : 'border-[#E5E7EB] bg-white text-[#374151] hover:border-[#8A1C7C]/40 hover:bg-[#FDF2FA]/60 hover:text-[#8A1C7C]'
+                      }`}
+                    >
+                      <span>{topic.category_name}</span>
+                      <span className="tabular-nums opacity-80">({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {selectedExamIds.size > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/70 px-3.5 py-3 text-xs sm:px-4">
             <strong className="text-[#8A1C7C] tabular-nums">
               {selectedExamIds.size} selected
             </strong>
-            <select
+            <AdminFolderPicker
+              categories={categories}
               value={bulkActionCategoryId}
-              onChange={(e) => setBulkActionCategoryId(e.target.value)}
-              className="w-full rounded-md border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs sm:w-auto sm:py-1"
-            >
-              {categories.map((c) => (
-                <option key={c.category_id} value={c.category_id}>
-                  Move to: {c.category_name}
-                </option>
-              ))}
-            </select>
+              onChange={setBulkActionCategoryId}
+              prefixLabel="Move to:"
+              compact
+              className="w-full sm:w-64"
+              ariaLabel="Move selected tests to folder"
+            />
             <button
               type="button"
               disabled={bulkBusy || !bulkActionCategoryId}
               onClick={() =>
                 void handleBulkUpdate(
                   { category_id: bulkActionCategoryId },
-                  `Moved ${selectedExamIds.size} test(s) to selected category`
+                  `Moved ${selectedExamIds.size} test(s) to selected folder`
                 )
               }
               className="small-outline"
             >
-              Move Category
+              Move Folder
             </button>
             <div className="flex items-center gap-1.5">
               <input
@@ -497,7 +787,10 @@ export function AdminTestSeriesModule({
                         {t.exam_name}
                       </div>
                       <div className="mt-0.5 text-[11px] text-[#5F6368]">
-                        {t.category_name} · {t.total_marks} marks
+                        {(() => {
+                          const catObj = categoryById.get(t.category_id);
+                          return catObj ? formatCategoryLabel(catObj) : t.category_name;
+                        })()} · {t.total_marks} marks
                       </div>
                     </div>
                     <span
@@ -641,7 +934,12 @@ export function AdminTestSeriesModule({
                     </td>
                     <td>
                       <strong>{t.exam_name}</strong>
-                      <small>{t.category_name} · {t.total_marks} marks</small>
+                      <small>
+                        {(() => {
+                          const catObj = categoryById.get(t.category_id);
+                          return catObj ? formatCategoryLabel(catObj) : t.category_name;
+                        })()} · {t.total_marks} marks
+                      </small>
                     </td>
                     <td>{t.question_count}</td>
                     <td>{t.duration_minutes} min</td>
@@ -757,18 +1055,17 @@ export function AdminTestSeriesModule({
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
-                Category
-                <select
+              <div className="block text-xs font-semibold text-slate-700">
+                <span>Folder / Category</span>
+                <AdminFolderPicker
+                  categories={categories}
                   value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-                >
-                  {categories.map((c) => (
-                    <option key={c.category_id} value={c.category_id}>{c.category_name}</option>
-                  ))}
-                </select>
-              </label>
+                  onChange={setCategoryId}
+                  countsByCategoryId={testCountsByCategoryId}
+                  className="mt-1"
+                  ariaLabel="Test series folder"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

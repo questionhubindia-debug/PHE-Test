@@ -9,6 +9,8 @@ import {
   Clock,
   CreditCard,
   Filter,
+  Folder,
+  FolderOpen,
   HelpCircle,
   Layers,
   Lock,
@@ -79,7 +81,6 @@ export function StudentTestSeriesPage({
   const [unlockingOffer, setUnlockingOffer] = useState(false);
   const [offerMessage, setOfferMessage] = useState<string | null>(null);
   const [offerError, setOfferError] = useState<string | null>(null);
-  const [upTgtTotalTests, setUpTgtTotalTests] = useState<number>(25);
   const offerPollRef = useRef<number | null>(null);
   const offerDoneRef = useRef(false);
 
@@ -143,25 +144,57 @@ export function StudentTestSeriesPage({
     void loadTests();
   }, [loadTests]);
 
-  const activeCategoryObj = (data?.categories ?? []).find(
-    (c) => c.category_id === resolvedCategoryId
-  );
+  const allCategories = data?.categories ?? [];
+  const categoryById = new Map(allCategories.map((c) => [c.category_id, c]));
+  const rootFolders = allCategories.filter((c) => !c.parent_category_id);
+  const subfoldersByParent = new Map<string, typeof allCategories>();
+  for (const cat of allCategories) {
+    if (!cat.parent_category_id) continue;
+    const list = subfoldersByParent.get(cat.parent_category_id) ?? [];
+    list.push(cat);
+    subfoldersByParent.set(cat.parent_category_id, list);
+  }
+
+  const getAncestorChain = (catId: string): typeof allCategories => {
+    const chain: typeof allCategories = [];
+    const visited = new Set<string>();
+    let cur = categoryById.get(catId);
+    while (cur && !visited.has(cur.category_id)) {
+      visited.add(cur.category_id);
+      chain.unshift(cur);
+      cur = cur.parent_category_id ? categoryById.get(cur.parent_category_id) : undefined;
+    }
+    return chain;
+  };
+
+  const activeCategoryObj = categoryById.get(resolvedCategoryId);
+  const activeChain = activeCategoryObj ? getAncestorChain(activeCategoryObj.category_id) : [];
+  const activeParentFolder =
+    activeChain[0] ?? (rootFolders.length === 1 ? rootFolders[0] : null);
+  const activeLevel1Folder = activeChain[1] ?? null;
+  const activeLevel2Folder = activeChain[2] ?? null;
+
+  const activeSubfolders = activeParentFolder
+    ? subfoldersByParent.get(activeParentFolder.category_id) ?? []
+    : [];
+
+  const activeTopicSubfolders = activeLevel1Folder
+    ? subfoldersByParent.get(activeLevel1Folder.category_id) ?? []
+    : [];
+
   const isUpTgtSegment =
+    Boolean(activeParentFolder && activeParentFolder.category_name.toLowerCase().includes('up tgt')) ||
     Boolean(activeCategoryObj && activeCategoryObj.category_name.toLowerCase().includes('up tgt')) ||
     normalizeSegmentSlug(categoryFilter) === 'up-tgt';
 
-  useEffect(() => {
-    if (
-      isUpTgtSegment &&
-      !debouncedSearch &&
-      typeFilter === 'all' &&
-      subjectFilter === 'all' &&
-      typeof data?.total === 'number' &&
-      data.total > 0
-    ) {
-      setUpTgtTotalTests(data.total);
-    }
-  }, [isUpTgtSegment, debouncedSearch, typeFilter, subjectFilter, data?.total]);
+  const upTgtFolderObj =
+    rootFolders.find((c) => c.category_name.toLowerCase().includes('up tgt')) ?? null;
+  const upTgtTestsCount = upTgtFolderObj?.test_count ?? 0;
+
+  const formatCategorySelectLabel = (cat: (typeof allCategories)[number]) => {
+    const chain = getAncestorChain(cat.category_id);
+    return chain.length > 0 ? chain.map((c) => c.category_name).join(' › ') : cat.category_name;
+  };
 
   const hasActiveFilters =
     Boolean(debouncedSearch) ||
@@ -179,83 +212,269 @@ export function StudentTestSeriesPage({
     setPage(1);
   }
 
+  useEffect(() => {
+    if (!activeCategoryObj) return;
+    const slug = normalizeSegmentSlug(activeCategoryObj.category_name);
+    const breadcrumbPath = activeChain.map((c) => c.category_name).join(' › ');
+    applyPageSeo({
+      title: `${activeCategoryObj.category_name} – Physical Education India Mock Tests`,
+      description:
+        activeCategoryObj.description ||
+        `Practice ${breadcrumbPath} bilingual Physical Education CBT mock tests in English and Hindi on The Physical Education India.`,
+      path: `/mock-tests?segment=${slug}`,
+    });
+  }, [activeCategoryObj?.category_id, activeCategoryObj?.category_name, activeCategoryObj?.description]);
+
+  const dynamicHeadingDesc = activeCategoryObj?.description
+    ? activeCategoryObj.description
+    : activeSubfolders.length > 0
+      ? `Browse organized ${activeParentFolder?.category_name ?? 'Physical Education'} folders: ${activeSubfolders.map((s) => s.category_name).join(', ')}.`
+      : 'Browse organized Physical Education exam folders, topic-wise tests, full mock tests, and practice sets.';
+
   return (
     <div className="space-y-6">
       <PageHeading
-        eyebrow="Exam Segments & Folders"
-        title="Test Series"
-        description="Switch cleanly between the focused UP TGT (+3 / -1) exam folder and the unified Mock Tests bank."
+        eyebrow="Exam Folders & Subfolders"
+        title={activeCategoryObj ? activeCategoryObj.category_name : 'Test Series'}
+        description={dynamicHeadingDesc}
       />
 
-      {/* Focused Exam Folder / Segment Tabs */}
-      {data && data.categories.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => {
-              setCategoryFilter('all');
-              setPage(1);
-            }}
-            className={`flex items-center justify-between rounded-2xl border p-4 text-left transition cursor-pointer ${
-              resolvedCategoryId === 'all'
-                ? 'border-[#8A1C7C] bg-[#FDF2FA] shadow-xs'
-                : 'border-[#E5E7EB] bg-white hover:border-[#D6A6CF]'
-            }`}
-          >
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
-                Complete Catalog
-              </div>
-              <div className="mt-0.5 text-sm font-bold text-[#1A1D3D]">All Tests</div>
-              <div className="mt-0.5 text-xs text-[#5F6368]">UP TGT &amp; Mock Tests combined</div>
-            </div>
-            <Layers className="h-5 w-5 shrink-0 text-[#8A1C7C]" />
-          </button>
-
-          {data.categories.map((cat) => {
-            const active = resolvedCategoryId === cat.category_id;
-            const isUpTgt = cat.category_name.toLowerCase().includes('up tgt');
-            return (
+      {/* Unified Single-Elevation Exam Folder & Subfolder Explorer */}
+      {data && rootFolders.length > 0 && (
+        <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_10px_rgba(26,29,61,0.03)]">
+          {/* Top-Level Folder Tabs Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                key={cat.category_id}
                 type="button"
                 onClick={() => {
-                  setCategoryFilter(cat.category_id);
+                  setCategoryFilter('all');
                   setPage(1);
                 }}
-                className={`flex items-center justify-between rounded-2xl border p-4 text-left transition cursor-pointer ${
-                  active
-                    ? isUpTgt
-                      ? 'border-[#8A1C7C] bg-gradient-to-br from-[#FDF2FA] to-white shadow-xs'
-                      : 'border-[#2563EB] bg-[#EFF6FF]/60 shadow-xs'
-                    : 'border-[#E5E7EB] bg-white hover:border-[#D6A6CF]'
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                  resolvedCategoryId === 'all'
+                    ? 'bg-[#1A1D3D] text-white'
+                    : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#FDF2FA] hover:text-[#8A1C7C]'
                 }`}
               >
-                <div>
-                  <div
-                    className={`text-[11px] font-bold uppercase tracking-[0.08em] ${
-                      isUpTgt ? 'text-[#8A1C7C]' : 'text-[#2563EB]'
+                <Layers className="h-3.5 w-3.5" />
+                <span>All Tests</span>
+              </button>
+
+              {rootFolders.map((folder) => {
+                const active = activeChain[0]?.category_id === folder.category_id;
+                const count = folder.test_count ?? 0;
+                return (
+                  <button
+                    key={folder.category_id}
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter(folder.category_id);
+                      setPage(1);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-[#8A1C7C] text-white'
+                        : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#FDF2FA] hover:text-[#8A1C7C]'
                     }`}
                   >
-                    {isUpTgt ? 'Primary Focus · +3 / -1' : 'Consolidated Folder'}
-                  </div>
-                  <div className="mt-0.5 text-sm font-bold text-[#1A1D3D]">{cat.category_name}</div>
-                  <div className="mt-0.5 text-xs text-[#5F6368]">
-                    {isUpTgt
-                      ? '+3 marks correct · -1 negative marking'
-                      : 'History of PE & general mock tests'}
-                  </div>
+                    {active ? (
+                      <FolderOpen className="h-3.5 w-3.5" />
+                    ) : (
+                      <Folder className="h-3.5 w-3.5" />
+                    )}
+                    <span>{folder.category_name}</span>
+                    {count > 0 && (
+                      <span
+                        className={`ml-0.5 text-[11px] tabular-nums ${
+                          active ? 'text-white/85' : 'text-[#6B7280]'
+                        }`}
+                      >
+                        ({count})
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeParentFolder && (
+              <div className="flex items-center gap-2 text-[11.5px] font-medium text-[#5F6368]">
+                <Award className="h-3.5 w-3.5 text-[#8A1C7C]" />
+                <span>
+                  {activeParentFolder.category_name} · +3 Correct / -1 Wrong
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Integrated Level-1 Subfolder Directory Row (No Nested Cards) */}
+          {activeParentFolder && activeSubfolders.length > 0 && (
+            <div
+              className={`grid divide-y divide-[#EAECEF] border-t border-[#EAECEF] sm:divide-x sm:divide-y-0 ${
+                activeSubfolders.length === 1
+                  ? 'sm:grid-cols-1'
+                  : activeSubfolders.length === 2
+                    ? 'sm:grid-cols-2'
+                    : activeSubfolders.length === 3
+                      ? 'sm:grid-cols-3'
+                      : 'sm:grid-cols-2 lg:grid-cols-4'
+              }`}
+            >
+              {activeSubfolders.map((sub, idx) => {
+                const subActive =
+                  resolvedCategoryId === sub.category_id ||
+                  activeLevel1Folder?.category_id === sub.category_id;
+                const subCount = sub.test_count ?? 0;
+                const nestedTopicCount = (subfoldersByParent.get(sub.category_id) ?? []).length;
+                return (
+                  <button
+                    key={sub.category_id}
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter(
+                        resolvedCategoryId === sub.category_id
+                          ? activeParentFolder.category_id
+                          : sub.category_id
+                      );
+                      setPage(1);
+                    }}
+                    className={`group flex items-start justify-between gap-3 px-4 py-3.5 text-left transition cursor-pointer sm:px-5 ${
+                      subActive
+                        ? 'bg-[#FDF2FA]/85'
+                        : 'bg-white hover:bg-[#FAFAFC]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[11px] font-bold tabular-nums ${
+                            subActive ? 'text-[#8A1C7C]' : 'text-[#9CA3AF]'
+                          }`}
+                        >
+                          0{idx + 1}
+                        </span>
+                        <span
+                          className={`truncate text-sm font-bold ${
+                            subActive
+                              ? 'text-[#8A1C7C]'
+                              : 'text-[#1A1D3D] group-hover:text-[#8A1C7C]'
+                          }`}
+                        >
+                          {sub.category_name}
+                        </span>
+                      </div>
+                      {sub.description && (
+                        <p className="mt-1 line-clamp-1 text-xs text-[#6B7280]">
+                          {nestedTopicCount > 0
+                            ? `${nestedTopicCount} organized topic folders · ${sub.description}`
+                            : sub.description}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className={`shrink-0 text-xs font-semibold tabular-nums ${
+                        subActive ? 'text-[#8A1C7C]' : 'text-[#6B7280]'
+                      }`}
+                    >
+                      {subCount} {subCount === 1 ? 'Test' : 'Tests'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Integrated Level-2 Topic Subfolders Strip (Shown when Topic Wise Test or a topic subfolder is selected) */}
+          {activeLevel1Folder && activeTopicSubfolders.length > 0 && (
+            <div className="border-t border-[#EAECEF] bg-[#FAFAFC] px-4 py-3.5 sm:px-5">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#5F6368]">
+                  <FolderOpen className="h-3.5 w-3.5 text-[#8A1C7C]" />
+                  <span>{activeLevel1Folder.category_name} · Topic Subfolders</span>
                 </div>
-                <Award
-                  className={`h-5 w-5 shrink-0 ${isUpTgt ? 'text-[#8A1C7C]' : 'text-[#2563EB]'}`}
-                />
-              </button>
-            );
-          })}
+                {activeLevel2Folder && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter(activeLevel1Folder.category_id);
+                      setPage(1);
+                    }}
+                    className="text-[11.5px] font-semibold text-[#8A1C7C] hover:underline cursor-pointer"
+                  >
+                    Show all {activeLevel1Folder.test_count ?? 0} topic tests
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter(activeLevel1Folder.category_id);
+                    setPage(1);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    resolvedCategoryId === activeLevel1Folder.category_id
+                      ? 'border-[#1A1D3D] bg-[#1A1D3D] text-white'
+                      : 'border-[#E5E7EB] bg-white text-[#374151] hover:border-[#8A1C7C]/40 hover:text-[#8A1C7C]'
+                  }`}
+                >
+                  <span>All Topics</span>
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      resolvedCategoryId === activeLevel1Folder.category_id
+                        ? 'text-white/80'
+                        : 'text-[#6B7280]'
+                    }`}
+                  >
+                    ({activeLevel1Folder.test_count ?? 0})
+                  </span>
+                </button>
+
+                {activeTopicSubfolders.map((topicFolder) => {
+                  const isTopicActive = resolvedCategoryId === topicFolder.category_id;
+                  const topicCount = topicFolder.test_count ?? 0;
+                  return (
+                    <button
+                      key={topicFolder.category_id}
+                      type="button"
+                      onClick={() => {
+                        setCategoryFilter(
+                          isTopicActive
+                            ? activeLevel1Folder.category_id
+                            : topicFolder.category_id
+                        );
+                        setPage(1);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        isTopicActive
+                          ? 'border-[#8A1C7C] bg-[#8A1C7C] text-white'
+                          : 'border-[#E5E7EB] bg-white text-[#374151] hover:border-[#8A1C7C]/40 hover:bg-[#FDF2FA]/60 hover:text-[#8A1C7C]'
+                      }`}
+                    >
+                      {isTopicActive ? (
+                        <FolderOpen className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <Folder className="h-3.5 w-3.5 shrink-0 text-[#8A1C7C]/75" />
+                      )}
+                      <span>{topicFolder.category_name}</span>
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          isTopicActive ? 'text-white/85' : 'text-[#6B7280]'
+                        }`}
+                      >
+                        ({topicCount})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Focused UP TGT Segment Callout + ₹279 Offer Section */}
+      {/* Single Compact UP TGT All-Access Pass Banner */}
       {isUpTgtSegment && (() => {
         const offerPrice = data?.all_access_pass?.price_inr ?? 279;
         const offerMrp = Math.max(offerPrice, data?.all_access_pass?.mrp_inr ?? 999);
@@ -263,7 +482,6 @@ export function StudentTestSeriesPage({
         const offerSavings = Math.max(0, offerMrp - offerPrice);
         const offerDiscountPct = offerMrp > 0 ? Math.round((offerSavings / offerMrp) * 100) : 72;
         const hasPassUnlocked = Boolean(data?.has_all_access_pass);
-        const upTgtTestsCount = upTgtTotalTests;
 
         async function handleUnlockAllUpTgt() {
           if (!user) {
@@ -340,136 +558,95 @@ export function StudentTestSeriesPage({
         }
 
         return (
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-[#F3D1EC] bg-gradient-to-r from-[#1A1D3D] via-[#4C1566] to-[#8A1C7C] p-5 text-white">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#FACC15]">
-                    UP TGT Physical Education · Focused Segment
-                  </div>
-                  <h2 className="mt-1 text-lg font-bold tracking-[-0.02em]">
-                    UP TGT Examination Series (+3 Marks / -1 Negative Marking)
-                  </h2>
-                  <p className="mt-1 text-xs text-white/85">
-                    Every paper in this folder follows the UP TGT scoring pattern: +3 marks for each correct response and -1 negative mark for each wrong answer.
-                  </p>
+          <section
+            aria-label="UP TGT All-Tests Offer"
+            className="rounded-2xl bg-gradient-to-r from-[#1A1D3D] via-[#4C1566] to-[#8A1C7C] p-5 text-white shadow-xs sm:px-6 sm:py-5"
+          >
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+              <div className="space-y-1.5 lg:max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#FACC15]">
+                  <Tag className="h-3.5 w-3.5 shrink-0" />
+                  <span>UP TGT All-Access Pass</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">Save {offerDiscountPct}% vs ₹{offerMrp} MRP</span>
                 </div>
-                <div className="flex shrink-0 items-center gap-3 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold">
-                  <span className="text-[#4ADE80] tabular-nums">+3 Correct</span>
-                  <span className="text-white/40">|</span>
-                  <span className="text-[#FCA5A5] tabular-nums">-1 Wrong</span>
-                </div>
+                <h2 className="text-lg font-extrabold tracking-[-0.02em] text-white sm:text-xl">
+                  Unlock all UP TGT tests in just ₹{offerPrice}
+                </h2>
+                <p className="text-xs leading-relaxed text-white/85">
+                  Includes{' '}
+                  {upTgtTestsCount > 0 ? `all ${upTgtTestsCount} live` : 'every upcoming'}{' '}
+                  Topic Wise Test, Full Mock Test &amp; Practice Set (+3 / -1 scoring, English &amp; हिन्दी CBT,{' '}
+                  <span className="tabular-nums">{offerValidityDays}-day</span> validity).
+                </p>
               </div>
-            </div>
 
-            {/* Dedicated UP TGT Special Offer Section */}
-            <section
-              aria-label="UP TGT All-Tests Offer"
-              className="rounded-2xl border border-[#8A1C7C]/25 bg-gradient-to-br from-[#FDF2FA] via-white to-[#FFFBEB]/60 p-5 shadow-xs sm:p-6"
-            >
-              <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-                <div className="space-y-2 lg:max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#8A1C7C]">
-                    <Tag className="h-4 w-4 shrink-0" />
-                    <span>UP TGT Special Offer</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[#15803D] tabular-nums">Save {offerDiscountPct}% vs ₹{offerMrp} MRP</span>
+              {hasPassUnlocked ? (
+                <div className="flex flex-wrap items-center gap-3 border-t border-white/15 pt-3.5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 shrink-0">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#86EFAC]">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>All UP TGT Tests Unlocked</span>
                   </div>
-                  <h3 className="text-xl font-extrabold tracking-[-0.02em] text-[#1A1D3D] [text-wrap:balance] sm:text-2xl">
-                    Unlock all tests inside UP TGT in just ₹{offerPrice}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-[#4B5563] sm:text-[13.5px]">
-                    Get instant all-access entry to all <strong className="font-semibold text-[#1A1D3D] tabular-nums">{upTgtTestsCount}</strong> UP TGT (+3 / -1) bilingual mock tests — single sets cost ₹21 each. Includes <strong className="font-semibold text-[#1A1D3D] tabular-nums">{offerValidityDays} days</strong> validity, real NTA CBT format, and instant bilingual explanations.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs font-medium text-[#374151] tabular-nums">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" />
-                      All {upTgtTestsCount} UP TGT Papers Included
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" />
-                      English &amp; हिन्दी CBT Mode
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" />
-                      {offerValidityDays}-Day Full Validity
-                    </span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/subscriptions')}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-white/15 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/25 whitespace-nowrap cursor-pointer"
+                  >
+                    View Active Pass
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-
-                {hasPassUnlocked ? (
-                  <div className="flex flex-col items-start gap-2.5 border-t border-[#F3D1EC] pt-4 lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 shrink-0">
-                    <div className="inline-flex items-center gap-2 text-sm font-bold text-[#15803D]">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      <span>All UP TGT Tests Unlocked</span>
-                    </div>
-                    <p className="text-xs text-[#4B5563]">
-                      Your All-Access UP TGT Pass is active on your account.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('/subscriptions')}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#15803D] transition hover:bg-[#D1FAE5] whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      View Active Pass
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-start gap-2.5 border-t border-[#F3D1EC] pt-4 lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 shrink-0">
-                    <div className="flex items-baseline gap-2.5 tabular-nums">
+              ) : (
+                <div className="flex flex-col items-start gap-2 border-t border-white/15 pt-3.5 lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 shrink-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-baseline gap-1.5 tabular-nums">
                       {offerMrp > offerPrice && (
-                        <span className="text-sm font-medium text-[#9CA3AF] line-through">
+                        <span className="text-xs font-medium text-white/60 line-through">
                           ₹{offerMrp}
                         </span>
                       )}
-                      <span className="text-3xl font-extrabold tracking-tight text-[#1A1D3D]">
+                      <span className="text-2xl font-extrabold tracking-tight text-white">
                         ₹{offerPrice}
-                      </span>
-                      <span className="text-xs font-bold text-[#15803D]">
-                        Only
                       </span>
                     </div>
                     <button
                       type="button"
                       disabled={unlockingOffer}
                       onClick={() => void handleUnlockAllUpTgt()}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#8A1C7C] px-5 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-[#6E1463] disabled:opacity-60 lg:w-auto whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[#FACC15] px-4 py-2 text-xs font-bold text-[#1A1D3D] shadow-xs transition hover:bg-[#FDE047] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <CreditCard className="h-4 w-4 shrink-0" />
+                      <CreditCard className="h-3.5 w-3.5 shrink-0" />
                       <span>
-                        {unlockingOffer
-                          ? 'Opening Checkout…'
-                          : `Unlock All UP TGT Tests · ₹${offerPrice}`}
+                        {unlockingOffer ? 'Opening Checkout…' : `Unlock All · ₹${offerPrice}`}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onNavigate(user ? '/subscriptions' : '/login?next=%2Fsubscriptions')
-                      }
-                      className="text-xs font-semibold text-[#8A1C7C] hover:underline whitespace-nowrap cursor-pointer"
-                    >
-                      {user ? 'Have a coupon code? Redeem on Subscriptions →' : 'Sign in or apply coupon code →'}
-                    </button>
                   </div>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigate(user ? '/subscriptions' : '/login?next=%2Fsubscriptions')
+                    }
+                    className="text-[11.5px] font-semibold text-white/80 hover:text-white hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    {user ? 'Have a coupon code? Redeem on Subscriptions →' : 'Sign in or apply coupon code →'}
+                  </button>
+                </div>
+              )}
+            </div>
 
-              {offerMessage && (
-                <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-semibold text-[#15803D]">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>{offerMessage}</span>
-                </div>
-              )}
-              {offerError && (
-                <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>{offerError}</span>
-                </div>
-              )}
-            </section>
-          </div>
+            {offerMessage && (
+              <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-[#86EFAC]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{offerMessage}</span>
+              </div>
+            )}
+            {offerError && (
+              <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-red-300/30 bg-red-950/40 px-3.5 py-2 text-xs font-medium text-[#FCA5A5]">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{offerError}</span>
+              </div>
+            )}
+          </section>
         );
       })()}
 
@@ -544,7 +721,7 @@ export function StudentTestSeriesPage({
             <option value="all">All Folders</option>
             {(data?.categories ?? []).map((cat) => (
               <option key={cat.category_id} value={cat.category_id}>
-                {cat.category_name}
+                {formatCategorySelectLabel(cat)}
               </option>
             ))}
           </select>
@@ -608,27 +785,27 @@ export function StudentTestSeriesPage({
       ) : !data || data.items.length === 0 ? (
         <EmptyState
           title={
-            isUpTgtSegment && !debouncedSearch
-              ? 'UP TGT Folder Ready for Papers'
+            activeCategoryObj && !debouncedSearch
+              ? `${formatCategorySelectLabel(activeCategoryObj)} — Ready for Tests`
               : hasActiveFilters
                 ? 'No matching tests found'
-                : 'No published tests available yet'
+                : 'No published tests uploaded yet'
           }
           description={
-            isUpTgtSegment && !debouncedSearch
-              ? 'New UP TGT mock tests (+3 marks / -1 negative marking) uploaded via Admin will appear in this folder. You can also explore all existing bilingual papers in the Mock Tests folder.'
+            activeCategoryObj && !debouncedSearch
+              ? `Tests uploaded into "${formatCategorySelectLabel(activeCategoryObj)}" via the Admin Panel will appear here immediately.`
               : hasActiveFilters
-                ? 'Try clearing your search term or switching category and subject filters.'
-                : 'Published PE mock examinations will appear here once released.'
+                ? 'Try clearing your search term or switching folder and subject filters.'
+                : 'New UP TGT Topic Wise Tests, Full Mock Tests, and Practice Sets will appear here as soon as they are published.'
           }
           action={
             hasActiveFilters ? (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463]"
+                className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] cursor-pointer"
               >
-                {isUpTgtSegment ? 'View Mock Tests Folder' : 'Reset All Filters'}
+                Show All Folders
               </button>
             ) : undefined
           }

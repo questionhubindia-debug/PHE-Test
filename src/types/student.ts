@@ -153,7 +153,13 @@ export interface PublicHomePayload {
   featured_tests: StudentTestCardItem[];
   latest_tests: StudentTestCardItem[];
   subjects: StudentSubjectSummary[];
-  categories: Array<{ category_id: string; category_name: string; description: string }>;
+  categories: Array<{
+    category_id: string;
+    category_name: string;
+    description: string;
+    parent_category_id?: string | null;
+    display_order?: number;
+  }>;
   stats: {
     published_tests: number;
     active_subjects: number;
@@ -166,6 +172,9 @@ export interface PublicHomePayload {
     folder_counts: Array<{
       category_id: string;
       category_name: string;
+      description?: string;
+      parent_category_id?: string | null;
+      display_order?: number;
       test_count: number;
       question_count: number;
     }>;
@@ -179,7 +188,14 @@ export interface StudentTestsListPayload {
   page: number;
   page_size: number;
   total_pages: number;
-  categories: Array<{ category_id: string; category_name: string }>;
+  categories: Array<{
+    category_id: string;
+    category_name: string;
+    description?: string;
+    parent_category_id?: string | null;
+    display_order?: number;
+    test_count?: number;
+  }>;
   subjects: Array<{ subject_id: string; name: string; slug: string }>;
   all_access_pass?: AllAccessPassSummary;
   has_all_access_pass?: boolean;

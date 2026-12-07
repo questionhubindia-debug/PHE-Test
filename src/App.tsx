@@ -75,6 +75,11 @@ const PhysicalEducationExamsPage = lazy(() =>
     default: m.PhysicalEducationExamsPage,
   }))
 );
+const PhysicalEducationIndiaPage = lazy(() =>
+  import('./components/student/PublicContentPages.tsx').then((m) => ({
+    default: m.PhysicalEducationIndiaPage,
+  }))
+);
 const ContactUsPage = lazy(() =>
   import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.ContactUsPage }))
 );
@@ -99,6 +104,7 @@ type RouteKind =
   | 'mock_test_detail'
   | 'mock_test_instructions'
   | 'practice_questions'
+  | 'physical_education_india'
   | 'physical_education_exams'
   | 'about_us'
   | 'contact_us'
@@ -138,6 +144,9 @@ function parseLocation(fullUrl: string): ParsedRoute {
   // Public SEO & legal permalinks
   if (rawPath === '/mock-tests') return { pathname: rawPath, search, kind: 'mock_tests' };
   if (rawPath === '/practice-questions') return { pathname: rawPath, search, kind: 'practice_questions' };
+  if (rawPath === '/physical-education-india') {
+    return { pathname: rawPath, search, kind: 'physical_education_india' };
+  }
   if (rawPath === '/physical-education-exams') {
     return { pathname: rawPath, search, kind: 'physical_education_exams' };
   }
@@ -359,6 +368,18 @@ export default function App() {
         applyPageSeo(ROUTE_SEO.up_tgt_segment);
         return;
       }
+      if (seg === 'topic-wise-test') {
+        applyPageSeo(ROUTE_SEO.topic_wise_segment);
+        return;
+      }
+      if (seg === 'full-mock-test') {
+        applyPageSeo(ROUTE_SEO.full_mock_segment);
+        return;
+      }
+      if (seg === 'practice-set') {
+        applyPageSeo(ROUTE_SEO.practice_set_segment);
+        return;
+      }
       if (seg === 'mock-tests') {
         applyPageSeo(ROUTE_SEO.mock_tests_segment);
         return;
@@ -444,12 +465,18 @@ export default function App() {
 
   const loadCategories = useCallback(async () => {
     try {
+      if (user?.role === 'admin') {
+        const { adminApi } = await import('./lib/adminApi.ts');
+        const res = await adminApi.listCategories();
+        setCategories(res.categories);
+        return;
+      }
       const res = await api.getCategories();
       setCategories(res.categories);
     } catch {
       // Categories loaded only for Admin Panel
     }
-  }, []);
+  }, [user?.role]);
 
   const loadAttempts = useCallback(async () => {
     try {
@@ -462,12 +489,12 @@ export default function App() {
     }
   }, []);
 
-  // Only load categories when visiting the Admin Panel (keeps / fast with zero extra requests)
+  // Load fresh categories when visiting the Admin Panel or once admin session resolves
   useEffect(() => {
-    if (route.kind === 'admin' && categories.length === 0) {
+    if (route.kind === 'admin') {
       void loadCategories();
     }
-  }, [route.kind, categories.length, loadCategories]);
+  }, [route.kind, user?.role, loadCategories]);
 
   // Enforce protected student routes cleanly once session check settles
   const isProtectedStudentRoute =
@@ -721,6 +748,7 @@ export default function App() {
 
   const isPublicLayout =
     route.kind === 'home' ||
+    route.kind === 'physical_education_india' ||
     route.kind === 'physical_education_exams' ||
     route.kind === 'about_us' ||
     route.kind === 'contact_us' ||
@@ -754,6 +782,10 @@ export default function App() {
 
           {route.kind !== 'home' && (
             <Suspense fallback={<RouteFallback />}>
+              {route.kind === 'physical_education_india' && (
+                <PhysicalEducationIndiaPage onNavigate={(p) => navigate(p)} />
+              )}
+
               {route.kind === 'physical_education_exams' && (
                 <PhysicalEducationExamsPage onNavigate={(p) => navigate(p)} />
               )}

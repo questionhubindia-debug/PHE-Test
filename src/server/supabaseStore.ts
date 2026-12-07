@@ -35,6 +35,7 @@ import {
 } from './cache.ts';
 import {
   createSeedDatabase,
+  DEFAULT_UP_TGT_CATEGORY_IDS,
   DEPRECATED_SEED_EXAM_IDS,
   DEPRECATED_SEED_QUESTION_IDS,
   DEPRECATED_SEED_SECTION_IDS,
@@ -431,6 +432,121 @@ export class SupabaseCbtStore {
     return true;
   }
 
+  public async resetCatalogToCleanUpTgtFolders(): Promise<{
+    deleted_exams: number;
+    deleted_questions: number;
+    deleted_attempts: number;
+    counts: TableRowCounts;
+  }> {
+    if (!isSupabaseConfigured()) {
+      return {
+        deleted_exams: 0,
+        deleted_questions: 0,
+        deleted_attempts: 0,
+        counts: {
+          profiles: 0,
+          exam_categories: 0,
+          exams: 0,
+          exam_sections: 0,
+          questions: 0,
+          question_options: 0,
+          question_answer_key: 0,
+          exam_question_map: 0,
+          exam_attempts: 0,
+          attempt_answers: 0,
+        },
+      };
+    }
+
+    const client = getAdminClient();
+    const seed = createSeedDatabase();
+
+    const deleteByColumnInChunks = async (
+      table: string,
+      column: string,
+      ids: string[],
+      chunkSize = 150
+    ) => {
+      for (let i = 0; i < ids.length; i += chunkSize) {
+        const chunk = ids.slice(i, i + chunkSize);
+        if (chunk.length === 0) continue;
+        const { error } = await client.from(table).delete().in(column, chunk);
+        if (error) {
+          throw new Error(`Failed clearing ${table} by ${column}: ${error.message}`);
+        }
+      }
+    };
+
+    // 1. Collect all existing attempt IDs, exam IDs, and question IDs
+    const [attemptRows, examRows, questionRows, categoryRows] = await Promise.all([
+      fetchAllRows<{ attempt_id: string }>((from, to) =>
+        client.from('exam_attempts').select('attempt_id').order('attempt_id').range(from, to)
+      ),
+      fetchAllRows<{ exam_id: string }>((from, to) =>
+        client.from('exams').select('exam_id').order('exam_id').range(from, to)
+      ),
+      fetchAllRows<{ question_id: string }>((from, to) =>
+        client.from('questions').select('question_id').order('question_id').range(from, to)
+      ),
+      fetchAllRows<{ category_id: string }>((from, to) =>
+        client.from('exam_categories').select('category_id').order('category_id').range(from, to)
+      ),
+    ]);
+
+    const attemptIds = attemptRows.map((r) => r.attempt_id);
+    const examIds = examRows.map((r) => r.exam_id);
+    const questionIds = questionRows.map((r) => r.question_id);
+
+    // 2. Delete in strict PostgreSQL FK-safe order (children before parents)
+    if (attemptIds.length > 0) {
+      await deleteByColumnInChunks('attempt_answers', 'attempt_id', attemptIds);
+      await deleteByColumnInChunks('exam_attempts', 'attempt_id', attemptIds);
+    }
+
+    if (questionIds.length > 0) {
+      await deleteByColumnInChunks('attempt_answers', 'question_id', questionIds);
+    }
+
+    if (examIds.length > 0) {
+      await deleteByColumnInChunks('exam_question_map', 'exam_id', examIds);
+      await deleteByColumnInChunks('exam_sections', 'exam_id', examIds);
+      await deleteByColumnInChunks('exams', 'exam_id', examIds);
+    }
+
+    if (questionIds.length > 0) {
+      await deleteByColumnInChunks('exam_question_map', 'question_id', questionIds);
+      await deleteByColumnInChunks('question_answer_key', 'question_id', questionIds);
+      await deleteByColumnInChunks('question_options', 'question_id', questionIds);
+      await deleteByColumnInChunks('questions', 'question_id', questionIds);
+    }
+
+    // 3. Remove all non-default categories first (avoids category_name UNIQUE conflict), then upsert UP TGT + 3 subfolders
+    const keepSet = new Set<string>(DEFAULT_UP_TGT_CATEGORY_IDS);
+    const obsoleteCategoryIds = categoryRows
+      .map((r) => r.category_id)
+      .filter((id) => !keepSet.has(id));
+    if (obsoleteCategoryIds.length > 0) {
+      await deleteByColumnInChunks('exam_categories', 'category_id', obsoleteCategoryIds);
+    }
+
+    const { error: catUpsertErr } = await client
+      .from('exam_categories')
+      .upsert(seed.exam_categories as never[], { onConflict: 'category_id' });
+    if (catUpsertErr) {
+      throw new Error(`Failed setting UP TGT categories: ${catUpsertErr.message}`);
+    }
+
+    invalidateCatalogCaches();
+    invalidateAttemptCaches();
+    const counts = await this.getTableRowCounts();
+    return {
+      deleted_exams: examIds.length,
+      deleted_questions: questionIds.length,
+      deleted_attempts: attemptIds.length,
+      counts,
+    };
+  }
+
   public async seedCatalogToSupabase(): Promise<{ seeded: boolean; counts: TableRowCounts }> {
     const client = getAdminClient();
     const seed = createSeedDatabase();
@@ -450,7 +566,7 @@ export class SupabaseCbtStore {
       }
     };
 
-    // Upsert the 7 catalog/question tables (profiles/attempts require real auth.users UUIDs)
+    // Upsert default UP TGT folder + 3 subfolders (never re-inserts deleted mock tests)
     await upsertChunked('exam_categories', seed.exam_categories, 'category_id');
     await client
       .from('exams')
@@ -460,168 +576,29 @@ export class SupabaseCbtStore {
       .from('exam_categories')
       .delete()
       .in('category_id', [...LEGACY_CATEGORY_IDS]);
-    await upsertChunked('exams', seed.exams, 'exam_id');
-    await upsertChunked('exam_sections', seed.exam_sections, 'section_id');
-    await upsertChunked('questions', seed.questions, 'question_id');
-    await upsertChunked('question_options', seed.question_options, 'option_id');
-    await upsertChunked('question_answer_key', seed.question_answer_key, 'question_id');
-    await upsertChunked('exam_question_map', seed.exam_question_map, 'exam_id,question_id');
+
+    if (seed.exams.length > 0) {
+      await upsertChunked('exams', seed.exams, 'exam_id');
+    }
+    if (seed.exam_sections.length > 0) {
+      await upsertChunked('exam_sections', seed.exam_sections, 'section_id');
+    }
+    if (seed.questions.length > 0) {
+      await upsertChunked('questions', seed.questions, 'question_id');
+    }
+    if (seed.question_options.length > 0) {
+      await upsertChunked('question_options', seed.question_options, 'option_id');
+    }
+    if (seed.question_answer_key.length > 0) {
+      await upsertChunked('question_answer_key', seed.question_answer_key, 'question_id');
+    }
+    if (seed.exam_question_map.length > 0) {
+      await upsertChunked('exam_question_map', seed.exam_question_map, 'exam_id,question_id');
+    }
 
     invalidateCatalogCaches();
     const counts = await this.getTableRowCounts();
     return { seeded: true, counts };
-  }
-
-  public async organizeLegacyCatalogIntoUpTgtAndMockTests(): Promise<boolean> {
-    if (!isSupabaseConfigured()) return false;
-    const client = getAdminClient();
-    const seed = createSeedDatabase();
-    const { data: existingCats, error: catErr } = await client
-      .from('exam_categories')
-      .select('category_id, category_name');
-    if (catErr) return false;
-
-    const cats = (existingCats ?? []) as Array<{ category_id: string; category_name: string }>;
-    const legacySet = new Set<string>(LEGACY_CATEGORY_IDS);
-    const hasLegacy = cats.some((c) => legacySet.has(c.category_id));
-    const oldPeNamed = cats.some(
-      (c) => c.category_id === IDS.categories.mockTests && c.category_name === 'Physical Education'
-    );
-    const hasUpTgt = cats.some((c) => c.category_id === IDS.categories.upTgt);
-
-    if (!hasLegacy && !oldPeNamed && hasUpTgt) {
-      return false;
-    }
-
-    await client
-      .from('exam_categories')
-      .upsert(seed.exam_categories as never[], { onConflict: 'category_id' });
-
-    await client
-      .from('exams')
-      .update({ category_id: IDS.categories.mockTests })
-      .in('category_id', [...LEGACY_CATEGORY_IDS]);
-
-    await client
-      .from('exam_categories')
-      .delete()
-      .in('category_id', [...LEGACY_CATEGORY_IDS]);
-
-    invalidateCatalogCaches();
-    return true;
-  }
-
-  public async moveAllTestsExceptHistoryIntoUpTgt(): Promise<boolean> {
-    if (!isSupabaseConfigured()) return false;
-    const client = getAdminClient();
-    const seed = createSeedDatabase();
-
-    await client
-      .from('exam_categories')
-      .upsert(seed.exam_categories as never[], { onConflict: 'category_id' });
-
-    const { data: examsData, error: examsErr } = await client
-      .from('exams')
-      .select('exam_id, exam_name, category_id, instructions, total_marks');
-    if (examsErr) return false;
-
-    const examsList = (examsData ?? []) as Array<{
-      exam_id: string;
-      exam_name: string;
-      category_id: string;
-      instructions: string;
-      total_marks: number;
-    }>;
-    if (examsList.length === 0) return false;
-
-    const isHistoryTest = (name: string) =>
-      name.toLowerCase().includes('history of physical education');
-
-    const historyIdsToMove = examsList
-      .filter((e) => isHistoryTest(e.exam_name) && e.category_id !== IDS.categories.mockTests)
-      .map((e) => e.exam_id);
-
-    const upTgtExams = examsList.filter((e) => !isHistoryTest(e.exam_name));
-    const upTgtIdsToMove = upTgtExams
-      .filter((e) => e.category_id !== IDS.categories.upTgt)
-      .map((e) => e.exam_id);
-
-    if (historyIdsToMove.length > 0) {
-      await client
-        .from('exams')
-        .update({ category_id: IDS.categories.mockTests })
-        .in('exam_id', historyIdsToMove);
-    }
-
-    if (upTgtIdsToMove.length > 0) {
-      await client
-        .from('exams')
-        .update({ category_id: IDS.categories.upTgt })
-        .in('exam_id', upTgtIdsToMove);
-    }
-
-    const upTgtIds = upTgtExams.map((e) => e.exam_id);
-    if (upTgtIds.length > 0) {
-      const mapRows = await fetchAllRows<{
-        exam_id: string;
-        marks: number;
-        negative_marks: number;
-      }>((from, to) =>
-        client
-          .from('exam_question_map')
-          .select('exam_id, marks, negative_marks')
-          .in('exam_id', upTgtIds)
-          .order('exam_id')
-          .order('question_number')
-          .range(from, to)
-      );
-
-      const countByExam = new Map<string, number>();
-      const upgradeMarkingIds = new Set<string>();
-      for (const row of mapRows) {
-        countByExam.set(row.exam_id, (countByExam.get(row.exam_id) ?? 0) + 1);
-        if (Number(row.marks) === 1 && Number(row.negative_marks) === 0.25) {
-          upgradeMarkingIds.add(row.exam_id);
-        }
-      }
-
-      const upgradeIds = Array.from(upgradeMarkingIds);
-      if (upgradeIds.length > 0) {
-        await client
-          .from('exam_question_map')
-          .update({ marks: 3, negative_marks: 1 })
-          .in('exam_id', upgradeIds);
-
-        await Promise.all(
-          upgradeIds.map((examId) => {
-            const examRow = upTgtExams.find((e) => e.exam_id === examId);
-            const qCount = countByExam.get(examId) ?? 0;
-            const nextInstructions = (examRow?.instructions || '')
-              .replace(/\+1 mark(s)?/gi, '+3 marks')
-              .replace(/-0\.25 negative mark(ing)?/gi, '-1 negative marking');
-            const patch: { total_marks?: number; instructions?: string } = {};
-            if (qCount > 0) patch.total_marks = qCount * 3;
-            if (nextInstructions && nextInstructions !== examRow?.instructions) {
-              patch.instructions = nextInstructions;
-            }
-            if (Object.keys(patch).length === 0) return Promise.resolve();
-            return client.from('exams').update(patch).eq('exam_id', examId);
-          })
-        );
-
-        for (const examId of upgradeIds) {
-          invalidateCacheKey(`exam_paper:${examId}`);
-        }
-      }
-    }
-
-    await client
-      .from('exam_categories')
-      .delete()
-      .in('category_id', [...LEGACY_CATEGORY_IDS]);
-
-    invalidateCatalogCaches();
-    return true;
   }
 
   // ---- Auth & Profiles (Table 1) ----

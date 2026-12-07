@@ -16,12 +16,15 @@ import type {
   StudentAccountMeta,
   TestSeriesMeta,
 } from '../types/admin.ts';
+import type { ExamCategory } from '../types/database.ts';
 import { invalidateCatalogCaches } from './cache.ts';
+import { DEFAULT_CATEGORY_HIERARCHY, type CategoryHierarchyMeta } from './seedData.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 interface Phase3PersistedState {
   subjects: AdminSubject[];
   topics: AdminTopic[];
+  category_meta: Record<string, CategoryHierarchyMeta>;
   question_meta: Record<string, QuestionWorkflowMeta>;
   json_imports: JsonImportHistoryItem[];
   test_meta: Record<string, TestSeriesMeta>;
@@ -33,6 +36,7 @@ interface Phase3PersistedState {
   catalog_moved_to_up_tgt_v2?: boolean;
   pricing_up_tgt_49_v3?: boolean;
   pricing_up_tgt_21_v4?: boolean;
+  catalog_reset_uptgt_subfolders_v5?: boolean;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -139,6 +143,7 @@ function buildDefaultState(): Phase3PersistedState {
   return {
     subjects,
     topics,
+    category_meta: { ...DEFAULT_CATEGORY_HIERARCHY },
     question_meta: {},
     json_imports: [],
     test_meta: {},
@@ -146,10 +151,11 @@ function buildDefaultState(): Phase3PersistedState {
     admin_tiers: {},
     audit_logs: [],
     settings,
-    catalog_organized_up_tgt_v1: false,
-    catalog_moved_to_up_tgt_v2: false,
+    catalog_organized_up_tgt_v1: true,
+    catalog_moved_to_up_tgt_v2: true,
     pricing_up_tgt_49_v3: true,
-    pricing_up_tgt_21_v4: false,
+    pricing_up_tgt_21_v4: true,
+    catalog_reset_uptgt_subfolders_v5: false,
   };
 }
 
@@ -183,6 +189,9 @@ class AdminPhase3Store {
           if (Array.isArray(remote.topics) && remote.topics.length > 0) {
             this.state.topics = remote.topics;
           }
+          if (remote.category_meta && typeof remote.category_meta === 'object') {
+            this.state.category_meta = { ...this.state.category_meta, ...remote.category_meta };
+          }
           if (remote.test_meta && typeof remote.test_meta === 'object') {
             this.state.test_meta = { ...this.state.test_meta, ...remote.test_meta };
           }
@@ -204,6 +213,9 @@ class AdminPhase3Store {
           if (typeof remote.pricing_up_tgt_21_v4 === 'boolean') {
             this.state.pricing_up_tgt_21_v4 = remote.pricing_up_tgt_21_v4;
           }
+          if (typeof remote.catalog_reset_uptgt_subfolders_v5 === 'boolean') {
+            this.state.catalog_reset_uptgt_subfolders_v5 = remote.catalog_reset_uptgt_subfolders_v5;
+          }
           if (Array.isArray(remote.audit_logs) && remote.audit_logs.length > 0) {
             const seen = new Set(this.state.audit_logs.map((a) => a.audit_id));
             for (const entry of remote.audit_logs) {
@@ -220,50 +232,26 @@ class AdminPhase3Store {
           this.save();
         }
         let needsRemoteFlush = false;
-        if (!this.state.catalog_organized_up_tgt_v1) {
+        if (!this.state.catalog_reset_uptgt_subfolders_v5) {
           const defaults = buildDefaultState();
-          await supabaseStore.organizeLegacyCatalogIntoUpTgtAndMockTests();
-          if (
-            this.state.settings.default_marks === 1 &&
-            this.state.settings.default_negative_marks === 0.25
-          ) {
-            this.state.settings.default_marks = defaults.settings.default_marks;
-            this.state.settings.default_negative_marks = defaults.settings.default_negative_marks;
-            this.state.settings.default_instructions = defaults.settings.default_instructions;
-          }
-          if (
-            !this.state.settings.target_exam_options?.some((t) =>
-              t.toLowerCase().includes('up tgt')
-            )
-          ) {
-            this.state.settings.target_exam_options = defaults.settings.target_exam_options;
-          }
+          await supabaseStore.resetCatalogToCleanUpTgtFolders();
+          this.state.test_meta = {};
+          this.state.question_meta = {};
+          this.state.json_imports = [];
+          this.state.category_meta = { ...DEFAULT_CATEGORY_HIERARCHY };
+          this.state.settings = {
+            ...defaults.settings,
+            ...this.state.settings,
+            default_marks: 3,
+            default_negative_marks: 1,
+            default_paid_price_inr: 21,
+            default_paid_mrp_inr: 99,
+          };
           this.state.catalog_organized_up_tgt_v1 = true;
-          needsRemoteFlush = true;
-        }
-        if (!this.state.catalog_moved_to_up_tgt_v2) {
-          await supabaseStore.moveAllTestsExceptHistoryIntoUpTgt();
-          for (const meta of Object.values(this.state.test_meta)) {
-            if (meta && meta.default_marks === 1 && meta.negative_marks === 0.25) {
-              meta.default_marks = 3;
-              meta.negative_marks = 1;
-              meta.updated_at = new Date().toISOString();
-            }
-          }
           this.state.catalog_moved_to_up_tgt_v2 = true;
-          needsRemoteFlush = true;
-        }
-        if (!this.state.pricing_up_tgt_21_v4) {
-          this.state.settings.default_paid_price_inr = 21;
-          for (const meta of Object.values(this.state.test_meta)) {
-            if (meta && meta.is_paid && (Number(meta.price_inr ?? 49) === 49 || Number(meta.price_inr ?? 1) === 1)) {
-              meta.price_inr = 21;
-              meta.mrp_inr = Math.max(99, Number(meta.mrp_inr ?? 99));
-              meta.updated_at = new Date().toISOString();
-            }
-          }
           this.state.pricing_up_tgt_49_v3 = true;
           this.state.pricing_up_tgt_21_v4 = true;
+          this.state.catalog_reset_uptgt_subfolders_v5 = true;
           needsRemoteFlush = true;
         }
         if (needsRemoteFlush) {
@@ -272,8 +260,11 @@ class AdminPhase3Store {
           invalidateCatalogCaches();
         }
         this.lastHydratedAt = Date.now();
-      } catch {
-        // Non-fatal fallback
+      } catch (err) {
+        console.warn(
+          'AdminPhase3 hydration skipped:',
+          err instanceof Error ? err.message : String(err)
+        );
       }
     })().finally(() => {
       this.inFlightHydration = null;
@@ -288,6 +279,7 @@ class AdminPhase3Store {
     await supabaseStore.saveGlobalConfigBlob('admin-phase3-config.json', {
       subjects: this.state.subjects,
       topics: this.state.topics,
+      category_meta: this.state.category_meta,
       test_meta: this.state.test_meta,
       student_meta: this.state.student_meta,
       settings: this.state.settings,
@@ -296,6 +288,7 @@ class AdminPhase3Store {
       catalog_moved_to_up_tgt_v2: Boolean(this.state.catalog_moved_to_up_tgt_v2),
       pricing_up_tgt_49_v3: Boolean(this.state.pricing_up_tgt_49_v3),
       pricing_up_tgt_21_v4: Boolean(this.state.pricing_up_tgt_21_v4),
+      catalog_reset_uptgt_subfolders_v5: Boolean(this.state.catalog_reset_uptgt_subfolders_v5),
     });
   }
 
@@ -306,6 +299,278 @@ class AdminPhase3Store {
   public markCatalogOrganizedUpTgtV1(): void {
     this.state.catalog_organized_up_tgt_v1 = true;
     this.save();
+  }
+
+  // ---- Category Folder Hierarchy Metadata ----
+
+  public getCategoryMeta(categoryId: string): CategoryHierarchyMeta {
+    const stored = this.state.category_meta?.[categoryId];
+    if (stored) {
+      return {
+        parent_category_id: stored.parent_category_id ?? null,
+        display_order: Number.isFinite(Number(stored.display_order))
+          ? Number(stored.display_order)
+          : 99,
+        is_visible: stored.is_visible !== false,
+      };
+    }
+    const fallback = DEFAULT_CATEGORY_HIERARCHY[categoryId];
+    if (fallback) {
+      return {
+        parent_category_id: fallback.parent_category_id ?? null,
+        display_order: fallback.display_order,
+        is_visible: fallback.is_visible !== false,
+      };
+    }
+    return { parent_category_id: null, display_order: 99, is_visible: true };
+  }
+
+  public setCategoryMeta(
+    categoryId: string,
+    patch: Partial<CategoryHierarchyMeta>
+  ): CategoryHierarchyMeta {
+    const current = this.getCategoryMeta(categoryId);
+    const updated: CategoryHierarchyMeta = {
+      parent_category_id:
+        patch.parent_category_id !== undefined
+          ? patch.parent_category_id || null
+          : current.parent_category_id,
+      display_order:
+        typeof patch.display_order === 'number' && Number.isFinite(patch.display_order)
+          ? Math.max(0, Math.round(patch.display_order))
+          : current.display_order,
+      is_visible:
+        typeof patch.is_visible === 'boolean'
+          ? patch.is_visible
+          : current.is_visible !== false,
+    };
+    if (!this.state.category_meta) this.state.category_meta = {};
+    this.state.category_meta[categoryId] = updated;
+    this.save();
+    return updated;
+  }
+
+  public deleteCategoryMeta(categoryId: string): void {
+    if (!this.state.category_meta) return;
+    delete this.state.category_meta[categoryId];
+    for (const [id, meta] of Object.entries(this.state.category_meta)) {
+      if (meta.parent_category_id === categoryId) {
+        this.state.category_meta[id] = { ...meta, parent_category_id: null };
+      }
+    }
+    this.save();
+  }
+
+  public enrichCategories<T extends ExamCategory>(
+    categories: T[]
+  ): Array<T & { parent_category_id: string | null; display_order: number; is_visible: boolean }> {
+    const idSet = new Set(categories.map((c) => c.category_id));
+    const enriched = categories.map((cat) => {
+      const meta = this.getCategoryMeta(cat.category_id);
+      const safeParent =
+        meta.parent_category_id &&
+        meta.parent_category_id !== cat.category_id &&
+        idSet.has(meta.parent_category_id)
+          ? meta.parent_category_id
+          : null;
+      return {
+        ...cat,
+        parent_category_id: safeParent,
+        display_order: meta.display_order,
+        is_visible: meta.is_visible !== false,
+      };
+    });
+
+    const sortByOrder = (
+      a: { display_order: number; category_name: string },
+      b: { display_order: number; category_name: string }
+    ) => a.display_order - b.display_order || a.category_name.localeCompare(b.category_name);
+
+    const roots = enriched.filter((c) => !c.parent_category_id).sort(sortByOrder);
+    const childrenByParent = new Map<
+      string,
+      Array<T & { parent_category_id: string | null; display_order: number; is_visible: boolean }>
+    >();
+    for (const item of enriched) {
+      if (!item.parent_category_id) continue;
+      const list = childrenByParent.get(item.parent_category_id) ?? [];
+      list.push(item);
+      childrenByParent.set(item.parent_category_id, list);
+    }
+
+    const ordered: Array<
+      T & { parent_category_id: string | null; display_order: number; is_visible: boolean }
+    > = [];
+    const seen = new Set<string>();
+    const visit = (
+      node: T & { parent_category_id: string | null; display_order: number; is_visible: boolean }
+    ) => {
+      if (seen.has(node.category_id)) return;
+      seen.add(node.category_id);
+      ordered.push(node);
+      const children = (childrenByParent.get(node.category_id) ?? []).sort(sortByOrder);
+      for (const child of children) {
+        visit(child);
+      }
+    };
+    for (const root of roots) {
+      visit(root);
+    }
+    for (const item of enriched) {
+      if (!seen.has(item.category_id)) {
+        visit(item);
+      }
+    }
+    return ordered;
+  }
+
+  public filterVisibleCategories<
+    T extends ExamCategory & {
+      parent_category_id: string | null;
+      display_order: number;
+      is_visible: boolean;
+    },
+  >(enrichedCategories: T[]): T[] {
+    const byId = new Map(enrichedCategories.map((c) => [c.category_id, c]));
+    const isEffectivelyVisible = (cat: T): boolean => {
+      const visited = new Set<string>();
+      let cur: T | undefined = cat;
+      while (cur && !visited.has(cur.category_id)) {
+        visited.add(cur.category_id);
+        if (cur.is_visible === false) return false;
+        cur = cur.parent_category_id ? byId.get(cur.parent_category_id) : undefined;
+      }
+      return true;
+    };
+    return enrichedCategories.filter(isEffectivelyVisible);
+  }
+
+  public getCategoryDepth(categoryId: string, categories: ExamCategory[]): number {
+    const enriched = this.enrichCategories(categories);
+    const byId = new Map(enriched.map((c) => [c.category_id, c]));
+    let depth = 0;
+    const visited = new Set<string>();
+    let cur = byId.get(categoryId);
+    while (cur && cur.parent_category_id && !visited.has(cur.category_id)) {
+      visited.add(cur.category_id);
+      depth += 1;
+      cur = byId.get(cur.parent_category_id);
+    }
+    return depth;
+  }
+
+  public getSubtreeMaxHeight(categoryId: string, categories: ExamCategory[]): number {
+    const enriched = this.enrichCategories(categories);
+    const childrenByParent = new Map<string, string[]>();
+    for (const cat of enriched) {
+      if (!cat.parent_category_id) continue;
+      const list = childrenByParent.get(cat.parent_category_id) ?? [];
+      list.push(cat.category_id);
+      childrenByParent.set(cat.parent_category_id, list);
+    }
+    const measure = (id: string, visited = new Set<string>()): number => {
+      if (visited.has(id)) return 0;
+      visited.add(id);
+      const kids = childrenByParent.get(id) ?? [];
+      if (kids.length === 0) return 0;
+      return 1 + Math.max(...kids.map((k) => measure(k, visited)));
+    };
+    return measure(categoryId);
+  }
+
+  public reorderCategorySibling(
+    categoryId: string,
+    direction: 'up' | 'down',
+    categories: ExamCategory[]
+  ): boolean {
+    const enriched = this.enrichCategories(categories);
+    const target = enriched.find((c) => c.category_id === categoryId);
+    if (!target) return false;
+    const siblings = enriched.filter(
+      (c) => (c.parent_category_id ?? null) === (target.parent_category_id ?? null)
+    );
+    const currentIdx = siblings.findIndex((c) => c.category_id === categoryId);
+    if (currentIdx === -1) return false;
+    const swapIdx = direction === 'up' ? currentIdx - 1 : currentIdx + 1;
+    if (swapIdx < 0 || swapIdx >= siblings.length) return false;
+
+    const reordered = [...siblings];
+    const [moved] = reordered.splice(currentIdx, 1);
+    reordered.splice(swapIdx, 0, moved);
+
+    if (!this.state.category_meta) this.state.category_meta = {};
+    reordered.forEach((sib, idx) => {
+      const existing = this.getCategoryMeta(sib.category_id);
+      this.state.category_meta[sib.category_id] = {
+        ...existing,
+        parent_category_id: target.parent_category_id ?? null,
+        display_order: idx + 1,
+      };
+    });
+    this.save();
+    return true;
+  }
+
+  public syncCategoryMetaWithLive(categories: ExamCategory[]): {
+    total_folders: number;
+    pruned_stale_entries: number;
+  } {
+    const liveIds = new Set(categories.map((c) => c.category_id));
+    if (!this.state.category_meta) this.state.category_meta = {};
+    let pruned = 0;
+    for (const id of Object.keys(this.state.category_meta)) {
+      if (!liveIds.has(id)) {
+        delete this.state.category_meta[id];
+        pruned += 1;
+      }
+    }
+
+    const enriched = this.enrichCategories(categories);
+    const groups = new Map<string, typeof enriched>();
+    for (const cat of enriched) {
+      const key = cat.parent_category_id ?? '__root__';
+      const list = groups.get(key) ?? [];
+      list.push(cat);
+      groups.set(key, list);
+    }
+
+    for (const [, siblings] of groups) {
+      siblings.forEach((cat, idx) => {
+        this.state.category_meta[cat.category_id] = {
+          parent_category_id: cat.parent_category_id ?? null,
+          display_order: idx + 1,
+          is_visible: cat.is_visible !== false,
+        };
+      });
+    }
+    this.save();
+    return {
+      total_folders: enriched.length,
+      pruned_stale_entries: pruned,
+    };
+  }
+
+  public getCategoryFilterIds(selectedCategoryId: string, categories: ExamCategory[]): Set<string> {
+    const enriched = this.enrichCategories(categories);
+    const childrenByParent = new Map<string, string[]>();
+    for (const cat of enriched) {
+      if (!cat.parent_category_id) continue;
+      const list = childrenByParent.get(cat.parent_category_id) ?? [];
+      list.push(cat.category_id);
+      childrenByParent.set(cat.parent_category_id, list);
+    }
+    const ids = new Set<string>([selectedCategoryId]);
+    const queue = [selectedCategoryId];
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      for (const childId of childrenByParent.get(current) ?? []) {
+        if (!ids.has(childId)) {
+          ids.add(childId);
+          queue.push(childId);
+        }
+      }
+    }
+    return ids;
   }
 
   private load(): Phase3PersistedState {
@@ -325,30 +590,30 @@ class AdminPhase3Store {
         for (const [k, v] of Object.entries(rawTestMeta)) {
           if (!deprecatedIds.has(k)) cleanedTestMeta[k] = v;
         }
-        const has21 = Boolean(parsed.pricing_up_tgt_21_v4);
+        const hasV5Reset = Boolean(parsed.catalog_reset_uptgt_subfolders_v5);
         const mergedSettings = { ...defaults.settings, ...(parsed.settings ?? {}) };
-        if (!has21) {
-          mergedSettings.default_paid_price_inr = 21;
-          for (const meta of Object.values(cleanedTestMeta)) {
-            if (meta && meta.is_paid && (Number(meta.price_inr ?? 49) === 49 || Number(meta.price_inr ?? 1) === 1)) {
-              meta.price_inr = 21;
-            }
-          }
-        }
+        const mergedCategoryMeta: Record<string, CategoryHierarchyMeta> = {
+          ...DEFAULT_CATEGORY_HIERARCHY,
+          ...(parsed.category_meta && typeof parsed.category_meta === 'object'
+            ? parsed.category_meta
+            : {}),
+        };
         return {
           subjects: Array.isArray(parsed.subjects) && parsed.subjects.length > 0 ? parsed.subjects : defaults.subjects,
           topics: Array.isArray(parsed.topics) && parsed.topics.length > 0 ? parsed.topics : defaults.topics,
-          question_meta: parsed.question_meta ?? {},
-          json_imports: Array.isArray(parsed.json_imports) ? parsed.json_imports : [],
-          test_meta: cleanedTestMeta,
+          category_meta: mergedCategoryMeta,
+          question_meta: hasV5Reset ? (parsed.question_meta ?? {}) : {},
+          json_imports: hasV5Reset && Array.isArray(parsed.json_imports) ? parsed.json_imports : [],
+          test_meta: hasV5Reset ? cleanedTestMeta : {},
           student_meta: parsed.student_meta ?? {},
           admin_tiers: parsed.admin_tiers ?? {},
           audit_logs: Array.isArray(parsed.audit_logs) ? parsed.audit_logs : [],
           settings: mergedSettings,
-          catalog_organized_up_tgt_v1: Boolean(parsed.catalog_organized_up_tgt_v1),
-          catalog_moved_to_up_tgt_v2: Boolean(parsed.catalog_moved_to_up_tgt_v2),
-          pricing_up_tgt_49_v3: Boolean(parsed.pricing_up_tgt_49_v3),
-          pricing_up_tgt_21_v4: has21,
+          catalog_organized_up_tgt_v1: true,
+          catalog_moved_to_up_tgt_v2: true,
+          pricing_up_tgt_49_v3: true,
+          pricing_up_tgt_21_v4: true,
+          catalog_reset_uptgt_subfolders_v5: hasV5Reset,
         };
       }
     } catch {

@@ -272,17 +272,26 @@ export function registerHotApiRoutes(app: Express): void {
 
   // ---- Public Exam Catalog (Tables 2, 3, 4) ----
 
-  app.get('/api/categories', async (_req: Request, res: Response) => {
+  app.get('/api/categories', async (req: AuthenticatedRequest, res: Response) => {
     try {
       await adminPhase3Store.ensureHydrated();
-      const categories = isSupabaseConfigured()
+      const rawCategories = isSupabaseConfigured()
         ? await supabaseStore.listCategories()
         : cbtStore.listCategories();
-      res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+      const enriched = adminPhase3Store.enrichCategories(rawCategories);
+      const isAdminCaller = req.user?.role === 'admin';
+      const categories = isAdminCaller
+        ? enriched
+        : adminPhase3Store.filterVisibleCategories(enriched);
+      res.setHeader(
+        'Cache-Control',
+        isAdminCaller ? 'private, no-store' : 'public, s-maxage=30, stale-while-revalidate=120'
+      );
       res.json({ categories, supabaseSchemaPending: false });
     } catch (err) {
       if (isSupabaseConfigured() && isSchemaMissingError(err)) {
-        res.json({ categories: cbtStore.listCategories(), supabaseSchemaPending: true });
+        const categories = adminPhase3Store.enrichCategories(cbtStore.listCategories());
+        res.json({ categories, supabaseSchemaPending: true });
         return;
       }
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load categories.' });
@@ -588,27 +597,51 @@ export function registerHotApiRoutes(app: Express): void {
 
     const staticEntries: Array<{ path: string; changefreq: string; priority: string }> = [
       { path: '/', changefreq: 'daily', priority: '1.0' },
+      { path: '/physical-education-india', changefreq: 'weekly', priority: '0.95' },
       { path: '/mock-tests', changefreq: 'daily', priority: '0.95' },
-      { path: '/mock-tests?segment=up-tgt', changefreq: 'daily', priority: '0.95' },
-      { path: '/mock-tests?segment=mock-tests', changefreq: 'weekly', priority: '0.85' },
-      { path: '/physical-education-exams', changefreq: 'weekly', priority: '0.9' },
+      { path: '/physical-education-exams', changefreq: 'weekly', priority: '0.90' },
       { path: '/practice-questions', changefreq: 'weekly', priority: '0.85' },
-      { path: '/about-us', changefreq: 'monthly', priority: '0.8' },
-      { path: '/contact-us', changefreq: 'monthly', priority: '0.6' },
-      { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
-      { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.4' },
-      { path: '/disclaimer', changefreq: 'yearly', priority: '0.4' },
-      { path: '/refund-and-cancellation-policy', changefreq: 'yearly', priority: '0.4' },
-      { path: '/cookie-policy', changefreq: 'yearly', priority: '0.4' },
+      { path: '/about-us', changefreq: 'monthly', priority: '0.80' },
+      { path: '/contact-us', changefreq: 'monthly', priority: '0.60' },
+      { path: '/privacy-policy', changefreq: 'yearly', priority: '0.40' },
+      { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.40' },
+      { path: '/disclaimer', changefreq: 'yearly', priority: '0.40' },
+      { path: '/refund-and-cancellation-policy', changefreq: 'yearly', priority: '0.40' },
+      { path: '/cookie-policy', changefreq: 'yearly', priority: '0.40' },
     ];
 
+    const toFolderSlug = (name: string) =>
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+    let folderEntries: Array<{ path: string; changefreq: string; priority: string }> = [];
     let examEntries: Array<{ path: string; lastmod: string }> = [];
     try {
-      const exams = isSupabaseConfigured()
-        ? await supabaseStore.listExams(false)
-        : cbtStore.listExams(false);
+      await adminPhase3Store.ensureHydrated();
+      const [rawCategories, exams] = await Promise.all([
+        isSupabaseConfigured() ? supabaseStore.listCategories() : Promise.resolve(cbtStore.listCategories()),
+        isSupabaseConfigured() ? supabaseStore.listExams(false) : Promise.resolve(cbtStore.listExams(false)),
+      ]);
+      const visibleFolders = adminPhase3Store.filterVisibleCategories(
+        adminPhase3Store.enrichCategories(rawCategories)
+      );
+      const visibleFolderIds = new Set(visibleFolders.map((c) => c.category_id));
+      const seenSlugs = new Set<string>();
+      for (const folder of visibleFolders) {
+        const slug = toFolderSlug(folder.category_name);
+        if (!slug || seenSlugs.has(slug)) continue;
+        seenSlugs.add(slug);
+        const depth = adminPhase3Store.getCategoryDepth(folder.category_id, rawCategories);
+        folderEntries.push({
+          path: `/mock-tests?segment=${slug}`,
+          changefreq: 'daily',
+          priority: depth === 0 ? '0.95' : depth === 1 ? '0.90' : '0.85',
+        });
+      }
       examEntries = exams
-        .filter((e) => e.is_published)
+        .filter((e) => e.is_published && visibleFolderIds.has(e.category_id))
         .map((e) => ({
           path: `/mock-tests/${toExamSlug(e.exam_name)}`,
           lastmod: (e.created_at || today).slice(0, 10),
@@ -632,6 +665,14 @@ export function registerHotApiRoutes(app: Express): void {
     <priority>${item.priority}</priority>
   </url>`
       ),
+      ...folderEntries.map(
+        (item) => `  <url>
+    <loc>${escapeXml(`${baseUrl}${item.path}`)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${item.changefreq}</changefreq>
+    <priority>${item.priority}</priority>
+  </url>`
+      ),
       ...examEntries.map(
         (item) => `  <url>
     <loc>${escapeXml(`${baseUrl}${item.path}`)}</loc>
@@ -643,7 +684,7 @@ export function registerHotApiRoutes(app: Express): void {
     ].join('\n');
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urlsXml}

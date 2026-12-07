@@ -5,6 +5,8 @@ import {
   buildOrganizationJsonLd,
   buildWebsiteJsonLd,
   DEFAULT_KEYWORDS,
+  HOME_FAQS,
+  PE_INDIA_FAQS,
   ROUTE_SEO,
   SITE_DOMAIN,
   SITE_NAME,
@@ -93,25 +95,26 @@ function getLegacyRedirectPath(rawPath: string, originalUrl: string): string | n
   return null;
 }
 
-async function lookupExamForSeo(idOrSlug: string): Promise<ExamCatalogItem | undefined> {
-  const needle = idOrSlug.trim().toLowerCase();
-  if (!needle) return undefined;
+async function listPublishedExamsSafe(): Promise<ExamCatalogItem[]> {
   try {
     await adminPhase3Store.ensureHydrated();
     const exams = isSupabaseConfigured()
       ? await supabaseStore.listExams(false)
       : cbtStore.listExams(false);
-    return (
-      exams.find((e) => e.exam_id.toLowerCase() === needle) ??
-      exams.find((e) => toExamSlug(e.exam_name) === needle)
-    );
+    return exams.filter((e) => e.is_published);
   } catch {
-    const fallback = cbtStore.listExams(false);
-    return (
-      fallback.find((e) => e.exam_id.toLowerCase() === needle) ??
-      fallback.find((e) => toExamSlug(e.exam_name) === needle)
-    );
+    return cbtStore.listExams(false).filter((e) => e.is_published);
   }
+}
+
+async function lookupExamForSeo(idOrSlug: string): Promise<ExamCatalogItem | undefined> {
+  const needle = idOrSlug.trim().toLowerCase();
+  if (!needle) return undefined;
+  const exams = await listPublishedExamsSafe();
+  return (
+    exams.find((e) => e.exam_id.toLowerCase() === needle) ??
+    exams.find((e) => toExamSlug(e.exam_name) === needle)
+  );
 }
 
 export interface ResolvedServerSeo {
@@ -119,6 +122,77 @@ export interface ResolvedServerSeo {
   redirectTo?: string;
   config: PageSeoConfig;
   origin: string;
+  initialBodyHtml?: string;
+}
+
+function renderSemanticFallback(params: {
+  h1: string;
+  lead: string;
+  sections?: Array<{ h2: string; text: string }>;
+  links?: Array<{ href: string; label: string }>;
+  faqs?: Array<{ q: string; a: string }>;
+}): string {
+  const sectionsHtml = (params.sections ?? [])
+    .map(
+      (s) =>
+        `<section><h2>${escapeHtmlText(s.h2)}</h2><p>${escapeHtmlText(s.text)}</p></section>`
+    )
+    .join('');
+
+  const linksHtml =
+    params.links && params.links.length > 0
+      ? `<nav aria-label="Primary Physical Education India Links"><ul>${params.links
+          .map(
+            (l) =>
+              `<li><a href="${escapeHtmlAttr(l.href)}">${escapeHtmlText(l.label)}</a></li>`
+          )
+          .join('')}</ul></nav>`
+      : '';
+
+  const faqsHtml =
+    params.faqs && params.faqs.length > 0
+      ? `<section><h2>Frequently Asked Questions</h2>${params.faqs
+          .map(
+            (f) =>
+              `<article><h3>${escapeHtmlText(f.q)}</h3><p>${escapeHtmlText(f.a)}</p></article>`
+          )
+          .join('')}</section>`
+      : '';
+
+  return `<main style="max-width:960px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;color:#111827"><h1>${escapeHtmlText(params.h1)}</h1><p>${escapeHtmlText(params.lead)}</p>${sectionsHtml}${linksHtml}${faqsHtml}</main>`;
+}
+
+const CORE_NAV_LINKS = [
+  { href: '/physical-education-india', label: 'Physical Education in India — Complete Guide' },
+  { href: '/mock-tests', label: 'Physical Education Mock Tests India' },
+  { href: '/mock-tests?segment=up-tgt', label: 'UP TGT Physical Education Test Series (+3 / -1)' },
+  { href: '/mock-tests?segment=topic-wise-test', label: 'UP TGT Topic Wise Physical Education Tests' },
+  { href: '/mock-tests?segment=full-mock-test', label: 'UP TGT Full Mock Tests Physical Education' },
+  { href: '/mock-tests?segment=practice-set', label: 'UP TGT Physical Education Practice Sets' },
+  { href: '/physical-education-exams', label: 'Physical Education Competitive Exams & Syllabus India' },
+  { href: '/practice-questions', label: 'Physical Education Bilingual Practice MCQs' },
+  { href: '/about-us', label: 'About The Physical Education India & Founder Khilesh Sethiya' },
+];
+
+async function listVisibleCategoriesSafe() {
+  try {
+    await adminPhase3Store.ensureHydrated();
+    const raw = isSupabaseConfigured()
+      ? await supabaseStore.listCategories()
+      : cbtStore.listCategories();
+    return adminPhase3Store.filterVisibleCategories(adminPhase3Store.enrichCategories(raw));
+  } catch {
+    return adminPhase3Store.filterVisibleCategories(
+      adminPhase3Store.enrichCategories(cbtStore.listCategories())
+    );
+  }
+}
+
+function toFolderSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo> {
@@ -136,28 +210,207 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
   }
 
   if (rawPath === '/') {
-    return { statusCode: 200, config: ROUTE_SEO.home, origin };
+    const [publishedExams, visibleFolders] = await Promise.all([
+      listPublishedExamsSafe(),
+      listVisibleCategoriesSafe(),
+    ]);
+    const visibleFolderIds = new Set(visibleFolders.map((c) => c.category_id));
+    const visibleExams = publishedExams.filter((e) => visibleFolderIds.has(e.category_id));
+    const liveFolderLinks = visibleFolders.slice(0, 12).map((f) => ({
+      href: `/mock-tests?segment=${toFolderSlug(f.category_name)}`,
+      label: `${f.category_name} — Physical Education Mock Tests`,
+    }));
+    const topLinks = [
+      { href: '/physical-education-india', label: 'Physical Education in India — Complete Guide' },
+      { href: '/mock-tests', label: 'Physical Education Mock Tests India' },
+      ...liveFolderLinks,
+      { href: '/physical-education-exams', label: 'Physical Education Competitive Exams & Syllabus India' },
+      { href: '/practice-questions', label: 'Physical Education Bilingual Practice MCQs' },
+      { href: '/about-us', label: 'About The Physical Education India & Founder Khilesh Sethiya' },
+      ...visibleExams.slice(0, 12).map((e) => ({
+        href: `/mock-tests/${toExamSlug(e.exam_name)}`,
+        label: `${e.exam_name} (${e.question_count} Bilingual MCQs)`,
+      })),
+    ];
+    const itemListJsonLd: Record<string, unknown> = {
+      '@type': 'ItemList',
+      name: 'Physical Education India Featured CBT Mock Tests',
+      numberOfItems: Math.min(12, visibleExams.length),
+      itemListElement: visibleExams.slice(0, 12).map((e, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: e.exam_name,
+        url: `${origin}/mock-tests/${toExamSlug(e.exam_name)}`,
+      })),
+    };
+    return {
+      statusCode: 200,
+      config: {
+        ...ROUTE_SEO.home,
+        extraJsonLd: [...(ROUTE_SEO.home.extraJsonLd ?? []), itemListJsonLd],
+      },
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Physical Education India – Real CBT Mock Test Series for UP TGT, UGC NET, KVS, NVS & B.P.Ed.',
+        lead: 'The Physical Education (thephysicaleducation.in) is India’s first dedicated Physical Education Computer-Based Test (CBT) platform featuring bilingual mock tests and 2,260+ verified MCQs in English and Hindi.',
+        sections: [
+          {
+            h2: 'Structured Physical Education Exam Folders (+3 / -1 Pattern)',
+            text: `Prepare systematically across ${visibleFolders.map((f) => f.category_name).join(', ')}.`,
+          },
+          {
+            h2: 'All-India Physical Education Competitive Exam Preparation',
+            text: 'Built by UGC NET qualified educator Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar) for UP TGT, UP PGT, LT Grade, NTA UGC NET Paper 2, State SET, KVS TGT, NVS PGT, DSSSB PET, EMRS, RPSC PTI, HTET, and B.P.Ed./M.P.Ed./CUET PG entrances across India.',
+          },
+        ],
+        links: topLinks,
+        faqs: HOME_FAQS,
+      }),
+    };
+  }
+
+  if (rawPath === '/physical-education-india') {
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.physical_education_india,
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Physical Education in India – History, Courses, Top Institutes, Government Exams & Careers',
+        lead: 'The definitive guide to Physical Education India covering NCTE-recognized B.P.Ed. & M.P.Ed. degrees, premier institutes (LNIPE Gwalior, NSNIS Patiala, SAI, YMCA Chennai, IGIPESS), and all central and state recruitment exams.',
+        sections: [
+          {
+            h2: 'Evolution & Premier Institutions of Physical Education in India',
+            text: 'From YMCA College of Physical Education Chennai (1920) and HVPM Amravati to LNIPE Gwalior (1957), NSNIS Patiala (1961), and Sports Authority of India (SAI, 1984), India has built a nationally recognized sports science and physical education ecosystem.',
+          },
+          {
+            h2: 'Degrees, Teacher Eligibility & Government Jobs in Physical Education India',
+            text: 'Explore D.P.Ed., B.P.E.S., B.P.Ed., M.P.Ed., and Ph.D. pathways leading to government roles via UP TGT/PGT, UP LT Grade, KVS TGT, NVS PGT, DSSSB PET, EMRS, RPSC Rajasthan PTI, HTET, and NTA UGC NET Assistant Professor.',
+          },
+        ],
+        links: CORE_NAV_LINKS,
+        faqs: PE_INDIA_FAQS,
+      }),
+    };
   }
 
   if (rawPath === '/mock-tests') {
-    const segment = typeof req.query.segment === 'string' ? req.query.segment.toLowerCase() : '';
-    if (segment === 'up-tgt') {
-      return { statusCode: 200, config: ROUTE_SEO.up_tgt_segment, origin };
+    const segment = typeof req.query.segment === 'string' ? req.query.segment.trim().toLowerCase() : '';
+    const [publishedExams, visibleFolders] = await Promise.all([
+      listPublishedExamsSafe(),
+      listVisibleCategoriesSafe(),
+    ]);
+    const visibleFolderIds = new Set(visibleFolders.map((c) => c.category_id));
+    let filteredExams = publishedExams.filter((e) => visibleFolderIds.has(e.category_id));
+    const matchedFolder = segment
+      ? visibleFolders.find(
+          (f) =>
+            f.category_id.toLowerCase() === segment ||
+            toFolderSlug(f.category_name) === toFolderSlug(segment)
+        )
+      : undefined;
+
+    if (matchedFolder) {
+      const allowedIds = adminPhase3Store.getCategoryFilterIds(
+        matchedFolder.category_id,
+        visibleFolders
+      );
+      filteredExams = filteredExams.filter((e) => allowedIds.has(e.category_id));
     }
-    if (segment === 'mock-tests') {
-      return { statusCode: 200, config: ROUTE_SEO.mock_tests_segment, origin };
+
+    let cfg: PageSeoConfig = ROUTE_SEO.mock_tests;
+    if (segment === 'up-tgt') cfg = ROUTE_SEO.up_tgt_segment;
+    else if (segment === 'topic-wise-test') cfg = ROUTE_SEO.topic_wise_segment;
+    else if (segment === 'full-mock-test') cfg = ROUTE_SEO.full_mock_segment;
+    else if (segment === 'practice-set') cfg = ROUTE_SEO.practice_set_segment;
+    else if (segment === 'mock-tests') cfg = ROUTE_SEO.mock_tests_segment;
+    else if (matchedFolder) {
+      const slug = toFolderSlug(matchedFolder.category_name);
+      cfg = {
+        title: `${matchedFolder.category_name} – Physical Education India Bilingual Mock Tests`,
+        description:
+          matchedFolder.description ||
+          `Practice ${matchedFolder.category_name} bilingual Physical Education CBT mock tests in English and Hindi on The Physical Education India.`,
+        path: `/mock-tests?segment=${slug}`,
+        keywords: `${matchedFolder.category_name} Physical Education MCQs, Physical Education India mock test, UP TGT Physical Education ${matchedFolder.category_name}, bilingual CBT test`,
+        breadcrumbs: [
+          { name: 'Home', path: '/' },
+          { name: 'Mock Tests', path: '/mock-tests' },
+          { name: matchedFolder.category_name, path: `/mock-tests?segment=${slug}` },
+        ],
+      };
     }
-    return { statusCode: 200, config: ROUTE_SEO.mock_tests, origin };
+
+    const itemListJsonLd: Record<string, unknown> = {
+      '@type': 'ItemList',
+      name: cfg.title,
+      numberOfItems: filteredExams.length,
+      itemListElement: filteredExams.slice(0, 50).map((e, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: e.exam_name,
+        url: `${origin}/mock-tests/${toExamSlug(e.exam_name)}`,
+      })),
+    };
+
+    return {
+      statusCode: 200,
+      config: {
+        ...cfg,
+        extraJsonLd: [...(cfg.extraJsonLd ?? []), itemListJsonLd],
+      },
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: cfg.title,
+        lead: cfg.description,
+        links: [
+          ...visibleFolders.map((f) => ({
+            href: `/mock-tests?segment=${toFolderSlug(f.category_name)}`,
+            label: `${f.category_name} Folder`,
+          })),
+          ...filteredExams.map((e) => ({
+            href: `/mock-tests/${toExamSlug(e.exam_name)}`,
+            label: `${e.exam_name} — ${e.question_count} MCQs, ${e.duration_minutes} min`,
+          })),
+        ],
+      }),
+    };
   }
 
   if (rawPath === '/practice-questions') {
-    return { statusCode: 200, config: ROUTE_SEO.practice_questions, origin };
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.practice_questions,
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Physical Education Practice Questions India – 2,260+ Bilingual MCQs',
+        lead: ROUTE_SEO.practice_questions.description,
+        links: CORE_NAV_LINKS,
+      }),
+    };
   }
   if (rawPath === '/physical-education-exams') {
-    return { statusCode: 200, config: ROUTE_SEO.physical_education_exams, origin };
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.physical_education_exams,
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Physical Education Competitive Exams in India – Syllabus & Preparation Roadmap',
+        lead: ROUTE_SEO.physical_education_exams.description,
+        links: CORE_NAV_LINKS,
+      }),
+    };
   }
   if (rawPath === '/about-us') {
-    return { statusCode: 200, config: ROUTE_SEO.about_us, origin };
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.about_us,
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'About The Physical Education India – Founded by Khilesh Sethiya',
+        lead: ROUTE_SEO.about_us.description,
+        links: CORE_NAV_LINKS,
+      }),
+    };
   }
   if (rawPath === '/contact-us') {
     return { statusCode: 200, config: ROUTE_SEO.contact_us, origin };
@@ -198,7 +451,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
     return {
       statusCode: 200,
       config: {
-        title: 'Exam Instructions – The Physical Education',
+        title: 'Exam Instructions – The Physical Education India',
         description: 'Review marking rules, timing, and guidelines before starting your CBT mock test.',
         path: rawPath,
         robots: 'noindex, nofollow',
@@ -216,13 +469,15 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
       const isPaid = Boolean(meta.is_paid) && Number(meta.price_inr ?? 0) > 0;
       const priceInr = isPaid ? Math.max(1, Number(meta.price_inr ?? 21)) : 0;
-      const isUpTgt = exam.category_name.toLowerCase().includes('up tgt');
+      const isUpTgt =
+        exam.category_name.toLowerCase().includes('up tgt') ||
+        exam.exam_name.toLowerCase().includes('up tgt');
       const canonicalPath = `/mock-tests/${slug}`;
       const sectionNames = exam.sections.slice(0, 3).map((s) => s.section_name).join(', ');
       const shortDesc = sectionNames
         ? `Covers ${sectionNames}.`
-        : `${exam.category_name} bilingual CBT mock test.`;
-      const description = `${shortDesc} ${exam.question_count} questions, ${exam.duration_minutes} minutes, English & Hindi.`.slice(
+        : `${exam.category_name} bilingual Physical Education CBT mock test.`;
+      const description = `${shortDesc} ${exam.question_count} MCQs, ${exam.duration_minutes} minutes, English & Hindi CBT on The Physical Education India.`.slice(
         0,
         160
       );
@@ -230,11 +485,12 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       return {
         statusCode: 200,
         config: {
-          title: `${exam.exam_name} – The Physical Education`,
+          title: `${exam.exam_name} – Physical Education India CBT`,
           description,
           path: canonicalPath,
+          keywords: `${exam.exam_name}, ${exam.category_name} Physical Education mock test, Physical Education India CBT, UP TGT Physical Education bilingual MCQ`,
           ogImage: isUpTgt ? '/og-up-tgt.jpg' : '/og-cover.jpg',
-          ogImageAlt: `${exam.exam_name} — ${exam.category_name} Bilingual CBT Mock Test`,
+          ogImageAlt: `${exam.exam_name} — ${exam.category_name} Bilingual CBT Mock Test India`,
           breadcrumbs: [
             { name: 'Home', path: '/' },
             { name: 'Mock Tests', path: '/mock-tests' },
@@ -259,15 +515,20 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
           ],
         },
         origin,
+        initialBodyHtml: renderSemanticFallback({
+          h1: `${exam.exam_name} – Physical Education India Bilingual CBT Mock Test`,
+          lead: description,
+          links: CORE_NAV_LINKS,
+        }),
       };
     }
 
     return {
       statusCode: 200,
       config: {
-        title: 'Physical Education Mock Test – The Physical Education',
+        title: 'Physical Education Mock Test – The Physical Education India',
         description:
-          'Attempt bilingual Physical Education CBT mock tests on The Physical Education with server-verified scoring and post-submission explanations.',
+          'Attempt bilingual Physical Education CBT mock tests on The Physical Education India with server-verified scoring and post-submission explanations.',
         path: rawPath,
       },
       origin,
@@ -317,7 +578,7 @@ export function injectSeoIntoHtml(
     : `${origin}${ogImagePath.startsWith('/') ? ogImagePath : `/${ogImagePath}`}`;
   const ogImageAlt =
     config.ogImageAlt ||
-    'The Physical Education — India’s First Physical Education CBT Mock Test Series';
+    'Physical Education India — The Physical Education Real CBT Mock Test Series';
 
   const graph: Record<string, unknown>[] = [
     buildOrganizationJsonLd(origin),
@@ -352,6 +613,18 @@ export function injectSeoIntoHtml(
     /<link\s+rel="canonical"[^>]*>/i,
     `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`
   );
+  if (!robots.startsWith('noindex')) {
+    out = upsertHeadRegex(
+      out,
+      /<link\s+rel="alternate"\s+hreflang="en-IN"[^>]*>/i,
+      `<link rel="alternate" hreflang="en-IN" href="${escapeHtmlAttr(canonicalUrl)}" />`
+    );
+    out = upsertHeadRegex(
+      out,
+      /<link\s+rel="alternate"\s+hreflang="x-default"[^>]*>/i,
+      `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(canonicalUrl)}" />`
+    );
+  }
   out = upsertHeadRegex(
     out,
     /<meta\s+property="og:site_name"[^>]*>/i,
@@ -418,6 +691,13 @@ export function injectSeoIntoHtml(
     /<script\s+id="tpe-jsonld"[^>]*>[\s\S]*?<\/script>/i,
     jsonLdScript
   );
+
+  if (resolved.initialBodyHtml) {
+    out = out.replace(
+      /<div\s+id="root"><\/div>/i,
+      `<div id="root">${resolved.initialBodyHtml}</div>`
+    );
+  }
 
   return out;
 }

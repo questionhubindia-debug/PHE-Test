@@ -22,6 +22,9 @@ export interface ExamCategory {
   category_id: string;
   category_name: string;
   description: string;
+  parent_category_id?: string | null;
+  display_order?: number;
+  is_visible?: boolean;
 }
 
 // Table 3: exams

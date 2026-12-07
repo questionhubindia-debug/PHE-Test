@@ -49,6 +49,7 @@ interface PersistedData {
   credentials: StoredCredential[];
   claimed_admin_user_id: string | null;
   up_tgt_migrated_v2?: boolean;
+  catalog_reset_uptgt_subfolders_v5?: boolean;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -241,148 +242,22 @@ class CbtStore {
       (q) => !deprecatedQuestions.has(q.question_id)
     );
 
-    const legacyCatSet = new Set<string>(LEGACY_CATEGORY_IDS);
-    const hasLegacyCategories = this.state.db.exam_categories.some(
-      (c) =>
-        legacyCatSet.has(c.category_id) ||
-        (c.category_id === IDS.categories.mockTests && c.category_name === 'Physical Education')
-    );
-
-    if (hasLegacyCategories) {
-      const mockCat = this.state.db.exam_categories.find(
-        (c) => c.category_id === IDS.categories.mockTests
-      );
-      const mockSeed = seed.exam_categories.find((c) => c.category_id === IDS.categories.mockTests);
-      if (mockCat && mockSeed) {
-        mockCat.category_name = mockSeed.category_name;
-        mockCat.description = mockSeed.description;
-      } else if (mockSeed) {
-        this.state.db.exam_categories.push(mockSeed);
-      }
-      for (const exam of this.state.db.exams) {
-        if (legacyCatSet.has(exam.category_id)) {
-          exam.category_id = exam.exam_name.toLowerCase().includes('history of physical education')
-            ? IDS.categories.mockTests
-            : IDS.categories.upTgt;
-        }
-      }
-      this.state.db.exam_categories = this.state.db.exam_categories.filter(
-        (c) => !legacyCatSet.has(c.category_id)
-      );
-      changed = true;
-    }
-
-    if (!this.state.up_tgt_migrated_v2) {
-      const upgradedExamIds = new Set<string>();
-      for (const exam of this.state.db.exams) {
-        const isHistory = exam.exam_name.toLowerCase().includes('history of physical education');
-        const desiredCat = isHistory ? IDS.categories.mockTests : IDS.categories.upTgt;
-        if (exam.category_id !== desiredCat) {
-          exam.category_id = desiredCat;
-          changed = true;
-        }
-        if (!isHistory) {
-          upgradedExamIds.add(exam.exam_id);
-        }
-      }
-      const countsByExam = new Map<string, number>();
-      for (const map of this.state.db.exam_question_map) {
-        countsByExam.set(map.exam_id, (countsByExam.get(map.exam_id) ?? 0) + 1);
-        if (upgradedExamIds.has(map.exam_id) && map.marks === 1 && map.negative_marks === 0.25) {
-          map.marks = 3;
-          map.negative_marks = 1;
-          changed = true;
-        }
-      }
-      for (const exam of this.state.db.exams) {
-        if (upgradedExamIds.has(exam.exam_id)) {
-          const sum = this.state.db.exam_question_map
-            .filter((m) => m.exam_id === exam.exam_id)
-            .reduce((acc, m) => acc + Number(m.marks || 0), 0);
-          if (sum > 0 && exam.total_marks !== sum) {
-            exam.total_marks = sum;
-            changed = true;
-          }
-          const nextInst = exam.instructions
-            .replace(/\+1 mark(s)?/gi, '+3 marks')
-            .replace(/-0\.25 negative mark(ing)?/gi, '-1 negative marking');
-          if (nextInst !== exam.instructions) {
-            exam.instructions = nextInst;
-            changed = true;
-          }
-        }
-      }
+    if (!this.state.catalog_reset_uptgt_subfolders_v5) {
+      this.state.db.attempt_answers = [];
+      this.state.db.exam_attempts = [];
+      this.state.db.exam_question_map = [];
+      this.state.db.exam_sections = [];
+      this.state.db.exams = [];
+      this.state.db.question_answer_key = [];
+      this.state.db.question_options = [];
+      this.state.db.questions = [];
+      this.state.db.exam_categories = [...seed.exam_categories];
       this.state.up_tgt_migrated_v2 = true;
+      this.state.catalog_reset_uptgt_subfolders_v5 = true;
       changed = true;
-    }
-
-    const existingCategoryIds = new Set(this.state.db.exam_categories.map((c) => c.category_id));
-    for (const cat of seed.exam_categories) {
-      if (!existingCategoryIds.has(cat.category_id)) {
-        this.state.db.exam_categories.push(cat);
-        changed = true;
-      }
-    }
-
-    const existingExamsById = new Map(this.state.db.exams.map((e) => [e.exam_id, e]));
-    for (const exam of seed.exams) {
-      const existingExam = existingExamsById.get(exam.exam_id);
-      if (!existingExam) {
-        this.state.db.exams.unshift(exam);
-        changed = true;
-      } else if (
-        existingExam.exam_name !== exam.exam_name ||
-        existingExam.instructions !== exam.instructions ||
-        existingExam.created_at !== exam.created_at
-      ) {
-        existingExam.exam_name = exam.exam_name;
-        existingExam.instructions = exam.instructions;
-        existingExam.created_at = exam.created_at;
-        changed = true;
-      }
-    }
-
-    const existingSectionIds = new Set(this.state.db.exam_sections.map((s) => s.section_id));
-    for (const sec of seed.exam_sections) {
-      if (!existingSectionIds.has(sec.section_id)) {
-        this.state.db.exam_sections.push(sec);
-        changed = true;
-      }
-    }
-
-    const existingQuestionIds = new Set(this.state.db.questions.map((q) => q.question_id));
-    for (const q of seed.questions) {
-      if (!existingQuestionIds.has(q.question_id)) {
-        this.state.db.questions.push(q);
-        changed = true;
-      }
-    }
-
-    const existingOptionIds = new Set(this.state.db.question_options.map((o) => o.option_id));
-    for (const opt of seed.question_options) {
-      if (!existingOptionIds.has(opt.option_id)) {
-        this.state.db.question_options.push(opt);
-        changed = true;
-      }
-    }
-
-    const existingKeyIds = new Set(this.state.db.question_answer_key.map((k) => k.question_id));
-    for (const key of seed.question_answer_key) {
-      if (!existingKeyIds.has(key.question_id)) {
-        this.state.db.question_answer_key.push(key);
-        changed = true;
-      }
-    }
-
-    const existingMappings = new Set(
-      this.state.db.exam_question_map.map((m) => `${m.exam_id}:${m.question_id}`)
-    );
-    for (const map of seed.exam_question_map) {
-      const composite = `${map.exam_id}:${map.question_id}`;
-      if (!existingMappings.has(composite)) {
-        this.state.db.exam_question_map.push(map);
-        changed = true;
-      }
+    } else if (this.state.db.exam_categories.length === 0) {
+      this.state.db.exam_categories = [...seed.exam_categories];
+      changed = true;
     }
 
     if (changed) {

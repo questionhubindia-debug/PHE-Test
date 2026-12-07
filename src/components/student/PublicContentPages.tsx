@@ -21,6 +21,7 @@ import {
   Target,
   Zap,
 } from 'lucide-react';
+import { PE_INDIA_FAQS } from '../../lib/seo.ts';
 
 export type LegalDocKind =
   | 'privacy_policy'
@@ -514,6 +515,275 @@ export function PhysicalEducationExamsPage({ onNavigate }: { onNavigate: (path: 
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#8A1C7C] transition hover:bg-[#FDF2FA] whitespace-nowrap"
             >
               Open Mock Test Series
+              <ArrowRight className="h-4 w-4" />
+            </SpaLink>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 2B. PHYSICAL EDUCATION IN INDIA PILLAR GUIDE (/physical-education-india)
+ * ============================================================================ */
+
+const INDIA_INSTITUTES = [
+  {
+    year: '1920',
+    name: 'YMCA College of Physical Education, Chennai',
+    detail: 'Founded by H.C. Buck, recognized as the first formal Physical Education training college in India.',
+  },
+  {
+    year: '1914 / 1924',
+    name: 'HVPM (Hanuman Vyayam Prasarak Mandal), Amravati',
+    detail: 'Pioneering institution preserving indigenous Indian physical culture, Akhara traditions, and teacher training.',
+  },
+  {
+    year: '1957',
+    name: 'LNIPE Gwalior (Lakshmibai National Institute of Physical Education)',
+    detail: 'India’s premier Deemed University dedicated exclusively to B.P.Ed., M.P.Ed., sports science, and doctoral research.',
+  },
+  {
+    year: '1961',
+    name: 'NSNIS Patiala (Netaji Subhas National Institute of Sports)',
+    detail: 'Asia’s largest sports coaching institute offering the prestigious Diploma in Sports Coaching across Olympic disciplines.',
+  },
+  {
+    year: '1984',
+    name: 'Sports Authority of India (SAI)',
+    detail: 'Apex national body under the Ministry of Youth Affairs & Sports overseeing National Centres of Excellence and Khelo India.',
+  },
+  {
+    year: 'DU / BHU',
+    name: 'IGIPESS (Delhi University) & BHU Varanasi',
+    detail: 'Leading central university departments admitting students to B.P.Ed. & M.P.Ed. via CUET PG (COQP18) and physical proficiency tests.',
+  },
+];
+
+const INDIA_DEGREE_PATHWAYS = [
+  {
+    degree: 'D.P.Ed. (Diploma in Physical Education)',
+    duration: '2 Years · After 10+2',
+    eligibility: 'Qualifies candidates for Primary / Elementary School Physical Training Instructor (PTI) & State PET posts.',
+  },
+  {
+    degree: 'B.P.E.S. (Bachelor of Physical Education & Sports)',
+    duration: '3 Years · Undergraduate',
+    eligibility: 'Foundational sports science and physical education degree leading toward B.P.Ed. or M.P.Ed. progression.',
+  },
+  {
+    degree: 'B.P.Ed. (Bachelor of Physical Education)',
+    duration: '2 Years · NCTE Recognized',
+    eligibility: 'Core statutory qualification for TGT Physical Education (UP TGT, KVS, NVS, DSSSB PET, EMRS, RPSC PTI).',
+  },
+  {
+    degree: 'M.P.Ed. & Ph.D. in Physical Education',
+    duration: '2 Years PG / Doctoral',
+    eligibility: 'Required for PGT Physical Education, NTA UGC NET / State SET, College Director of Physical Education, and Assistant Professor.',
+  },
+];
+
+const INDIA_RECRUITMENT_MATRIX = [
+  {
+    exam: 'UP TGT & UP PGT Physical Education',
+    body: 'UPSESSB / UPESSC · Uttar Pradesh',
+    pattern: '125 MCQs · +3 / -1 Marking · Bilingual',
+    href: '/mock-tests?segment=up-tgt',
+    cta: 'Open UP TGT Folder',
+  },
+  {
+    exam: 'NTA UGC NET & State SET (Paper 2)',
+    body: 'National Testing Agency (NTA)',
+    pattern: '100 MCQs · 10 Units · Assistant Professor & JRF',
+    href: '/physical-education-exams',
+    cta: 'View 10-Unit Guide',
+  },
+  {
+    exam: 'KVS TGT, NVS PGT & EMRS Physical Education',
+    body: 'Central Autonomous School Bodies',
+    pattern: 'Subject CBT + Pedagogy · Bilingual',
+    href: '/mock-tests?segment=full-mock-test',
+    cta: 'Practice Full Mocks',
+  },
+  {
+    exam: 'DSSSB PET, RPSC Rajasthan PTI & HTET',
+    body: 'State Subordinate & Education Boards',
+    pattern: 'Sports Science, Rules, Anatomy & Training MCQs',
+    href: '/mock-tests?segment=topic-wise-test',
+    cta: 'Practice Topic Tests',
+  },
+  {
+    exam: 'B.P.Ed., M.P.Ed. & CUET PG (COQP18)',
+    body: 'NTA / LNIPE / Central Universities',
+    pattern: '75–100 Domain MCQs · Bilingual CBT',
+    href: '/mock-tests?segment=practice-set',
+    cta: 'Solve Practice Sets',
+  },
+];
+
+export function PhysicalEducationIndiaPage({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <div className="bg-[#F7F8FC] text-[#111827]">
+      {/* Hero */}
+      <section className="border-b border-[#E5E7EB] bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
+            Authoritative National Reference · thephysicaleducation.in
+          </p>
+          <h1 className="mt-3 max-w-4xl text-3xl font-bold tracking-[-0.03em] text-[#1A1D3D] sm:text-4xl lg:text-[42px] lg:leading-[1.1]">
+            Physical Education in India: History, Courses, Top Institutes &amp; Competitive Exams
+          </h1>
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#4B5563]">
+            Everything Physical Education students, teachers, and government exam aspirants across India need—from NCTE-approved B.P.Ed. &amp; M.P.Ed. pathways and premier institutions (LNIPE, NSNIS, SAI) to bilingual CBT mock tests for UP TGT, UGC NET, KVS, NVS, DSSSB PET, and RPSC PTI.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <SpaLink
+              href="/mock-tests?segment=up-tgt"
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#8A1C7C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6E1463]"
+            >
+              Start UP TGT CBT Mock Tests
+              <ArrowRight className="h-4 w-4" />
+            </SpaLink>
+            <SpaLink
+              href="/mock-tests?segment=topic-wise-test"
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C]"
+            >
+              Topic Wise Tests (8 Subjects)
+            </SpaLink>
+            <SpaLink
+              href="/practice-questions"
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-5 py-2.5 text-sm font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C]"
+            >
+              2,260+ Bilingual MCQs
+            </SpaLink>
+          </div>
+        </div>
+      </section>
+
+      {/* Premier Institutions & History in India */}
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#2563EB]">
+          History &amp; Institutional Foundations
+        </p>
+        <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-3xl">
+          Evolution &amp; Premier Physical Education Institutions in India
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4B5563]">
+          Under NEP 2020 and the Khelo India / Fit India missions, Physical Education in India has expanded from school drill instruction into an evidence-based discipline integrating Exercise Physiology, Sports Biomechanics, Sports Psychology, and Sports Medicine.
+        </p>
+
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {INDIA_INSTITUTES.map((inst) => (
+            <article
+              key={inst.name}
+              className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_2px_10px_rgba(26,29,61,0.03)]"
+            >
+              <span className="font-mono text-xs font-bold text-[#8A1C7C]">{inst.year}</span>
+              <h3 className="mt-1.5 text-base font-bold text-[#1A1D3D]">{inst.name}</h3>
+              <p className="mt-2 text-[13px] leading-relaxed text-[#4B5563]">{inst.detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Degrees & NCTE Eligibility */}
+      <section className="border-t border-[#E5E7EB] bg-white py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A1C7C]">
+            Academic Pathways &amp; Teacher Eligibility
+          </p>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-3xl">
+            Physical Education Courses &amp; Degrees in India
+          </h2>
+          <div className="mt-7 grid gap-4 sm:grid-cols-2">
+            {INDIA_DEGREE_PATHWAYS.map((item) => (
+              <div
+                key={item.degree}
+                className="rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-5"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-base font-bold text-[#1A1D3D]">{item.degree}</h3>
+                  <span className="text-xs font-semibold text-[#2563EB]">{item.duration}</span>
+                </div>
+                <p className="mt-2 text-[13px] leading-relaxed text-[#4B5563]">{item.eligibility}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Government Exams & Direct CBT Practice Matrix */}
+      <section className="border-t border-[#E5E7EB] bg-[#F7F8FC] py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#0F766E]">
+            All-India Government Recruitment &amp; Entrances
+          </p>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-3xl">
+            Top Physical Education Exams in India &amp; Bilingual CBT Test Series
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm text-[#4B5563]">
+            Practice authentic NTA-style Computer-Based Tests in English &amp; हिन्दी with server-verified +3 / -1 scoring and post-exam explanations.
+          </p>
+
+          <div className="mt-7 space-y-3.5">
+            {INDIA_RECRUITMENT_MATRIX.map((row) => (
+              <div
+                key={row.exam}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-[#8A1C7C]">{row.body}</div>
+                  <h3 className="mt-0.5 text-base font-bold text-[#1A1D3D]">{row.exam}</h3>
+                  <p className="mt-1 text-xs text-[#4B5563]">{row.pattern}</p>
+                </div>
+                <SpaLink
+                  href={row.href}
+                  onNavigate={onNavigate}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2 text-xs font-semibold text-[#8A1C7C] transition hover:bg-[#8A1C7C] hover:text-white whitespace-nowrap"
+                >
+                  {row.cta}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </SpaLink>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* India Physical Education FAQs */}
+      <section className="border-t border-[#E5E7EB] bg-white py-12 sm:py-16">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-3xl">
+            Frequently Asked Questions — Physical Education in India
+          </h2>
+          <div className="mt-6 space-y-4">
+            {PE_INDIA_FAQS.map((faq) => (
+              <article key={faq.q} className="rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-5">
+                <h3 className="text-base font-bold text-[#1A1D3D]">{faq.q}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">{faq.a}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#8A1C7C] via-[#5E1A75] to-[#1A1D3D] p-7 text-white sm:flex-row">
+            <div>
+              <h3 className="text-xl font-bold tracking-[-0.02em]">
+                Start Practicing on India’s First Physical Education CBT Platform
+              </h3>
+              <p className="mt-1 text-sm text-white/85">
+                Access 39 live bilingual tests across Topic Wise Tests, Full Mock Tests, and Practice Sets.
+              </p>
+            </div>
+            <SpaLink
+              href="/mock-tests"
+              onNavigate={onNavigate}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#8A1C7C] transition hover:bg-[#FDF2FA] whitespace-nowrap"
+            >
+              Explore All Mock Tests
               <ArrowRight className="h-4 w-4" />
             </SpaLink>
           </div>

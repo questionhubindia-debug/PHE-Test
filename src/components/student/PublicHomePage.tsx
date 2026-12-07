@@ -52,58 +52,73 @@ import posterKvsNvs from '../../assets/images/poster_kvs_nvs_entrances_179655340
 const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 
 const TRENDING_LINKS = [
+  { label: 'Physical Education India', href: '/physical-education-india' },
   { label: 'UP TGT (+3 / -1)', href: '/mock-tests?segment=up-tgt' },
-  { label: 'Mock Tests Bank', href: '/mock-tests?segment=mock-tests' },
-  { label: '125-Q Bilingual CBT Mock', href: '/mock-tests?segment=mock-tests' },
+  { label: 'Topic Wise Test', href: '/mock-tests?segment=topic-wise-test' },
+  { label: 'Full Mock Test', href: '/mock-tests?segment=full-mock-test' },
+  { label: 'Practice Set', href: '/mock-tests?segment=practice-set' },
   { label: 'UGC NET PE Paper 2', href: '/physical-education-exams' },
-  { label: 'KVS & NVS TGT/PGT PE', href: '/mock-tests?segment=mock-tests&search=KVS' },
-  { label: 'DSSSB PET', href: '/mock-tests?segment=mock-tests&search=DSSSB' },
+  { label: 'KVS & NVS TGT/PGT PE', href: '/physical-education-exams' },
   { label: 'B.P.Ed. & M.P.Ed. Entrance', href: '/physical-education-exams' },
   { label: 'Topic-Wise PE MCQs', href: '/practice-questions' },
 ];
 
 const EXAM_TRACK_PACKAGES = [
   {
-    badge: 'Primary Focus · +3 / -1',
-    title: 'UP TGT Physical Education',
-    subtitle: 'Dedicated UP TGT Examination Segment',
-    accentBorder: 'border-t-[#8A1C7C]',
+    badge: 'UP TGT · 01',
+    badgeColor: 'text-[#8A1C7C]',
+    title: 'Topic Wise Test',
+    subtitle: 'Chapter & Unit-Focused UP TGT Drills',
     bullets: [
-      'Official +3 marks per question scoring',
-      '-1 negative marking accuracy drills',
+      'Official +3 / -1 UP TGT marking pattern',
+      'Subject & chapter-wise accuracy building',
       'Bilingual English & हिन्दी CBT interface',
+      'Instant solutions & weak-topic review',
+    ],
+    ctaLabel: 'Open Topic Wise Tests',
+    href: '/mock-tests?segment=topic-wise-test',
+  },
+  {
+    badge: 'UP TGT · 02',
+    badgeColor: 'text-[#2563EB]',
+    title: 'Full Mock Test',
+    subtitle: 'Complete 125-Question Exam Simulation',
+    bullets: [
+      'Full-length timed NTA CBT exam papers',
+      'Authentic mark-for-review question palette',
+      'Strict +3 correct / -1 negative scoring',
       'Section-wise speed & rank analytics',
     ],
-    ctaLabel: 'Open UP TGT Segment',
-    href: '/mock-tests?segment=up-tgt',
+    ctaLabel: 'Open Full Mock Tests',
+    href: '/mock-tests?segment=full-mock-test',
   },
   {
-    badge: 'All Mock Tests',
-    title: 'Consolidated PE Mock Tests Bank',
-    subtitle: 'Full-Length & Bilingual CBT Sets',
-    accentBorder: 'border-t-[#2563EB]',
+    badge: 'UP TGT · 03',
+    badgeColor: 'text-[#0F766E]',
+    title: 'Practice Set',
+    subtitle: 'Daily Speed & Accuracy Practice Sets',
     bullets: [
-      '20+ full-length bilingual CBT mock tests',
-      'UGC NET, KVS, NVS, DSSSB & PE core drills',
-      'Authentic NTA mark-for-review UI',
+      'Curated UP TGT exam-oriented MCQ sets',
+      'Rapid revision before exam day',
       'Pause, resume & detailed explanations',
+      'Mobile-friendly bilingual practice flow',
     ],
-    ctaLabel: 'Browse Mock Tests',
-    href: '/mock-tests?segment=mock-tests',
+    ctaLabel: 'Open Practice Sets',
+    href: '/mock-tests?segment=practice-set',
   },
   {
-    badge: 'Topic Practice',
-    title: 'Subject & Topic-Wise PE MCQs',
-    subtitle: 'Anatomy, Kinesiology, Training & Rules',
-    accentBorder: 'border-t-[#0F766E]',
+    badge: 'All-India PE Exams',
+    badgeColor: 'text-[#4338CA]',
+    title: 'UGC NET, KVS, NVS & B.P.Ed.',
+    subtitle: 'Complete Syllabus Guide & MCQ Practice',
     bullets: [
-      'Core foundations & history of PE',
-      'Topic-wise MCQ practice bank',
+      'Core foundations, anatomy & kinesiology',
+      'Sports training, psychology & rules',
       'Instant answer check & explanations',
-      'Mobile-friendly exam preparation flow',
+      'Structured syllabus roadmaps & guides',
     ],
-    ctaLabel: 'Practice Entrance MCQs',
-    href: '/practice-questions',
+    ctaLabel: 'Explore Exam Guides',
+    href: '/physical-education-exams',
   },
 ];
 
@@ -183,22 +198,57 @@ export function PublicHomePage({
     ? `/mock-tests/${flagshipTest.slug || flagshipTest.exam_id}`
     : '/mock-tests';
 
-  const approvedCount = data?.stats.approved_questions ?? 1333;
-  const totalLiveTests = data?.live_tests_summary?.total_live_tests ?? data?.stats.published_tests ?? 26;
-  const freeTestsCount = data?.live_tests_summary?.free_tests_count ?? 1;
+  const approvedCount = data?.stats.approved_questions ?? 0;
+  const totalLiveTests = data?.live_tests_summary?.total_live_tests ?? data?.stats.published_tests ?? 0;
+  const freeTestsCount = data?.live_tests_summary?.free_tests_count ?? 0;
   const paidTestsCount =
     data?.live_tests_summary?.paid_tests_count ?? Math.max(0, totalLiveTests - freeTestsCount);
+  const folderCounts = data?.live_tests_summary?.folder_counts ?? [];
+  const rootFolders = folderCounts.filter((f) => !f.parent_category_id);
   const upTgtFolder =
-    data?.live_tests_summary?.folder_counts.find((f) =>
-      f.category_name.toLowerCase().includes('up tgt')
-    ) ?? null;
-  const mockTestsFolder =
-    data?.live_tests_summary?.folder_counts.find(
-      (f) => f.category_name.toLowerCase() === 'mock tests'
-    ) ?? null;
-  const upTgtCount = upTgtFolder?.test_count ?? 25;
-  const mockTestsCount = mockTestsFolder?.test_count ?? 1;
+    rootFolders.find((f) => f.category_name.toLowerCase().includes('up tgt')) ??
+    rootFolders[0] ??
+    null;
+  const upTgtSubfolders = upTgtFolder
+    ? folderCounts.filter((f) => f.parent_category_id === upTgtFolder.category_id)
+    : folderCounts.filter((f) => Boolean(f.parent_category_id));
+  const extraRootFolders = upTgtFolder
+    ? rootFolders.filter((f) => f.category_id !== upTgtFolder.category_id)
+    : [];
+  const upTgtCount = upTgtFolder?.test_count ?? totalLiveTests;
   const liveTestsList = (data?.live_tests_summary?.live_tests ?? data?.latest_tests ?? []).slice(0, 4);
+
+  const normalizeFolderSlug = (name: string) =>
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const dynamicTrendingLinks = (() => {
+    if (folderCounts.length === 0) return TRENDING_LINKS;
+    const links: Array<{ label: string; href: string }> = [
+      { label: 'Physical Education India', href: '/physical-education-india' },
+    ];
+    for (const root of rootFolders) {
+      links.push({
+        label: root.category_name,
+        href: `/mock-tests?segment=${normalizeFolderSlug(root.category_name)}`,
+      });
+      const kids = folderCounts.filter((f) => f.parent_category_id === root.category_id);
+      for (const kid of kids) {
+        links.push({
+          label: kid.category_name,
+          href: `/mock-tests?segment=${normalizeFolderSlug(kid.category_name)}`,
+        });
+      }
+    }
+    links.push(
+      { label: 'UGC NET PE Paper 2', href: '/physical-education-exams' },
+      { label: 'KVS & NVS TGT/PGT PE', href: '/physical-education-exams' },
+      { label: 'Topic-Wise PE MCQs', href: '/practice-questions' }
+    );
+    return links;
+  })();
 
   const heroSlides = [
     {
@@ -207,18 +257,24 @@ export function PublicHomePage({
       gradient: 'from-[#141736] via-[#4C1566] to-[#8A1C7C]',
       posterImage: posterIndiaFirst,
       posterAlt:
-        "The Physical Education — India's 1st Physical Education CBT Platform poster featuring Real NTA CBT Format, English & Hindi, 1,333+ verified MCQs, and 26+ live mock tests",
-      eyebrow: 'India’s First Physical Education CBT Platform · English & हिन्दी',
-      highlightTop: 'India’s First Physical Education',
-      highlightAccent: 'Test Series with Real CBT Format',
+        'Physical Education India — The Physical Education Real NTA CBT Mock Test Series poster with English & Hindi support',
+      eyebrow: 'Physical Education India · Real NTA CBT Platform · English & हिन्दी',
+      highlightTop: 'Physical Education India',
+      highlightAccent: 'Real CBT Mock Test Series',
       subtitle:
-        'Built exclusively for Physical Education aspirants across India — practice UP TGT, UGC NET, KVS, NVS, DSSSB & B.P.Ed./M.P.Ed. mocks inside an authentic NTA Computer-Based Test interface.',
+        'India’s first dedicated Physical Education CBT test series platform — practice UP TGT (+3/-1), UGC NET, KVS, NVS, DSSSB, RPSC PTI & B.P.Ed./M.P.Ed. mocks in English & हिन्दी.',
       cardTitle: 'Real CBT Exam Experience',
-      cardMeta: `${totalLiveTests} Live Tests`,
+      cardMeta: totalLiveTests > 0 ? `${totalLiveTests} Live Tests` : 'Real NTA CBT Format',
       cardRows: [
-        { label: 'Live Tests', value: `${totalLiveTests} Active Mocks` },
+        {
+          label: 'Live Series',
+          value: totalLiveTests > 0 ? `${totalLiveTests} Active Mocks` : 'UP TGT Structured Series',
+        },
         { label: 'Exam Interface', value: 'Real NTA CBT UI' },
-        { label: 'Verified Bank', value: `${approvedCount}+ MCQs` },
+        {
+          label: 'Question Medium',
+          value: approvedCount > 0 ? `${approvedCount} Bilingual MCQs` : 'English & हिन्दी',
+        },
         { label: 'Scoring Engine', value: 'Server-Verified' },
       ],
       ctaLabel: 'Start Real CBT Mock Test',
@@ -232,24 +288,27 @@ export function PublicHomePage({
       gradient: 'from-[#2B0C38] via-[#6E1463] to-[#9D174D]',
       posterImage: posterUpTgt,
       posterAlt:
-        'UP TGT Physical Education Mock Test Series poster featuring +3 / -1 official marking pattern, 25 bilingual mock tests, ₹279 all-tests offer from ₹999 MRP, and ₹21 single set',
-      eyebrow: 'Primary Focus · UP TGT Physical Education Segment',
+        'UP TGT Physical Education Mock Test Series poster featuring +3 / -1 official marking pattern, Topic Wise Tests, Full Mock Tests, and Practice Sets',
+      eyebrow: 'Primary Focus · UP TGT Physical Education Folder',
       highlightTop: 'UP TGT Physical Education',
-      highlightAccent: `${upTgtCount} Bilingual Sets · +3 / -1 Marking`,
+      highlightAccent: 'Topic Wise · Full Mock · Practice Sets',
       subtitle:
-        'Dedicated UP TGT mock test series built on the official +3 marks per question and -1 negative marking pattern. Unlock single sets at ₹21 or all UP TGT tests in just ₹279 (MRP ₹999).',
+        'Dedicated UP TGT folder built on the official +3 marks per question and -1 negative marking pattern — systematically structured into Topic Wise Tests, Full Mock Tests, and Practice Sets.',
       cardTitle: 'UP TGT Test Series',
       cardMeta: '₹999 MRP · ₹279 Offer',
       cardRows: [
-        { label: 'UP TGT Sets', value: `${upTgtCount} Live Mocks` },
+        {
+          label: 'UP TGT Catalog',
+          value: upTgtCount > 0 ? `${upTgtCount} Published` : '3 Organized Folders',
+        },
+        { label: 'Subfolders', value: 'Topic · Full · Practice' },
         { label: 'Marking Scheme', value: '+3 / -1 Pattern' },
-        { label: 'Single Set', value: '₹21 per Set' },
         { label: 'Unlock All UP TGT', value: 'Just ₹279' },
       ],
-      ctaLabel: 'Open UP TGT Test Series',
+      ctaLabel: 'Open UP TGT Folder',
       ctaHref: '/mock-tests?segment=up-tgt',
-      secondaryLabel: 'Try Free 125-Q Demo',
-      secondaryHref: freeMockPath,
+      secondaryLabel: 'Browse All Subfolders',
+      secondaryHref: '/mock-tests',
     },
     {
       id: 'free-mock',
@@ -316,7 +375,10 @@ export function PublicHomePage({
       cardTitle: 'Topic-Wise Question Bank',
       cardMeta: 'Instant Answer Check',
       cardRows: [
-        { label: 'Approved Questions', value: `${approvedCount}+ Verified` },
+        {
+          label: 'Question Bank',
+          value: approvedCount > 0 ? `${approvedCount}+ Verified` : 'Bilingual PE MCQs',
+        },
         { label: 'Subject Coverage', value: `${data?.subjects.length ?? 4}+ Core Domains` },
         { label: 'Practice Mode', value: 'Instant Answer Check' },
         { label: 'Access', value: 'Free to Start' },
@@ -366,11 +428,11 @@ export function PublicHomePage({
       sub: 'Focused PE exam segments',
       items: [
         { label: 'UP TGT', tag: 'FOCUS', icon: Target, tint: 'bg-[#FDF2FA] text-[#8A1C7C]', href: '/mock-tests?segment=up-tgt' },
-        { label: 'Mock Tests', icon: Layers, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: '/mock-tests?segment=mock-tests' },
-        { label: 'Full Mock', tag: 'FREE', icon: FileText, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: freeMockPath },
-        { label: 'UGC NET', icon: GraduationCap, tint: 'bg-[#FFFBEB] text-[#D97706]', href: '/physical-education-exams' },
-        { label: 'B.P.Ed.', icon: BookOpen, tint: 'bg-[#EEF2FF] text-[#4338CA]', href: '/physical-education-exams' },
-        { label: 'M.P.Ed.', icon: Trophy, tint: 'bg-[#FEF2F2] text-[#DC2626]', href: '/physical-education-exams' },
+        { label: 'Topic Wise', icon: Layers, tint: 'bg-[#EFF6FF] text-[#2563EB]', href: '/mock-tests?segment=topic-wise-test' },
+        { label: 'Full Mock', icon: FileText, tint: 'bg-[#ECFDF5] text-[#0F766E]', href: '/mock-tests?segment=full-mock-test' },
+        { label: 'Practice Set', icon: Flame, tint: 'bg-[#FFFBEB] text-[#D97706]', href: '/mock-tests?segment=practice-set' },
+        { label: 'UGC NET', icon: GraduationCap, tint: 'bg-[#EEF2FF] text-[#4338CA]', href: '/physical-education-exams' },
+        { label: 'B.P.Ed.', icon: BookOpen, tint: 'bg-[#FEF2F2] text-[#DC2626]', href: '/physical-education-exams' },
       ],
     },
     {
@@ -424,9 +486,9 @@ export function PublicHomePage({
             Trending
           </span>
           <div className="flex items-center gap-3.5 text-[11.5px] font-medium text-[#374151] whitespace-nowrap sm:gap-4 sm:text-[12px]">
-            {TRENDING_LINKS.map((item) => (
+            {dynamicTrendingLinks.map((item) => (
               <CrawlLink
-                key={item.label}
+                key={`${item.href}-${item.label}`}
                 href={item.href}
                 onNavigate={onNavigate}
                 className="transition hover:text-[#8A1C7C]"
@@ -750,111 +812,179 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 4. Live Tests Section (Dynamic Counts + Latest Live Sets) */}
+      {/* 4. UP TGT Structured Exam Folders & Live Tests */}
       <section id="live-tests" className="pb-9 pt-1 sm:pb-12">
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#15803D] sm:text-xs">
-                Live Now · Real NTA CBT Exam Engine
+              <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#8A1C7C] sm:text-xs">
+                Structured Exam Folders · +3 / -1 Pattern
               </p>
               <h2 className="mt-1 flex flex-wrap items-baseline gap-2.5 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:mt-1.5 sm:text-[28px]">
-                <span>Live Tests Available Now</span>
-                <span className="text-base font-extrabold text-[#8A1C7C] tabular-nums sm:text-xl">
-                  {totalLiveTests} Live {totalLiveTests === 1 ? 'Test' : 'Tests'}
-                </span>
+                <span>UP TGT Physical Education Folders</span>
+                {totalLiveTests > 0 && (
+                  <span className="text-sm font-bold text-[#8A1C7C] tabular-nums sm:text-base">
+                    · {totalLiveTests} Live {totalLiveTests === 1 ? 'Test' : 'Tests'}
+                  </span>
+                )}
               </h2>
               <p className="mt-1 text-[13px] text-[#4B5563] sm:text-sm">
-                Active published mock tests ready to attempt right now across UP TGT (+3 / -1) and Mock Tests folders.
+                Systematically organized into Topic Wise Test, Full Mock Test, and Practice Set inside the UP TGT folder.
               </p>
             </div>
             <CrawlLink
-              href="/mock-tests"
+              href="/mock-tests?segment=up-tgt"
               onNavigate={onNavigate}
               className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#6E1463] sm:self-auto whitespace-nowrap shrink-0"
             >
-              <span>Browse All {totalLiveTests} Live Tests</span>
+              <span>
+                {totalLiveTests > 0 ? `Browse All ${totalLiveTests} Live Tests` : 'Open UP TGT Folder'}
+              </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </CrawlLink>
           </div>
 
-          {/* 4-Card Live Test Counter Strip */}
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-4">
-            <CrawlLink
-              href="/mock-tests"
-              onNavigate={onNavigate}
-              className="group rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#8A1C7C]/50 hover:shadow-md sm:p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6B7280]">
-                  Total Live Tests
-                </span>
-                <Timer className="h-4 w-4 shrink-0 text-[#15803D]" />
-              </div>
-              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
-                {totalLiveTests}
-              </div>
-              <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
-                {freeTestsCount} Free Demo · {paidTestsCount} Premium Sets
-              </div>
-            </CrawlLink>
+          {/* Clean Single-Elevation Folder Strip (Live Parent + Subfolders synced with Admin Panel) */}
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {upTgtFolder && (
+              <CrawlLink
+                href={`/mock-tests?segment=${normalizeFolderSlug(upTgtFolder.category_name)}`}
+                onNavigate={onNavigate}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_2px_10px_rgba(26,29,61,0.03)] transition hover:border-[#8A1C7C] hover:shadow-md sm:p-5"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#8A1C7C]">
+                      Main Exam Folder
+                    </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2FA] text-[#8A1C7C]">
+                      <Target className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <h3 className="mt-2.5 text-lg font-extrabold tracking-tight text-[#1A1D3D] group-hover:text-[#8A1C7C]">
+                    {upTgtFolder.category_name}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#6B7280]">
+                    {upTgtFolder.description ||
+                      'Complete Physical Education series on the official +3 / -1 marking scheme.'}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs font-semibold text-[#1A1D3D] tabular-nums">
+                  <span>
+                    {upTgtCount > 0
+                      ? `${upTgtCount} ${upTgtCount === 1 ? 'Test' : 'Tests'} · ${freeTestsCount} Free · ${paidTestsCount} Paid`
+                      : `${upTgtSubfolders.length} Subfolders · +3 / -1`}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#8A1C7C] transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </CrawlLink>
+            )}
 
-            <CrawlLink
-              href="/mock-tests?segment=up-tgt"
-              onNavigate={onNavigate}
-              className="group rounded-2xl border-2 border-[#8A1C7C]/25 bg-gradient-to-br from-[#FDF2FA] to-white p-4 shadow-xs transition hover:border-[#8A1C7C] hover:shadow-md sm:p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#8A1C7C]">
-                  UP TGT Live Tests
-                </span>
-                <Target className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
-              </div>
-              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
-                {upTgtCount} Tests
-              </div>
-              <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
-                +3 / -1 Marking · ₹21 Set · ₹279 All-Tests Offer
-              </div>
-            </CrawlLink>
+            {(upTgtSubfolders.length > 0
+              ? upTgtSubfolders
+              : !data
+                ? [
+                    {
+                      category_id: 'sub-1',
+                      category_name: 'Topic Wise Test',
+                      description: 'Chapter and topic-focused UP TGT Physical Education tests.',
+                      test_count: 0,
+                      question_count: 0,
+                    },
+                    {
+                      category_id: 'sub-2',
+                      category_name: 'Full Mock Test',
+                      description: 'Complete exam-pattern UP TGT full-length CBT mock tests.',
+                      test_count: 0,
+                      question_count: 0,
+                    },
+                    {
+                      category_id: 'sub-3',
+                      category_name: 'Practice Set',
+                      description: 'Structured UP TGT practice sets for daily accuracy drills.',
+                      test_count: 0,
+                      question_count: 0,
+                    },
+                  ]
+                : []
+            ).map((sub, idx) => {
+              const nestedTopicCount = folderCounts.filter(
+                (f) => f.parent_category_id === sub.category_id
+              ).length;
+              return (
+                <CrawlLink
+                  key={sub.category_id}
+                  href={`/mock-tests?segment=${normalizeFolderSlug(sub.category_name)}`}
+                  onNavigate={onNavigate}
+                  className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_2px_10px_rgba(26,29,61,0.03)] transition hover:border-[#8A1C7C] hover:shadow-md sm:p-5"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#6B7280] tabular-nums">
+                        {upTgtFolder?.category_name || 'UP TGT'} · {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F7F8FC] text-[#8A1C7C] group-hover:bg-[#FDF2FA]">
+                        <Layers className="h-4 w-4" />
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 text-lg font-extrabold tracking-tight text-[#1A1D3D] group-hover:text-[#8A1C7C]">
+                      {sub.category_name}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#6B7280]">
+                      {sub.description ||
+                        'Curated bilingual Physical Education CBT tests with detailed explanations.'}
+                    </p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs font-semibold text-[#4B5563] tabular-nums">
+                    <span>
+                      {sub.test_count > 0
+                        ? `${sub.test_count} ${sub.test_count === 1 ? 'Test' : 'Tests'} · ${
+                            nestedTopicCount > 0
+                              ? `${nestedTopicCount} Topics`
+                              : `${sub.question_count} MCQs`
+                          }`
+                        : 'Open Folder'}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#8A1C7C] transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </CrawlLink>
+              );
+            })}
 
-            <CrawlLink
-              href="/mock-tests?segment=mock-tests"
-              onNavigate={onNavigate}
-              className="group rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#2563EB]/60 hover:shadow-md sm:p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1D4ED8]">
-                  Mock Tests Folder
-                </span>
-                <Layers className="h-4 w-4 shrink-0 text-[#2563EB]" />
-              </div>
-              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
-                {mockTestsCount} {mockTestsCount === 1 ? 'Test' : 'Tests'}
-              </div>
-              <div className="mt-1 text-[11.5px] text-[#4B5563] tabular-nums">
-                {mockTestsFolder?.question_count ?? 58} Bilingual MCQs · History of PE
-              </div>
-            </CrawlLink>
-
-            <CrawlLink
-              href="/practice-questions"
-              onNavigate={onNavigate}
-              className="group rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#0F766E]/60 hover:shadow-md sm:p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F766E]">
-                  Verified Bilingual MCQs
-                </span>
-                <HelpCircle className="h-4 w-4 shrink-0 text-[#0F766E]" />
-              </div>
-              <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-[28px]">
-                {approvedCount.toLocaleString('en-IN')}
-              </div>
-              <div className="mt-1 text-[11.5px] text-[#4B5563]">
-                English &amp; हिन्दी · Instant Explanations
-              </div>
-            </CrawlLink>
+            {extraRootFolders.map((extraRoot) => (
+              <CrawlLink
+                key={extraRoot.category_id}
+                href={`/mock-tests?segment=${normalizeFolderSlug(extraRoot.category_name)}`}
+                onNavigate={onNavigate}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_2px_10px_rgba(26,29,61,0.03)] transition hover:border-[#8A1C7C] hover:shadow-md sm:p-5"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#8A1C7C]">
+                      Exam Folder
+                    </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2FA] text-[#8A1C7C]">
+                      <Target className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <h3 className="mt-2.5 text-lg font-extrabold tracking-tight text-[#1A1D3D] group-hover:text-[#8A1C7C]">
+                    {extraRoot.category_name}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#6B7280]">
+                    {extraRoot.description ||
+                      'Structured bilingual Physical Education CBT test series.'}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs font-semibold text-[#4B5563] tabular-nums">
+                  <span>
+                    {extraRoot.test_count > 0
+                      ? `${extraRoot.test_count} ${extraRoot.test_count === 1 ? 'Test' : 'Tests'} · ${extraRoot.question_count} MCQs`
+                      : 'Open Folder'}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#8A1C7C] transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </CrawlLink>
+            ))}
           </div>
 
           {/* Newly Added Live Sets Quick Launch */}
@@ -862,14 +992,18 @@ export function PublicHomePage({
             <div className="mt-6 sm:mt-8">
               <div className="mb-3.5 flex items-center justify-between gap-2">
                 <h3 className="text-[15px] font-bold text-[#1A1D3D] sm:text-[17px]">
-                  Latest Live UP TGT Sets
+                  Latest Live {upTgtFolder?.category_name || 'UP TGT'} Sets
                 </h3>
                 <CrawlLink
-                  href="/mock-tests?segment=up-tgt"
+                  href={
+                    upTgtFolder
+                      ? `/mock-tests?segment=${normalizeFolderSlug(upTgtFolder.category_name)}`
+                      : '/mock-tests'
+                  }
                   onNavigate={onNavigate}
                   className="text-xs font-semibold text-[#8A1C7C] hover:underline whitespace-nowrap shrink-0"
                 >
-                  View all {upTgtCount} UP TGT tests →
+                  View all {upTgtCount} tests →
                 </CrawlLink>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
@@ -886,7 +1020,7 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 5. Popular Mock Tests & Exam Tracks */}
+      {/* 5. Popular Mock Tests & Exam Packages */}
       <section className="border-t border-[#E5E7EB] bg-white py-9 sm:py-14">
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
           <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-8 sm:flex-row sm:items-end">
@@ -911,73 +1045,13 @@ export function PublicHomePage({
             </CrawlLink>
           </div>
 
-          {/* Focused Exam Folders / Segments Strip */}
-          <div className="mb-6 grid gap-3 sm:mb-7 sm:grid-cols-2 sm:gap-4">
-            <CrawlLink
-              href="/mock-tests?segment=up-tgt"
-              onNavigate={onNavigate}
-              className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-[#8A1C7C]/25 bg-gradient-to-r from-[#FDF2FA] via-white to-white p-4 shadow-xs transition hover:border-[#8A1C7C] hover:shadow-md sm:gap-4 sm:p-5"
-            >
-              <div className="flex items-start gap-3 sm:gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8A1C7C] text-white shadow-xs sm:h-11 sm:w-11">
-                  <Target className="h-5 w-5" />
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="text-[15px] font-bold text-[#1A1D3D] group-hover:text-[#8A1C7C] sm:text-base">
-                      UP TGT
-                    </span>
-                    <span className="text-[11px] font-bold text-[#8A1C7C] tabular-nums">
-                      {upTgtCount} Live Tests · +3 / -1 Marking
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">
-                    Focused UP TGT Physical Education folder with +3 marks per question and -1 negative marking.
-                  </p>
-                </div>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-[#8A1C7C] transition-transform group-hover:translate-x-0.5" />
-            </CrawlLink>
-
-            <CrawlLink
-              href="/mock-tests?segment=mock-tests"
-              onNavigate={onNavigate}
-              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-xs transition hover:border-[#2563EB] hover:shadow-md sm:gap-4 sm:p-5"
-            >
-              <div className="flex items-start gap-3 sm:gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] sm:h-11 sm:w-11">
-                  <Layers className="h-5 w-5" />
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="text-[15px] font-bold text-[#1A1D3D] group-hover:text-[#2563EB] sm:text-base">
-                      Mock Tests
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
-                      {mockTestsCount} Live {mockTestsCount === 1 ? 'Test' : 'Tests'} · Topic &amp; General Sets
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">
-                    Dedicated mock test folder including History of Physical Education &amp; general practice sets.
-                  </p>
-                </div>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-[#2563EB] transition-transform group-hover:translate-x-0.5" />
-            </CrawlLink>
-          </div>
-
           {loading ? (
             <LoadingSkeleton cards={4} />
           ) : error ? (
             <ErrorState message={error} onRetry={() => void loadHome()} />
-          ) : !data || data.featured_tests.length === 0 ? (
-            <EmptyState
-              title="No published tests available yet"
-              description="Published Physical Education mock tests will appear here automatically once released."
-            />
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {data.featured_tests.map((test) => (
+              {(data?.featured_tests ?? []).map((test) => (
                 <TestCard
                   key={test.exam_id}
                   test={test}
@@ -986,12 +1060,15 @@ export function PublicHomePage({
               ))}
 
               {/* Fill remaining slots up to 4 columns with structured Exam Track Packages */}
-              {EXAM_TRACK_PACKAGES.slice(0, Math.max(0, 4 - data.featured_tests.length)).map((pkg) => (
+              {EXAM_TRACK_PACKAGES.slice(
+                0,
+                Math.max(0, 4 - (data?.featured_tests.length ?? 0))
+              ).map((pkg) => (
                 <article
                   key={pkg.title}
-                  className={`group flex flex-col rounded-2xl border border-[#E5E7EB] border-t-4 ${pkg.accentBorder} bg-white p-5 shadow-[0_2px_10px_rgba(26,29,61,0.04)] transition hover:shadow-[0_10px_28px_rgba(26,29,61,0.08)]`}
+                  className="group flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_2px_10px_rgba(26,29,61,0.04)] transition hover:border-[#D6A6CF] hover:shadow-[0_10px_28px_rgba(26,29,61,0.08)]"
                 >
-                  <span className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#8A1C7C]">
+                  <span className={`text-[11px] font-bold uppercase tracking-[0.07em] ${pkg.badgeColor}`}>
                     {pkg.badge}
                   </span>
                   <h3 className="mt-1.5 text-[16.5px] font-bold leading-snug tracking-[-0.015em] text-[#1A1D3D]">
@@ -1313,9 +1390,11 @@ export function PublicHomePage({
                 <HelpCircle className="h-5 w-5" />
               </span>
               <div className="mt-2 text-lg font-extrabold text-[#1A1D3D] tabular-nums sm:mt-2.5 sm:text-xl">
-                {data?.stats.approved_questions ?? flagshipTest?.question_count ?? 125}+
+                {approvedCount > 0 ? `${approvedCount}+` : 'Bilingual'}
               </div>
-              <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">Verified Bilingual MCQs</div>
+              <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">
+                {approvedCount > 0 ? 'Verified Bilingual MCQs' : 'English & हिन्दी CBT'}
+              </div>
             </div>
             <div className="flex flex-col items-center text-center">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] sm:h-11 sm:w-11">
@@ -1453,13 +1532,13 @@ export function PublicHomePage({
                 </h3>
                 <ul className="mt-3 space-y-2 text-[12.5px] text-[#4B5563]">
                   <li>
-                    <CrawlLink href="/physical-education-exams" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
-                      • B.P.Ed. &amp; M.P.Ed. Entrance Prep
+                    <CrawlLink href="/physical-education-india" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
+                      • Physical Education in India Guide
                     </CrawlLink>
                   </li>
                   <li>
                     <CrawlLink href="/physical-education-exams" onNavigate={onNavigate} className="hover:text-[#8A1C7C]">
-                      • CUET PG Physical Education
+                      • B.P.Ed., M.P.Ed. &amp; CUET PG Prep
                     </CrawlLink>
                   </li>
                   <li>

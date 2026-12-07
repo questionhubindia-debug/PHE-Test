@@ -602,7 +602,7 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
           <div className="lg:col-span-4">
             <BrandLogo onClick={() => onNavigate('/')} />
             <p className="mt-3.5 max-w-sm text-[13.5px] leading-relaxed text-[#4B5563]">
-              India’s first Physical Education-based test series platform with real NTA CBT format—empowering UGC NET, TGT, PGT, KVS, NVS, DSSSB, B.P.Ed., and M.P.Ed. aspirants across India.
+              The Physical Education India — India’s first Physical Education CBT test series platform with real NTA format for UP TGT, UGC NET, KVS, NVS, DSSSB, RPSC PTI, B.P.Ed., and M.P.Ed. aspirants across India.
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-3 py-1.5 text-xs font-medium text-[#8A1C7C]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
@@ -662,6 +662,11 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
           <div className="lg:col-span-3">
             <h3 className="text-[13px] font-bold text-[#1A1D3D]">Useful Links</h3>
             <ul className="mt-3.5 space-y-2.5 text-[13px]">
+              <li>
+                <CrawlLink href="/physical-education-india" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Physical Education in India
+                </CrawlLink>
+              </li>
               <li>
                 <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Mock Test Series

@@ -1,6 +1,7 @@
 {
-  "name": "The Physical Education",
-  "short_name": "Physical Edu",
+  "name": "The Physical Education India – PE CBT Mock Tests",
+  "short_name": "Physical Edu IN",
+  "description": "Physical Education India: India's first real-CBT bilingual mock test platform for UP TGT, UGC NET, KVS, NVS, DSSSB, B.P.Ed & M.P.Ed.",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

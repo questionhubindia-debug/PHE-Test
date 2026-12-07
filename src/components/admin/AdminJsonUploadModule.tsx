@@ -11,6 +11,7 @@ import {
 import { adminApi, type AdminTestSeriesItem, type JsonImportResponse } from '../../lib/adminApi.ts';
 import type { JsonImportHistoryItem } from '../../types/admin.ts';
 import type { ExamCategory } from '../../types/database.ts';
+import { AdminFolderPicker } from './AdminFolderPicker.tsx';
 
 interface AdminJsonUploadModuleProps {
   categories: ExamCategory[];
@@ -348,9 +349,39 @@ export function AdminJsonUploadModule({
   const [fileName, setFileName] = useState('questions.json');
   const [showSchemaGuide, setShowSchemaGuide] = useState(false);
 
+  const categoryById = useMemo(
+    () => new Map(categories.map((c) => [c.category_id, c])),
+    [categories]
+  );
+
+  const formatCategoryLabel = useCallback(
+    (cat: ExamCategory) => {
+      const parts: string[] = [];
+      const visited = new Set<string>();
+      let cur: ExamCategory | undefined = cat;
+      while (cur && !visited.has(cur.category_id)) {
+        visited.add(cur.category_id);
+        parts.unshift(cur.category_name);
+        cur = cur.parent_category_id ? categoryById.get(cur.parent_category_id) : undefined;
+      }
+      return parts.join(' › ');
+    },
+    [categoryById]
+  );
+
   const preferredCategoryId = useMemo(() => {
+    const topicWise = categories.find((c) => c.category_name.toLowerCase().includes('topic wise'));
+    const fullMock = categories.find((c) => c.category_name.toLowerCase().includes('full mock'));
+    const firstSub = categories.find((c) => Boolean(c.parent_category_id));
     const upTgt = categories.find((c) => c.category_name.toLowerCase().includes('up tgt'));
-    return upTgt?.category_id ?? categories[0]?.category_id ?? '';
+    return (
+      topicWise?.category_id ??
+      fullMock?.category_id ??
+      firstSub?.category_id ??
+      upTgt?.category_id ??
+      categories[0]?.category_id ??
+      ''
+    );
   }, [categories]);
 
   const [mode, setMode] = useState<'new_test' | 'append_test' | 'bank_only'>('new_test');
@@ -678,8 +709,8 @@ export function AdminJsonUploadModule({
           </div>
 
           {mode === 'new_test' && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-              <label className="col-span-2 block text-xs font-medium text-[#4B5563]">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
+              <label className="col-span-2 block text-xs font-medium text-[#4B5563] lg:col-span-3">
                 Mock Test Title
                 <input
                   type="text"
@@ -689,21 +720,18 @@ export function AdminJsonUploadModule({
                   className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C]"
                 />
               </label>
-              <label className="col-span-2 block text-xs font-medium text-[#4B5563] sm:col-span-1">
-                Category
-                <select
+              <div className="col-span-2 block text-xs font-medium text-[#4B5563] lg:col-span-4">
+                <span>Folder / Category</span>
+                <AdminFolderPicker
+                  categories={categories}
                   value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C]"
-                >
-                  {categories.map((c) => (
-                    <option key={c.category_id} value={c.category_id}>
-                      {c.category_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-xs font-medium text-[#4B5563]">
+                  onChange={setCategoryId}
+                  compact
+                  className="mt-1"
+                  ariaLabel="Target exam folder for JSON upload"
+                />
+              </div>
+              <label className="block text-xs font-medium text-[#4B5563] lg:col-span-2">
                 Duration (min)
                 <input
                   type="number"
@@ -714,7 +742,7 @@ export function AdminJsonUploadModule({
                   className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318] tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-medium text-[#4B5563]">
+              <label className="block text-xs font-medium text-[#4B5563] lg:col-span-1">
                 Marks / Q
                 <input
                   type="number"
@@ -725,7 +753,7 @@ export function AdminJsonUploadModule({
                   className="mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111318] tabular-nums"
                 />
               </label>
-              <label className="col-span-2 block text-xs font-medium text-[#4B5563] sm:col-span-1">
+              <label className="col-span-2 block text-xs font-medium text-[#4B5563] sm:col-span-1 lg:col-span-2">
                 Negative Marks
                 <input
                   type="number"
@@ -737,7 +765,7 @@ export function AdminJsonUploadModule({
                 />
               </label>
 
-              <div className="col-span-2 lg:col-span-6 flex flex-col gap-3 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA]/50 px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <div className="col-span-2 lg:col-span-12 flex flex-col gap-3 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA]/50 px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#8A1C7C] cursor-pointer">
                   <input
                     type="checkbox"

@@ -41,6 +41,9 @@ async function adminRequest<T>(path: string, options: RequestInit = {}): Promise
 
 export interface AdminCategoryItem extends ExamCategory {
   exam_count: number;
+  direct_exam_count?: number;
+  total_exam_count?: number;
+  is_visible?: boolean;
 }
 
 export interface AdminTestSeriesItem extends ExamCatalogItem {
@@ -74,15 +77,47 @@ export const adminApi = {
 
   // Exam Categories
   listCategories: () => adminRequest<{ categories: AdminCategoryItem[] }>('/api/admin/categories'),
-  createCategory: (body: { category_name: string; description?: string }) =>
+  createCategory: (body: {
+    category_name: string;
+    description?: string;
+    parent_category_id?: string | null;
+    display_order?: number;
+    is_visible?: boolean;
+  }) =>
     adminRequest<{ category: AdminCategoryItem }>('/api/admin/categories', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  updateCategory: (categoryId: string, body: { category_name?: string; description?: string }) =>
+  updateCategory: (
+    categoryId: string,
+    body: {
+      category_name?: string;
+      description?: string;
+      parent_category_id?: string | null;
+      display_order?: number;
+      is_visible?: boolean;
+    }
+  ) =>
     adminRequest<{ category: ExamCategory }>(`/api/admin/categories/${categoryId}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
+    }),
+  reorderCategory: (categoryId: string, direction: 'up' | 'down') =>
+    adminRequest<{ reordered: boolean; category_id: string; direction: 'up' | 'down' }>(
+      '/api/admin/categories/reorder',
+      {
+        method: 'POST',
+        body: JSON.stringify({ category_id: categoryId, direction }),
+      }
+    ),
+  syncCategories: () =>
+    adminRequest<{
+      synced: boolean;
+      total_folders: number;
+      pruned_stale_entries: number;
+      categories: ExamCategory[];
+    }>('/api/admin/categories/sync', {
+      method: 'POST',
     }),
   deleteCategory: (categoryId: string, reassignToCategoryId?: string | null) => {
     const qs = reassignToCategoryId ? `?reassign_to=${encodeURIComponent(reassignToCategoryId)}` : '';
