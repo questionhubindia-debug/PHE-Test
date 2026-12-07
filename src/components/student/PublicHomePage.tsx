@@ -1609,6 +1609,98 @@ export function PublicHomePage({
         </div>
       </section>
 
+      {/* 9b. Daily Challenge, Weekly Leaderboard & Exam Passes */}
+      <section className="border-t border-[#EAECEF] bg-white py-9 sm:py-12">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8A1C7C]">
+                Daily Practice &amp; Passes
+              </p>
+              <h2 className="mt-1 text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[26px]">
+                Daily Challenge, Weekly Leaderboard &amp; Transparent Plans
+              </h2>
+            </div>
+            <CrawlLink
+              href="/pricing"
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8A1C7C] hover:underline sm:text-sm"
+            >
+              Compare All Plans
+              <ArrowRight className="h-4 w-4" />
+            </CrawlLink>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <CrawlLink
+              href="/daily-challenge"
+              onNavigate={onNavigate}
+              className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-5 transition hover:border-[#8A1C7C] hover:bg-white"
+            >
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8A1C7C]">
+                  <Flame className="h-4 w-4" />
+                  Daily Questions Challenge
+                </div>
+                <h3 className="mt-2 text-base font-bold text-[#1A1D3D]">
+                  10 Free Qs/Day · Paid Gets 20
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
+                  Fresh bilingual Physical Education MCQs every day at 12 AM IST with instant explanations and streak bonuses.
+                </p>
+              </div>
+              <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#8A1C7C]">
+                Attempt Today&apos;s Challenge <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </div>
+            </CrawlLink>
+
+            <CrawlLink
+              href="/leaderboard"
+              onNavigate={onNavigate}
+              className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-[#F7F8FC] p-5 transition hover:border-[#8A1C7C] hover:bg-white"
+            >
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A1D3D]">
+                  <Trophy className="h-4 w-4 text-[#8A1C7C]" />
+                  Weekly Leaderboard
+                </div>
+                <h3 className="mt-2 text-base font-bold text-[#1A1D3D]">
+                  Mon–Sun All-India Rankings
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
+                  Earn +10 pts per correct answer plus consecutive-day streak bonuses and track your live rank across India.
+                </p>
+              </div>
+              <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#1A1D3D] group-hover:text-[#8A1C7C]">
+                View Weekly Standings <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </div>
+            </CrawlLink>
+
+            <CrawlLink
+              href="/pricing"
+              onNavigate={onNavigate}
+              className="group flex flex-col justify-between rounded-2xl border border-[#F2D6EE] bg-[#FDF2FA] p-5 transition hover:border-[#8A1C7C]"
+            >
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8A1C7C]">
+                  <Sparkles className="h-4 w-4" />
+                  Exam Passes &amp; Comparison
+                </div>
+                <h3 className="mt-2 text-base font-bold text-[#1A1D3D]">
+                  UP TGT (₹279) &amp; All Exam Pass (₹499)
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
+                  Compare Free, UP TGT Pass, and All Exam Test Pass side by side. Instant Cashfree UPI &amp; coupon activation.
+                </p>
+              </div>
+              <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#8A1C7C]">
+                See Pricing &amp; Feature Compare <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </div>
+            </CrawlLink>
+          </div>
+        </div>
+      </section>
+
       {/* 10. Frequently Asked Questions */}
       <section className="bg-[#F7F8FC] py-9 sm:py-14">
         <div className="mx-auto max-w-3xl px-3.5 sm:px-6 lg:px-8">

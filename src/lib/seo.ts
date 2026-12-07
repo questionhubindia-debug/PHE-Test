@@ -613,6 +613,43 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
       { name: 'Practice Questions', path: '/practice-questions' },
     ],
   },
+  pricing: {
+    title: 'Pricing & Exam Passes – UP TGT & All Exam Test Series | The Physical Education',
+    description:
+      'Compare Free Starter, UP TGT Complete Pass (₹279), and All Exam Test Pass (₹499). Get 20 Daily Questions Challenge, Weekly Leaderboard Pro tier & 39+ bilingual CBT mock tests.',
+    path: '/pricing',
+    ogImage: '/og-up-tgt.jpg',
+    keywords:
+      'UP TGT Physical Education test series price, Physical Education All Exam Pass India, Physical Education mock test plans, UP TGT mock test ₹279, Daily Physical Education challenge',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Pricing & Plans', path: '/pricing' },
+    ],
+  },
+  daily_challenge: {
+    title: 'Daily Physical Education Questions Challenge (10 Free / 20 Paid) – India',
+    description:
+      'Solve today’s curated bilingual Physical Education MCQs (10 questions/day Free, 20 questions/day for Paid members), build your streak, and climb the Weekly Leaderboard.',
+    path: '/daily-challenge',
+    keywords:
+      'Daily Physical Education quiz India, Physical Education daily 10 questions challenge, UP TGT daily MCQ practice bilingual, Physical Education daily test Hindi English',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Daily Challenge', path: '/daily-challenge' },
+    ],
+  },
+  leaderboard: {
+    title: 'Weekly Leaderboard – Physical Education India Aspirant Rankings',
+    description:
+      'Track your live Monday–Sunday IST ranking on India’s Physical Education Weekly Leaderboard with accuracy, streaks, and Daily Challenge points.',
+    path: '/leaderboard',
+    keywords:
+      'Physical Education India leaderboard, UP TGT Physical Education weekly rank, Physical Education quiz leaderboard India',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Weekly Leaderboard', path: '/leaderboard' },
+    ],
+  },
   physical_education_exams: {
     title: 'Physical Education Exams in India – UP TGT, UGC NET & KVS',
     description:

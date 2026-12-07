@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Flame,
   HelpCircle,
   Layers,
   LayoutDashboard,
@@ -24,6 +25,8 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Tag,
+  Trophy,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -157,15 +160,18 @@ export function StudentHeader({
 
   const primaryNav = [
     { label: 'Mock Tests', path: '/mock-tests' },
-    { label: 'Exam Guide', path: '/physical-education-exams' },
+    { label: 'Daily Challenge', path: '/daily-challenge' },
+    { label: 'Leaderboard', path: '/leaderboard' },
+    { label: 'Pricing', path: '/pricing' },
     { label: 'Practice MCQs', path: '/practice-questions' },
-    { label: 'About Us', path: '/about-us' },
-    { label: 'Contact', path: '/contact-us' },
   ];
 
   const mobileLinks = [
     { label: 'Home', path: '/' },
     ...primaryNav,
+    { label: 'Exam Guide', path: '/physical-education-exams' },
+    { label: 'About Us', path: '/about-us' },
+    { label: 'Contact', path: '/contact-us' },
     ...(user
       ? [
           { label: 'Dashboard', path: '/dashboard' },
@@ -360,6 +366,9 @@ export function StudentHeader({
 const STUDENT_NAV_ITEMS = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, exact: true },
   { label: 'Mock Tests', path: '/mock-tests', icon: FileText, exact: false },
+  { label: 'Daily Challenge', path: '/daily-challenge', icon: Flame, exact: false },
+  { label: 'Weekly Leaderboard', path: '/leaderboard', icon: Trophy, exact: false },
+  { label: 'Pricing & Plans', path: '/pricing', icon: Tag, exact: false },
   { label: 'Subscriptions', path: '/subscriptions', icon: Layers, exact: false },
   { label: 'Practice Questions', path: '/practice-questions', icon: BookOpen, exact: false },
   { label: 'My Results', path: '/results', icon: BarChart3, exact: false },
@@ -670,6 +679,21 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
               <li>
                 <CrawlLink href="/mock-tests" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Mock Test Series
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/pricing" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Pricing &amp; Exam Passes
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/daily-challenge" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Daily Questions Challenge
+                </CrawlLink>
+              </li>
+              <li>
+                <CrawlLink href="/leaderboard" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Weekly Leaderboard
                 </CrawlLink>
               </li>
               <li>

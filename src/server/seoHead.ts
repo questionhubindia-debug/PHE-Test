@@ -165,6 +165,9 @@ function renderSemanticFallback(params: {
 const CORE_NAV_LINKS = [
   { href: '/physical-education-india', label: 'Physical Education in India — Complete Guide' },
   { href: '/mock-tests', label: 'Physical Education Mock Tests India' },
+  { href: '/pricing', label: 'Pricing & Exam Passes — UP TGT & All Exam Test Pass' },
+  { href: '/daily-challenge', label: 'Daily Physical Education Questions Challenge (10 Free / 20 Paid)' },
+  { href: '/leaderboard', label: 'Weekly Physical Education Leaderboard' },
   { href: '/mock-tests?segment=up-tgt', label: 'UP TGT Physical Education Test Series (+3 / -1)' },
   { href: '/mock-tests?segment=topic-wise-test', label: 'UP TGT Topic Wise Physical Education Tests' },
   { href: '/mock-tests?segment=full-mock-test', label: 'UP TGT Full Mock Tests Physical Education' },
@@ -289,6 +292,55 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
         ],
         links: CORE_NAV_LINKS,
         faqs: PE_INDIA_FAQS,
+      }),
+    };
+  }
+
+  if (rawPath === '/pricing') {
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.pricing,
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Simple, Transparent Plans for Physical Education Aspirants',
+        lead: 'Compare Free Starter (₹0), UP TGT Complete Pass (₹279), and All Exam Test Pass (₹499). Every paid pass unlocks 20 Daily Challenge questions/day and full bilingual CBT mock test series.',
+        sections: [
+          {
+            h2: '1. UP TGT Complete Pass vs 2. All Exam Test Pass',
+            text: 'Unlock all 39+ live UP TGT tests (Topic Wise Tests, Full Mock Tests, Practice Sets) or upgrade to the All Exam Test Pass for UP TGT plus upcoming UP PGT, LT Grade, UGC NET Paper 2, KVS, NVS, DSSSB, EMRS, and B.P.Ed./M.P.Ed. series.',
+          },
+          {
+            h2: 'Daily 10 vs 20 Questions Challenge & Weekly Leaderboard',
+            text: 'Free members attempt 10 curated bilingual Physical Education questions daily; Paid Pass holders unlock 20 questions/day for double practice and double Weekly Leaderboard points.',
+          },
+        ],
+        links: CORE_NAV_LINKS,
+      }),
+    };
+  }
+
+  if (rawPath === '/daily-challenge') {
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.daily_challenge,
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Daily Physical Education Questions Challenge (10 Free / 20 Paid)',
+        lead: 'Attempt freshly curated bilingual Physical Education MCQs every day in English and Hindi, build your daily streak, and earn points for the Weekly Leaderboard.',
+        links: CORE_NAV_LINKS,
+      }),
+    };
+  }
+
+  if (rawPath === '/leaderboard') {
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.leaderboard,
+      origin,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Weekly Physical Education Leaderboard',
+        lead: 'Live Monday–Sunday IST standings across Physical Education aspirants nationwide, tracking weekly points, accuracy, and daily streaks.',
+        links: CORE_NAV_LINKS,
       }),
     };
   }

@@ -2,14 +2,18 @@ import { getAuthToken } from './api.ts';
 import type { AttemptSessionPayload, Profile } from '../types/database.ts';
 import type {
   CouponValidationResult,
+  DailyChallengePayload,
+  DailyChallengeResultSummary,
   PublicHomePayload,
   StudentDashboardPayload,
   StudentEntitlementsPayload,
   StudentPracticePayload,
+  StudentPricingPayload,
   StudentProfilePayload,
   StudentResultsPayload,
   StudentTestDetailPayload,
   StudentTestsListPayload,
+  WeeklyLeaderboardPayload,
 } from '../types/student.ts';
 
 async function studentRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -83,7 +87,10 @@ export function clearStudentReadCache(onlyUserData = false): void {
       key.includes('/api/student/results') ||
       key.includes('/api/student/profile') ||
       key.includes('/api/student/tests') ||
-      key.includes('/api/student/entitlements')
+      key.includes('/api/student/entitlements') ||
+      key.includes('/api/student/pricing') ||
+      key.includes('/api/student/daily-challenge') ||
+      key.includes('/api/student/leaderboard')
     ) {
       readCache.delete(key);
     }
@@ -235,6 +242,7 @@ export const studentApi = {
     code: string;
     scope: 'single_test' | 'all_access';
     exam_id?: string | null;
+    plan_id?: 'up_tgt_pass' | 'all_exam_pass' | null;
   }) =>
     studentRequest<CouponValidationResult>('/api/student/coupons/validate', {
       method: 'POST',
@@ -245,6 +253,7 @@ export const studentApi = {
     code: string;
     scope: 'single_test' | 'all_access';
     exam_id?: string | null;
+    plan_id?: 'up_tgt_pass' | 'all_exam_pass' | null;
   }) => {
     const res = await studentRequest<{
       unlocked: boolean;
@@ -265,6 +274,7 @@ export const studentApi = {
   createPaymentOrder: (body: {
     scope: 'single_test' | 'all_access';
     exam_id?: string | null;
+    plan_id?: 'up_tgt_pass' | 'all_exam_pass' | null;
     coupon_code?: string | null;
     customer_phone?: string | null;
   }) =>
@@ -333,5 +343,42 @@ export const studentApi = {
       clearStudentReadCache(true);
     }
     return res;
+  },
+
+  // Pricing Page, Daily 10/20 Challenge & Weekly Leaderboard
+  getPricing: (forceRefresh = false) => {
+    if (forceRefresh) clearStudentReadCache(true);
+    return cachedStudentGet<StudentPricingPayload>('/api/student/pricing', forceRefresh ? 0 : 15_000);
+  },
+
+  getDailyChallenge: (forceRefresh = false) => {
+    if (forceRefresh) clearStudentReadCache(true);
+    return cachedStudentGet<DailyChallengePayload>(
+      '/api/student/daily-challenge',
+      forceRefresh ? 0 : 10_000
+    );
+  },
+
+  submitDailyChallenge: async (body: {
+    answers: Record<string, string>;
+    time_taken_seconds?: number;
+  }) => {
+    const res = await studentRequest<DailyChallengeResultSummary>(
+      '/api/student/daily-challenge/submit',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }
+    );
+    clearStudentReadCache(true);
+    return res;
+  },
+
+  getWeeklyLeaderboard: (forceRefresh = false) => {
+    if (forceRefresh) clearStudentReadCache(true);
+    return cachedStudentGet<WeeklyLeaderboardPayload>(
+      '/api/student/leaderboard/weekly',
+      forceRefresh ? 0 : 10_000
+    );
   },
 };

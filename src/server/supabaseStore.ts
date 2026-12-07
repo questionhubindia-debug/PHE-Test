@@ -2427,7 +2427,7 @@ export class SupabaseCbtStore {
   }
 
   public async loadGlobalConfigBlob<T>(
-    key: 'admin-phase3-config.json' | 'premium-global-config.json'
+    key: 'admin-phase3-config.json' | 'premium-global-config.json' | 'daily-challenge-state.json'
   ): Promise<T | null> {
     if (!isSupabaseConfigured()) return null;
     try {
@@ -2443,7 +2443,7 @@ export class SupabaseCbtStore {
   }
 
   public async saveGlobalConfigBlob(
-    key: 'admin-phase3-config.json' | 'premium-global-config.json',
+    key: 'admin-phase3-config.json' | 'premium-global-config.json' | 'daily-challenge-state.json',
     payload: unknown
   ): Promise<void> {
     if (!isSupabaseConfigured()) return;

@@ -45,20 +45,27 @@ function getClientIp(req: Request): string {
 function resolveCheckoutTarget(
   publishedExams: ExamCatalogItem[],
   scopeRaw: unknown,
-  examIdRaw: unknown
+  examIdRaw: unknown,
+  planIdRaw?: unknown
 ): {
   scope: 'single_test' | 'all_access';
+  planId: 'up_tgt_pass' | 'all_exam_pass' | null;
+  passName: string | null;
   exam: ExamCatalogItem | null;
   baseAmountInr: number;
 } {
   const scope = scopeRaw === 'all_access' ? 'all_access' : 'single_test';
   if (scope === 'all_access') {
-    const pass = premiumStore.getPassConfig();
+    const planId: 'up_tgt_pass' | 'all_exam_pass' =
+      planIdRaw === 'all_exam_pass' ? 'all_exam_pass' : 'up_tgt_pass';
+    const pass = premiumStore.getPassConfigByPlan(planId);
     if (!pass.is_active) {
-      throw new PremiumHttpError(400, 'PASS_DISABLED', 'All-Access Pass is currently unavailable.');
+      throw new PremiumHttpError(400, 'PASS_DISABLED', `${pass.name} is currently unavailable.`);
     }
     return {
       scope: 'all_access',
+      planId,
+      passName: pass.name,
       exam: null,
       baseAmountInr: Math.max(1, Math.round(pass.price_inr)),
     };
@@ -78,6 +85,8 @@ function resolveCheckoutTarget(
   }
   return {
     scope: 'single_test',
+    planId: null,
+    passName: null,
     exam,
     baseAmountInr: Math.max(1, Math.round(Number(meta.price_inr ?? 1))),
   };
@@ -196,14 +205,14 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         premiumStore.ensureUserHydrated(user.user_id),
       ]);
       premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
-      const { code, scope, exam_id } = req.body ?? {};
+      const { code, scope, exam_id, plan_id } = req.body ?? {};
       if (typeof code !== 'string' || !code.trim()) {
         res.status(400).json({ error: 'Enter a coupon code to validate.' });
         return;
       }
 
       const published = await fetchPublishedExamsSafe();
-      const target = resolveCheckoutTarget(published, scope, exam_id);
+      const target = resolveCheckoutTarget(published, scope, exam_id, plan_id);
       const { result } = premiumStore.evaluateCouponForTarget({
         code,
         userId: user.user_id,
@@ -228,14 +237,14 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         premiumStore.ensureUserHydrated(user.user_id),
       ]);
       premiumStore.assertCouponRateLimit(user.user_id, getClientIp(req));
-      const { code, scope, exam_id } = req.body ?? {};
+      const { code, scope, exam_id, plan_id } = req.body ?? {};
       if (typeof code !== 'string' || !code.trim()) {
         res.status(400).json({ error: 'Coupon code is required.' });
         return;
       }
 
       const published = await fetchPublishedExamsSafe();
-      const target = resolveCheckoutTarget(published, scope, exam_id);
+      const target = resolveCheckoutTarget(published, scope, exam_id, plan_id);
       const outcome = await premiumStore.redeemZeroCostCoupon({
         user,
         code,
@@ -243,6 +252,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         examId: target.exam?.exam_id ?? null,
         examName: target.exam?.exam_name ?? null,
         baseAmountInr: target.baseAmountInr,
+        planId: target.planId,
       });
 
       res.status(201).json({
@@ -254,7 +264,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         coupon_code: outcome.validation.code,
         message:
           outcome.entitlement.scope === 'all_access'
-            ? 'All-Access Pass unlocked! You now have access to all paid mock tests.'
+            ? `${target.passName || 'Pass'} unlocked! You now have full test access and 20 Daily Challenge questions.`
             : `${target.exam?.exam_name ?? 'Mock test'} unlocked successfully!`,
       });
     } catch (err) {
@@ -271,20 +281,21 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         premiumStore.ensureGlobalConfigHydrated(),
         premiumStore.ensureUserHydrated(user.user_id),
       ]);
-      const { scope, exam_id, coupon_code, customer_phone } = req.body ?? {};
+      const { scope, exam_id, plan_id, coupon_code, customer_phone } = req.body ?? {};
       const published = await fetchPublishedExamsSafe();
-      const target = resolveCheckoutTarget(published, scope, exam_id);
+      const target = resolveCheckoutTarget(published, scope, exam_id, plan_id);
 
       const { order, payment_session_id, cashfree_mode } = await premiumStore.createCashfreeOrder({
         user,
         scope: target.scope,
         examId: target.exam?.exam_id ?? null,
         examSlug: target.exam ? toExamSlug(target.exam.exam_name) : null,
-        examName: target.exam?.exam_name ?? null,
+        examName: target.exam?.exam_name ?? target.passName ?? null,
         baseAmountInr: target.baseAmountInr,
         couponCode: typeof coupon_code === 'string' ? coupon_code : null,
         customerPhone: typeof customer_phone === 'string' ? customer_phone : null,
         appOrigin: getAppOrigin(req),
+        planId: target.planId,
       });
 
       res.status(201).json({
@@ -440,6 +451,7 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
       res.json({
         payments_configured: getCashfreeCredentials().configured,
         pass_config: premiumStore.getPassConfig(),
+        all_exam_pass_config: premiumStore.getAllExamPassConfig(),
         coupons: premiumStore.listCoupons(),
         orders,
         entitlements,
@@ -454,7 +466,7 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
     try {
       await premiumStore.ensureGlobalConfigHydrated();
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const updated = premiumStore.updatePassConfig({
+      const patch = {
         name: typeof body.name === 'string' ? body.name : undefined,
         tagline: typeof body.tagline === 'string' ? body.tagline : undefined,
         price_inr: body.price_inr !== undefined ? Number(body.price_inr) : undefined,
@@ -466,7 +478,11 @@ export function registerAdminPremiumRoutes(app: Express, requireAdmin: Middlewar
               ? Number(body.validity_days)
               : undefined,
         is_active: typeof body.is_active === 'boolean' ? body.is_active : undefined,
-      });
+      };
+      const updated =
+        body.plan_id === 'all_exam_pass'
+          ? premiumStore.updateAllExamPassConfig(patch)
+          : premiumStore.updatePassConfig(patch);
 
       adminPhase3Store.logAudit({
         actor_id: req.user!.user_id,

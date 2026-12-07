@@ -89,6 +89,19 @@ const LegalDocumentPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.NotFoundPage }))
 );
+const PricingPage = lazy(() =>
+  import('./components/student/PricingPage.tsx').then((m) => ({ default: m.PricingPage }))
+);
+const DailyChallengePage = lazy(() =>
+  import('./components/student/DailyChallengeAndLeaderboardPages.tsx').then((m) => ({
+    default: m.DailyChallengePage,
+  }))
+);
+const WeeklyLeaderboardPage = lazy(() =>
+  import('./components/student/DailyChallengeAndLeaderboardPages.tsx').then((m) => ({
+    default: m.WeeklyLeaderboardPage,
+  }))
+);
 
 function RouteFallback() {
   return (
@@ -104,6 +117,9 @@ type RouteKind =
   | 'mock_test_detail'
   | 'mock_test_instructions'
   | 'practice_questions'
+  | 'pricing'
+  | 'daily_challenge'
+  | 'leaderboard'
   | 'physical_education_india'
   | 'physical_education_exams'
   | 'about_us'
@@ -144,6 +160,9 @@ function parseLocation(fullUrl: string): ParsedRoute {
   // Public SEO & legal permalinks
   if (rawPath === '/mock-tests') return { pathname: rawPath, search, kind: 'mock_tests' };
   if (rawPath === '/practice-questions') return { pathname: rawPath, search, kind: 'practice_questions' };
+  if (rawPath === '/pricing') return { pathname: rawPath, search, kind: 'pricing' };
+  if (rawPath === '/daily-challenge') return { pathname: rawPath, search, kind: 'daily_challenge' };
+  if (rawPath === '/leaderboard') return { pathname: rawPath, search, kind: 'leaderboard' };
   if (rawPath === '/physical-education-india') {
     return { pathname: rawPath, search, kind: 'physical_education_india' };
   }
@@ -761,7 +780,10 @@ export default function App() {
     (!user &&
       (route.kind === 'mock_tests' ||
         route.kind === 'mock_test_detail' ||
-        route.kind === 'practice_questions'));
+        route.kind === 'practice_questions' ||
+        route.kind === 'pricing' ||
+        route.kind === 'daily_challenge' ||
+        route.kind === 'leaderboard'));
 
   if (isPublicLayout) {
     const sortParam = route.search.get('sort');
@@ -858,6 +880,18 @@ export default function App() {
                   />
                 </div>
               )}
+
+              {route.kind === 'pricing' && (
+                <PricingPage user={null} onNavigate={(p) => navigate(p)} onNotify={notify} />
+              )}
+
+              {route.kind === 'daily_challenge' && (
+                <DailyChallengePage user={null} onNavigate={(p) => navigate(p)} onNotify={notify} />
+              )}
+
+              {route.kind === 'leaderboard' && (
+                <WeeklyLeaderboardPage user={null} onNavigate={(p) => navigate(p)} />
+              )}
             </Suspense>
           )}
         </div>
@@ -933,6 +967,23 @@ export default function App() {
               initialSearch={route.search.get('search') || ''}
               onNavigate={(p) => navigate(p)}
             />
+          )}
+
+          {route.kind === 'pricing' && (
+            <PricingPage
+              user={user}
+              embeddedInWorkspace
+              onNavigate={(p) => navigate(p)}
+              onNotify={notify}
+            />
+          )}
+
+          {route.kind === 'daily_challenge' && (
+            <DailyChallengePage user={user} onNavigate={(p) => navigate(p)} onNotify={notify} />
+          )}
+
+          {route.kind === 'leaderboard' && (
+            <WeeklyLeaderboardPage user={user} onNavigate={(p) => navigate(p)} />
           )}
 
           {route.kind === 'student_results' && user && (

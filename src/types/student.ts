@@ -288,3 +288,159 @@ export interface StudentPracticePayload {
   }>;
   recent_topics: string[];
 }
+
+export type PricingPlanId = 'free' | 'up_tgt_pass' | 'all_exam_pass';
+
+export interface PricingPlanSummary {
+  plan_id: PricingPlanId;
+  name: string;
+  short_name: string;
+  tagline: string;
+  price_inr: number;
+  mrp_inr: number;
+  validity_days: number | null;
+  validity_label: string;
+  is_active: boolean;
+  is_popular?: boolean;
+  daily_challenge_quota: number;
+  exam_scope_label: string;
+  highlights: string[];
+  checkout_scope: 'free' | 'all_access';
+}
+
+export interface StudentPricingPayload {
+  plans: PricingPlanSummary[];
+  single_test_price_inr: number;
+  payments_configured: boolean;
+  catalog_stats: {
+    published_tests: number;
+    free_tests: number;
+    paid_tests: number;
+    topic_wise_tests: number;
+    full_mock_tests: number;
+    practice_set_tests: number;
+    total_questions: number;
+    topic_subfolders: number;
+  };
+  user_subscription: {
+    is_signed_in: boolean;
+    is_paid_member: boolean;
+    has_all_access_pass: boolean;
+    active_plan_id: PricingPlanId;
+    active_plan_name: string;
+    daily_challenge_quota: number;
+    expires_at: string | null;
+  };
+}
+
+export interface DailyChallengeQuestionItem {
+  question_id: string;
+  question_number: number;
+  topic: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  question_text: string;
+  question_text_hi?: string;
+  options: Array<{
+    option_id: string;
+    option_text: string;
+    option_text_hi?: string;
+    option_order: number;
+  }>;
+}
+
+export interface DailyChallengeReviewItem {
+  question_id: string;
+  question_number: number;
+  topic: string;
+  question_text: string;
+  question_text_hi?: string;
+  options: Array<{
+    option_id: string;
+    option_text: string;
+    option_text_hi?: string;
+    option_order: number;
+  }>;
+  selected_option_id: string | null;
+  correct_option_id: string;
+  is_correct: boolean;
+  explanation: string;
+  explanation_hi?: string;
+}
+
+export interface DailyChallengeResultSummary {
+  date_ist: string;
+  is_official_ranked: boolean;
+  is_paid_member: boolean;
+  quota_used: number;
+  total_questions: number;
+  attempted_count: number;
+  correct_count: number;
+  incorrect_count: number;
+  skipped_count: number;
+  accuracy_pct: number;
+  points_earned: number;
+  streak_bonus: number;
+  total_points_awarded: number;
+  time_taken_seconds: number;
+  submitted_at: string;
+  current_streak: number;
+  weekly_rank: number | null;
+  weekly_points: number;
+  review: DailyChallengeReviewItem[];
+}
+
+export interface WeeklyLeaderboardEntry {
+  rank: number;
+  display_name: string;
+  initials: string;
+  tier: 'paid' | 'free';
+  weekly_points: number;
+  challenges_completed: number;
+  correct_answers: number;
+  total_answered: number;
+  accuracy_pct: number;
+  streak_days: number;
+  is_current_user: boolean;
+}
+
+export interface DailyChallengePayload {
+  date_ist: string;
+  date_label: string;
+  week_key: string;
+  week_label: string;
+  is_signed_in: boolean;
+  is_paid_member: boolean;
+  active_plan_name: string;
+  quota: number;
+  free_quota: number;
+  paid_quota: number;
+  locked_bonus_count: number;
+  already_submitted_today: boolean;
+  current_streak: number;
+  best_streak: number;
+  questions: DailyChallengeQuestionItem[];
+  today_submission: DailyChallengeResultSummary | null;
+  top_leaderboard_preview: WeeklyLeaderboardEntry[];
+}
+
+export interface WeeklyLeaderboardPayload {
+  week_key: string;
+  week_label: string;
+  week_start_ist: string;
+  week_end_ist: string;
+  resets_in_label: string;
+  total_participants: number;
+  entries: WeeklyLeaderboardEntry[];
+  current_user_entry: WeeklyLeaderboardEntry | null;
+  is_signed_in: boolean;
+  is_paid_member: boolean;
+  today_completed: boolean;
+  scoring_rules: {
+    points_per_correct: number;
+    streak_bonus_per_day: number;
+    max_streak_bonus: number;
+    free_daily_questions: number;
+    paid_daily_questions: number;
+  };
+}
+

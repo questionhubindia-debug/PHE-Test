@@ -19,6 +19,7 @@ import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 interface PremiumPersistedState {
   pass_config: AllAccessPassConfig;
+  all_exam_pass_config?: AllAccessPassConfig;
   coupons: CouponRecord[];
   orders: PaymentOrderRecord[];
   entitlements: UserEntitlementRecord[];
@@ -46,6 +47,17 @@ function buildDefaultState(): PremiumPersistedState {
         'Unlock all tests inside UP TGT (+3 / -1) bilingual mock test series in real NTA CBT format.',
       price_inr: 279,
       mrp_inr: 999,
+      validity_days: 365,
+      is_active: true,
+      updated_at: now,
+    },
+    all_exam_pass_config: {
+      pass_id: 'all_exam_pe_pro',
+      name: 'All Exam Test Pass — Complete PE India',
+      tagline:
+        'Unlock UP TGT plus all upcoming UP PGT, LT Grade, UGC NET Paper 2, KVS, NVS, DSSSB, EMRS & B.P.Ed./M.P.Ed. tests with 20 Daily Challenge MCQs.',
+      price_inr: 499,
+      mrp_inr: 1999,
       validity_days: 365,
       is_active: true,
       updated_at: now,
@@ -251,6 +263,7 @@ class PremiumStore {
       try {
         const remote = await supabaseStore.loadGlobalConfigBlob<{
           pass_config?: AllAccessPassConfig;
+          all_exam_pass_config?: AllAccessPassConfig;
           coupons?: CouponRecord[];
           pass_up_tgt_v1?: boolean;
           pass_up_tgt_279?: boolean;
@@ -258,6 +271,12 @@ class PremiumStore {
         if (remote && typeof remote === 'object') {
           if (remote.pass_config && typeof remote.pass_config === 'object') {
             this.state.pass_config = { ...this.state.pass_config, ...remote.pass_config };
+          }
+          if (remote.all_exam_pass_config && typeof remote.all_exam_pass_config === 'object') {
+            this.state.all_exam_pass_config = {
+              ...(this.state.all_exam_pass_config ?? buildDefaultState().all_exam_pass_config!),
+              ...remote.all_exam_pass_config,
+            };
           }
           if (Array.isArray(remote.coupons)) {
             this.state.coupons = remote.coupons;
@@ -302,6 +321,7 @@ class PremiumStore {
     this.lastGlobalConfigHydratedAt = Date.now();
     await supabaseStore.saveGlobalConfigBlob('premium-global-config.json', {
       pass_config: this.state.pass_config,
+      all_exam_pass_config: this.getAllExamPassConfig(),
       coupons: this.state.coupons,
       pass_up_tgt_v1: Boolean(this.state.pass_up_tgt_v1),
       pass_up_tgt_279: Boolean(this.state.pass_up_tgt_279),
@@ -501,8 +521,13 @@ class PremiumStore {
           mergedPass.price_inr = 279;
           mergedPass.mrp_inr = 999;
         }
+        const mergedAllExamPass = {
+          ...defaults.all_exam_pass_config!,
+          ...(parsed.all_exam_pass_config ?? {}),
+        };
         return {
           pass_config: mergedPass,
+          all_exam_pass_config: mergedAllExamPass,
           coupons: Array.isArray(parsed.coupons) ? parsed.coupons : defaults.coupons,
           orders: Array.isArray(parsed.orders) ? parsed.orders : [],
           entitlements: Array.isArray(parsed.entitlements) ? parsed.entitlements : [],
@@ -587,6 +612,142 @@ class PremiumStore {
 
   public getPassConfig(): AllAccessPassConfig {
     return this.state.pass_config;
+  }
+
+  public getAllExamPassConfig(): AllAccessPassConfig {
+    if (!this.state.all_exam_pass_config) {
+      this.state.all_exam_pass_config = buildDefaultState().all_exam_pass_config!;
+    }
+    return this.state.all_exam_pass_config;
+  }
+
+  public getPassConfigByPlan(planId?: string | null): AllAccessPassConfig {
+    if (planId === 'all_exam_pass' || planId === 'all_exam_pe_pro') {
+      return this.getAllExamPassConfig();
+    }
+    return this.getPassConfig();
+  }
+
+  public updateAllExamPassConfig(
+    patch: Partial<Omit<AllAccessPassConfig, 'pass_id' | 'updated_at'>>
+  ): AllAccessPassConfig {
+    const cur = this.getAllExamPassConfig();
+    const nextPrice =
+      typeof patch.price_inr === 'number' && Number.isFinite(patch.price_inr)
+        ? Math.max(1, Math.round(patch.price_inr))
+        : cur.price_inr;
+    const nextMrp =
+      typeof patch.mrp_inr === 'number' && Number.isFinite(patch.mrp_inr)
+        ? Math.max(nextPrice, Math.round(patch.mrp_inr))
+        : Math.max(nextPrice, cur.mrp_inr);
+
+    this.state.all_exam_pass_config = {
+      ...cur,
+      name: typeof patch.name === 'string' && patch.name.trim() ? patch.name.trim().slice(0, 120) : cur.name,
+      tagline:
+        typeof patch.tagline === 'string' && patch.tagline.trim()
+          ? patch.tagline.trim().slice(0, 240)
+          : cur.tagline,
+      price_inr: nextPrice,
+      mrp_inr: nextMrp,
+      validity_days:
+        patch.validity_days === null
+          ? null
+          : typeof patch.validity_days === 'number' && patch.validity_days > 0
+            ? Math.round(patch.validity_days)
+            : cur.validity_days,
+      is_active: typeof patch.is_active === 'boolean' ? patch.is_active : cur.is_active,
+      updated_at: new Date().toISOString(),
+    };
+    this.save();
+    return this.state.all_exam_pass_config;
+  }
+
+  public getUserPlanStatus(user: Profile | null | undefined): {
+    is_signed_in: boolean;
+    is_paid_member: boolean;
+    has_all_access_pass: boolean;
+    active_plan_id: 'free' | 'up_tgt_pass' | 'all_exam_pass';
+    active_plan_name: string;
+    daily_challenge_quota: number;
+    expires_at: string | null;
+  } {
+    if (!user) {
+      return {
+        is_signed_in: false,
+        is_paid_member: false,
+        has_all_access_pass: false,
+        active_plan_id: 'free',
+        active_plan_name: 'Free Starter',
+        daily_challenge_quota: 10,
+        expires_at: null,
+      };
+    }
+
+    const activeEnts = this.getActiveEntitlementsForUser(user.user_id);
+    const allAccessEnts = activeEnts.filter((e) => e.scope === 'all_access');
+    const allExamEnt = allAccessEnts.find((e) =>
+      /all exam/i.test(e.exam_name || '')
+    );
+    const anyPassEnt = allExamEnt ?? allAccessEnts[0] ?? null;
+
+    if (user.role === 'admin') {
+      return {
+        is_signed_in: true,
+        is_paid_member: true,
+        has_all_access_pass: true,
+        active_plan_id: 'all_exam_pass',
+        active_plan_name: 'All Exam Test Pass (Admin)',
+        daily_challenge_quota: 20,
+        expires_at: null,
+      };
+    }
+
+    if (allExamEnt) {
+      return {
+        is_signed_in: true,
+        is_paid_member: true,
+        has_all_access_pass: true,
+        active_plan_id: 'all_exam_pass',
+        active_plan_name: allExamEnt.exam_name || this.getAllExamPassConfig().name,
+        daily_challenge_quota: 20,
+        expires_at: allExamEnt.expires_at,
+      };
+    }
+
+    if (anyPassEnt) {
+      return {
+        is_signed_in: true,
+        is_paid_member: true,
+        has_all_access_pass: true,
+        active_plan_id: 'up_tgt_pass',
+        active_plan_name: anyPassEnt.exam_name || this.state.pass_config.name,
+        daily_challenge_quota: 20,
+        expires_at: anyPassEnt.expires_at,
+      };
+    }
+
+    if (activeEnts.length > 0) {
+      return {
+        is_signed_in: true,
+        is_paid_member: true,
+        has_all_access_pass: false,
+        active_plan_id: 'up_tgt_pass',
+        active_plan_name: 'Paid Member',
+        daily_challenge_quota: 20,
+        expires_at: activeEnts[0].expires_at,
+      };
+    }
+
+    return {
+      is_signed_in: true,
+      is_paid_member: false,
+      has_all_access_pass: false,
+      active_plan_id: 'free',
+      active_plan_name: 'Free Starter',
+      daily_challenge_quota: 10,
+      expires_at: null,
+    };
   }
 
   public updatePassConfig(patch: Partial<Omit<AllAccessPassConfig, 'pass_id' | 'updated_at'>>): AllAccessPassConfig {
@@ -788,15 +949,22 @@ class PremiumStore {
     examId: string | null;
     examName: string | null;
     baseAmountInr: number;
+    planId?: 'up_tgt_pass' | 'all_exam_pass' | null;
   }): Promise<{
     order: PaymentOrderRecord;
     entitlement: UserEntitlementRecord;
     validation: CouponValidationResult;
   }> {
     const cleanCode = normalizeCouponCode(input.code);
+    const chosenPass = this.getPassConfigByPlan(input.planId);
+    const isAllExamUpgrade =
+      input.scope === 'all_access' &&
+      input.planId === 'all_exam_pass' &&
+      this.getUserPlanStatus(input.user).active_plan_id !== 'all_exam_pass';
+
     return this.runWithLock(`coupon:${cleanCode}`, async () => {
-      if (input.scope === 'all_access' && this.hasAllAccessPass(input.user.user_id)) {
-        throw new PremiumHttpError(409, 'ALREADY_UNLOCKED', 'You already own the All-Access Pass.');
+      if (input.scope === 'all_access' && this.hasAllAccessPass(input.user.user_id) && !isAllExamUpgrade) {
+        throw new PremiumHttpError(409, 'ALREADY_UNLOCKED', 'You already own this Pass.');
       }
       if (
         input.scope === 'single_test' &&
@@ -823,6 +991,8 @@ class PremiumStore {
       }
 
       const now = new Date().toISOString();
+      const targetName =
+        input.scope === 'single_test' ? input.examName : chosenPass.name;
       const order: PaymentOrderRecord = {
         order_id: crypto.randomUUID(),
         user_id: input.user.user_id,
@@ -830,7 +1000,7 @@ class PremiumStore {
         user_name: input.user.full_name,
         scope: input.scope,
         exam_id: input.scope === 'single_test' ? input.examId : null,
-        exam_name: input.scope === 'single_test' ? input.examName : this.state.pass_config.name,
+        exam_name: targetName,
         base_amount_paise: result.base_amount_inr * 100,
         discount_paise: result.discount_inr * 100,
         final_amount_paise: 0,
@@ -848,8 +1018,8 @@ class PremiumStore {
       };
 
       const expiresAt =
-        input.scope === 'all_access' && this.state.pass_config.validity_days
-          ? new Date(Date.now() + this.state.pass_config.validity_days * 86_400_000).toISOString()
+        input.scope === 'all_access' && chosenPass.validity_days
+          ? new Date(Date.now() + chosenPass.validity_days * 86_400_000).toISOString()
           : null;
 
       const entitlement: UserEntitlementRecord = {
@@ -859,7 +1029,7 @@ class PremiumStore {
         user_name: input.user.full_name,
         scope: input.scope,
         exam_id: input.scope === 'single_test' ? input.examId : null,
-        exam_name: input.scope === 'single_test' ? input.examName : this.state.pass_config.name,
+        exam_name: targetName,
         source: 'coupon',
         order_id: order.order_id,
         coupon_code: coupon.code,
@@ -905,6 +1075,7 @@ class PremiumStore {
     couponCode?: string | null;
     customerPhone?: string | null;
     appOrigin: string;
+    planId?: 'up_tgt_pass' | 'all_exam_pass' | null;
   }): Promise<{
     order: PaymentOrderRecord;
     payment_session_id: string;
@@ -920,8 +1091,13 @@ class PremiumStore {
     }
     assertCashfreeModeMatchesKeys(creds);
 
-    if (input.scope === 'all_access' && this.hasAllAccessPass(input.user.user_id)) {
-      throw new PremiumHttpError(409, 'ALREADY_UNLOCKED', 'You already own the All-Access Pass.');
+    const isAllExamUpgrade =
+      input.scope === 'all_access' &&
+      input.planId === 'all_exam_pass' &&
+      this.getUserPlanStatus(input.user).active_plan_id !== 'all_exam_pass';
+
+    if (input.scope === 'all_access' && this.hasAllAccessPass(input.user.user_id) && !isAllExamUpgrade) {
+      throw new PremiumHttpError(409, 'ALREADY_UNLOCKED', 'You already own this Pass.');
     }
     if (
       input.scope === 'single_test' &&
@@ -964,11 +1140,14 @@ class PremiumStore {
     const rawPhone = (input.customerPhone || '').replace(/\D/g, '');
     const safePhone = /^[6-9]\d{9}$/.test(rawPhone) ? rawPhone : '9999999999';
 
+    const chosenPass = this.getPassConfigByPlan(input.planId);
     const cleanOrigin = input.appOrigin.replace(/\/+$/, '');
     const returnTarget =
       input.scope === 'single_test' && (input.examSlug || input.examId)
         ? `${cleanOrigin}/mock-tests/${encodeURIComponent(input.examSlug || input.examId!)}?cf_order_id={order_id}`
-        : `${cleanOrigin}/mock-tests?cf_order_id={order_id}`;
+        : input.planId
+          ? `${cleanOrigin}/pricing?cf_order_id={order_id}`
+          : `${cleanOrigin}/mock-tests?cf_order_id={order_id}`;
 
     const orderMeta: Record<string, string> = {};
     if (cleanOrigin.startsWith('https://') || creds.mode === 'sandbox') {
@@ -989,8 +1168,9 @@ class PremiumStore {
     if (appliedCoupon) {
       orderTags.coupon_code = appliedCoupon;
     }
-    if (input.examName) {
-      const safeName = input.examName
+    const orderDisplayLabel = input.scope === 'single_test' ? input.examName : chosenPass.name;
+    if (orderDisplayLabel) {
+      const safeName = orderDisplayLabel
         .replace(/[^A-Za-z0-9 _.-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
@@ -1040,7 +1220,7 @@ class PremiumStore {
       user_name: input.user.full_name,
       scope: input.scope,
       exam_id: input.scope === 'single_test' ? input.examId : null,
-      exam_name: input.scope === 'single_test' ? input.examName : this.state.pass_config.name,
+      exam_name: input.scope === 'single_test' ? input.examName : chosenPass.name,
       base_amount_paise: baseInr * 100,
       discount_paise: discountInr * 100,
       final_amount_paise: finalPaise,

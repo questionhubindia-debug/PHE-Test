@@ -12,6 +12,7 @@ import {
   type AuthenticatedRequest,
 } from './authMiddleware.ts';
 import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
+import { registerEngagementRoutes } from './engagementRoutes.ts';
 import { registerStudentPremiumRoutes } from './premiumRoutes.ts';
 import { premiumStore } from './premiumStore.ts';
 import { resolvePublicSeoOrigin } from './seoHead.ts';
@@ -599,6 +600,9 @@ export function registerHotApiRoutes(app: Express): void {
       { path: '/', changefreq: 'daily', priority: '1.0' },
       { path: '/physical-education-india', changefreq: 'weekly', priority: '0.95' },
       { path: '/mock-tests', changefreq: 'daily', priority: '0.95' },
+      { path: '/pricing', changefreq: 'weekly', priority: '0.92' },
+      { path: '/daily-challenge', changefreq: 'daily', priority: '0.90' },
+      { path: '/leaderboard', changefreq: 'daily', priority: '0.88' },
       { path: '/physical-education-exams', changefreq: 'weekly', priority: '0.90' },
       { path: '/practice-questions', changefreq: 'weekly', priority: '0.85' },
       { path: '/about-us', changefreq: 'monthly', priority: '0.80' },
@@ -694,6 +698,7 @@ ${urlsXml}
 
   registerStudentPlatformRoutes(app, requireAuth, getAppOrigin);
   registerStudentPremiumRoutes(app, requireAuth);
+  registerEngagementRoutes(app);
   registerCbtRoutes(app, requireAuth);
 }
 
