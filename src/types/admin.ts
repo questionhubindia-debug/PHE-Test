@@ -250,6 +250,8 @@ export interface AdminStudentRecord {
   has_all_access_pass?: boolean;
   active_subscriptions_count?: number;
   subscribed_exam_ids?: string[];
+  referral_code?: string | null;
+  coin_balance?: number;
 }
 
 export interface AdminAuditLog {
@@ -286,6 +288,8 @@ export interface AdminDashboardSummary {
     draft_or_pending_questions: number;
     published_tests: number;
     draft_tests: number;
+    free_tests?: number;
+    paid_tests?: number;
     registered_students: number;
     students_attempted: number;
     total_attempts: number;
@@ -293,6 +297,20 @@ export interface AdminDashboardSummary {
   content_health: {
     missing_explanations: number;
     pending_review: number;
+  };
+  daily_challenge?: {
+    date_ist: string;
+    week_key: string;
+    today_submissions: number;
+    week_submissions: number;
+    total_submissions: number;
+  };
+  referral_stats?: {
+    is_enabled: boolean;
+    total_wallets: number;
+    total_referrals: number;
+    converted_referrals: number;
+    total_coins_circulating: number;
   };
   recent_imports: JsonImportHistoryItem[];
   recent_activity: AdminAuditLog[];

@@ -1734,6 +1734,62 @@ export class SupabaseCbtStore {
     });
   }
 
+  public async listActiveQuestionStubs(): Promise<Question[]> {
+    return getOrSetCached<Question[]>('catalog:question_stubs_active', 1_800_000, async () => {
+      const client = getAdminClient();
+      return fetchAllRows<Question>((from, to) =>
+        client
+          .from('questions')
+          .select('question_id, question_text, question_text_hi, question_type, image_url, topic, difficulty, is_active, created_at')
+          .eq('is_active', true)
+          .order('question_id')
+          .range(from, to)
+      );
+    });
+  }
+
+  public async hydrateQuestionsByIds(stubs: Question[]): Promise<AdminQuestionRecord[]> {
+    if (stubs.length === 0) return [];
+    const ids = stubs.map((q) => q.question_id);
+    const client = getAdminClient();
+    const [{ data: optRows, error: optErr }, { data: keyRows, error: keyErr }] = await Promise.all([
+      client
+        .from('question_options')
+        .select('*')
+        .in('question_id', ids)
+        .order('option_order', { ascending: true }),
+      client
+        .from('question_answer_key')
+        .select('*')
+        .in('question_id', ids),
+    ]);
+    if (optErr) throw new Error(optErr.message);
+    if (keyErr) throw new Error(keyErr.message);
+
+    const optsByQ = new Map<string, QuestionOption[]>();
+    for (const o of (optRows ?? []) as QuestionOption[]) {
+      const list = optsByQ.get(o.question_id);
+      if (list) list.push(o);
+      else optsByQ.set(o.question_id, [o]);
+    }
+
+    const keyMap = new Map<string, QuestionAnswerKey>();
+    for (const k of (keyRows ?? []) as QuestionAnswerKey[]) {
+      keyMap.set(k.question_id, k);
+    }
+
+    return stubs.map((q) => ({
+      ...q,
+      options: (optsByQ.get(q.question_id) ?? []).sort((a, b) => a.option_order - b.option_order),
+      answer_key: keyMap.get(q.question_id) ?? {
+        question_id: q.question_id,
+        correct_option_id: '',
+        explanation: '',
+      },
+      used_in_exams: [],
+    }));
+  }
+
   public async createAdminQuestion(input: {
     question_text: string;
     question_type: QuestionType;

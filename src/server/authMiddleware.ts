@@ -1,4 +1,4 @@
-import zlib from 'node:zlib';
+import compression from 'compression';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { Profile } from '../types/database.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
@@ -21,7 +21,6 @@ const PORT = 3000;
 const SESSION_COOKIE_NAME = 'tpe_session';
 const SESSION_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 days
 const LOCAL_TOKEN_CACHE_TTL_MS = 300_000; // 5 minutes
-const GZIP_MIN_BYTES = 1024;
 
 export function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
@@ -211,45 +210,10 @@ export function isSchemaMissingError(err: unknown): boolean {
   return msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('pgrst205');
 }
 
-function apiJsonGzipMiddleware(req: Request, res: Response, next: NextFunction): void {
-  if (!req.path.startsWith('/api/')) {
-    next();
-    return;
-  }
-  const acceptEncoding = String(req.headers['accept-encoding'] || '');
-  if (!/\bgzip\b/i.test(acceptEncoding)) {
-    next();
-    return;
-  }
-
-  const originalJson = res.json.bind(res);
-  res.json = ((body: unknown) => {
-    if (res.headersSent || res.getHeader('Content-Encoding')) {
-      return originalJson(body);
-    }
-    try {
-      const jsonStr = JSON.stringify(body);
-      if (!jsonStr || Buffer.byteLength(jsonStr, 'utf8') < GZIP_MIN_BYTES) {
-        return originalJson(body);
-      }
-      const compressed = zlib.gzipSync(Buffer.from(jsonStr, 'utf8'), { level: 4 });
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.setHeader('Content-Encoding', 'gzip');
-      res.setHeader('Vary', 'Accept-Encoding');
-      res.setHeader('Content-Length', String(compressed.length));
-      res.end(compressed);
-      return res;
-    } catch {
-      return originalJson(body);
-    }
-  }) as Response['json'];
-
-  next();
-}
-
 export function createBaseExpressApp(): Express {
   const app = express();
-  app.use(apiJsonGzipMiddleware);
+  app.disable('x-powered-by');
+  app.use(compression({ threshold: 1024, level: 4 }));
   app.use(
     express.json({
       limit: '16mb',

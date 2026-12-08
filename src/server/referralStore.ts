@@ -555,9 +555,48 @@ class ReferralStore {
     return { wallet, created: true };
   }
 
+  public getWalletByUserIdSync(userId: string): ReferralWalletRecord | null {
+    const existing = this.state.wallets[userId];
+    return existing ? { ...existing } : null;
+  }
+
+  public getWalletForIdentitySync(
+    userId: string,
+    email?: string | null
+  ): ReferralWalletRecord | null {
+    const direct = this.state.wallets[userId];
+    if (direct) return { ...direct };
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!cleanEmail) return null;
+    for (const w of Object.values(this.state.wallets)) {
+      if ((w.user_email || '').trim().toLowerCase() === cleanEmail) {
+        return { ...w };
+      }
+    }
+    return null;
+  }
+
+  public getReferralCountsForUser(userId: string): {
+    referred_count: number;
+    converted_count: number;
+  } {
+    let referredCount = 0;
+    let convertedCount = 0;
+    for (const a of this.state.attributions) {
+      if (a.referrer_user_id === userId) {
+        referredCount += 1;
+        if (a.status === 'subscribed') convertedCount += 1;
+      }
+    }
+    return { referred_count: referredCount, converted_count: convertedCount };
+  }
+
   public async ensureUserWalletPersisted(
     user: Pick<Profile, 'user_id' | 'full_name' | 'email'>
   ): Promise<ReferralWalletRecord> {
+    if (this.lastHydratedAt > 0 && this.state.wallets[user.user_id]) {
+      return { ...this.state.wallets[user.user_id] };
+    }
     await this.ensureHydrated();
     const { wallet, created } = this.ensureWallet(user);
     if (created) {
@@ -1105,6 +1144,29 @@ class ReferralStore {
       referred_by_name: referrerWallet
         ? maskNameForDisplay(referrerWallet.user_name, referrerWallet.user_email)
         : null,
+    };
+  }
+
+  public getQuickSummary(): {
+    total_wallets: number;
+    total_referrals: number;
+    converted_referrals: number;
+    total_coins_circulating: number;
+  } {
+    const wallets = Object.values(this.state.wallets);
+    let circulating = 0;
+    for (const w of wallets) {
+      circulating += Math.max(0, Number(w.balance ?? 0));
+    }
+    let converted = 0;
+    for (const a of this.state.attributions) {
+      if (a.status === 'subscribed') converted += 1;
+    }
+    return {
+      total_wallets: wallets.length,
+      total_referrals: this.state.attributions.length,
+      converted_referrals: converted,
+      total_coins_circulating: circulating,
     };
   }
 

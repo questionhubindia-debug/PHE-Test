@@ -43,9 +43,11 @@ interface RowPriceDraft {
 export function AdminPremiumModule({
   onCatalogChanged,
   onNotify,
+  initialSubTab = 'subscriptions',
 }: {
   onCatalogChanged: () => void;
   onNotify: (msg: string) => void;
+  initialSubTab?: 'subscriptions' | 'pricing' | 'coupons' | 'orders' | 'referrals';
 }) {
   const [overview, setOverview] = useState<AdminPremiumOverview | null>(null);
   const [tests, setTests] = useState<AdminTestSeriesItem[]>([]);
@@ -54,7 +56,11 @@ export function AdminPremiumModule({
   const [loading, setLoading] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<
     'subscriptions' | 'pricing' | 'coupons' | 'orders' | 'referrals'
-  >('subscriptions');
+  >(initialSubTab);
+
+  useEffect(() => {
+    setActiveSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   // Refer & Earn Coins Admin state
   const [referralOverview, setReferralOverview] = useState<AdminReferralOverviewPayload | null>(null);

@@ -24,6 +24,15 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
     attempts: Array<ExamAttempt & { exam_name: string; total_marks: number }>;
     entitlements: UserEntitlementRecord[];
     orders: PaymentOrderRecord[];
+    referral_wallet?: {
+      referral_code: string;
+      coin_balance: number;
+      referred_by_code: string | null;
+      lifetime_earned: number;
+      lifetime_spent: number;
+      referred_count: number;
+      converted_count: number;
+    } | null;
   } | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -155,7 +164,11 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
     if (statusFilter !== 'all' && s.account_status !== statusFilter) return false;
     if (search.trim()) {
       const q = search.trim().toLowerCase();
-      return s.full_name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q);
+      return (
+        s.full_name.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q) ||
+        (s.referral_code || '').toLowerCase().includes(q)
+      );
     }
     return true;
   });
@@ -217,7 +230,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
             </span>
             <input
               type="text"
-              placeholder="Search name or email…"
+              placeholder="Search name, email, or Referral ID…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full rounded-lg border border-[#D1D5DB] bg-white pl-7 pr-3 py-1.5 text-xs outline-none focus:border-[#8A1C7C]"
@@ -279,6 +292,17 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                   </span>
                   <span>·</span>
                   <span>Joined {new Date(s.created_at).toLocaleDateString()}</span>
+                  {s.referral_code && (
+                    <>
+                      <span>·</span>
+                      <span className="font-mono font-semibold text-[#8A1C7C]">
+                        ID: {s.referral_code}
+                      </span>
+                      <span className="font-semibold text-[#B45309]">
+                        ₹{s.coin_balance ?? 0} coins
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -317,6 +341,7 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
               <tr>
                 <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Subscription</th>
+                <th className="px-4 py-3">Referral ID &amp; Coins</th>
                 <th className="px-4 py-3">Registered</th>
                 <th className="px-4 py-3">Attempts</th>
                 <th className="px-4 py-3">Avg Score</th>
@@ -327,13 +352,13 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
             <tbody className="divide-y divide-[#EAECEF]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#5F6368]">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#5F6368]">
                     Loading accounts…
                   </td>
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#5F6368]">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#5F6368]">
                     No matching student records.
                   </td>
                 </tr>
@@ -356,6 +381,20 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                         </span>
                       ) : (
                         <span className="text-xs text-[#5F6368]">Free</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {s.referral_code ? (
+                        <div className="space-y-0.5">
+                          <div className="font-mono text-[11px] font-bold text-[#8A1C7C]">
+                            {s.referral_code}
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#B45309] tabular-nums">
+                            {s.coin_balance ?? 0} Coins (₹{s.coin_balance ?? 0})
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#9CA3AF]">Pending wallet</span>
                       )}
                     </td>
                     <td className="px-4 py-3 tabular-nums text-[#4B5563]">
@@ -439,6 +478,45 @@ export function AdminStudentsModule({ onNotify }: AdminStudentsModuleProps) {
                 Close
               </button>
             </div>
+
+            {selectedDetail.referral_wallet && (
+              <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#FDE68A] bg-[#FFFBEB]/70 p-3 sm:grid-cols-4">
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#92400E]">
+                    Permanent Referral ID
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs font-bold text-[#1A1D3D]">
+                    {selectedDetail.referral_wallet.referral_code}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#92400E]">
+                    Coin Balance
+                  </div>
+                  <div className="mt-0.5 text-xs font-bold text-[#B45309] tabular-nums">
+                    {selectedDetail.referral_wallet.coin_balance} Coins (₹
+                    {selectedDetail.referral_wallet.coin_balance})
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#92400E]">
+                    Referred Friends
+                  </div>
+                  <div className="mt-0.5 text-xs font-bold text-[#1A1D3D] tabular-nums">
+                    {selectedDetail.referral_wallet.referred_count} joined ·{' '}
+                    {selectedDetail.referral_wallet.converted_count} paid
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#92400E]">
+                    Referred By Code
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-[#1A1D3D]">
+                    {selectedDetail.referral_wallet.referred_by_code || 'Direct Signup'}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Inline Subscription Management */}
             <div className="rounded-xl border border-[#F3D1EC] bg-[#FDF2FA]/50 p-3.5 sm:p-4 space-y-3">

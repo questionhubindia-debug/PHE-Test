@@ -78,7 +78,7 @@ export function DailyChallengePage({
   };
 
   useEffect(() => {
-    void loadChallenge(true);
+    void loadChallenge(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.user_id]);
 
@@ -263,8 +263,33 @@ export function DailyChallengePage({
 
         {loading ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="h-[460px] animate-pulse rounded-2xl border border-[#E5E7EB] bg-white lg:col-span-8" />
-            <div className="h-[360px] animate-pulse rounded-2xl border border-[#E5E7EB] bg-white lg:col-span-4" />
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-8">
+              <div className="flex items-center justify-between border-b border-[#F3F4F6] pb-4">
+                <div className="h-4 w-36 animate-pulse rounded bg-[#EAECEF]" />
+                <div className="h-6 w-20 animate-pulse rounded-lg bg-[#EAECEF]" />
+              </div>
+              <div className="mt-5 space-y-2.5">
+                <div className="h-5 w-11/12 animate-pulse rounded bg-[#EAECEF]" />
+                <div className="h-5 w-3/4 animate-pulse rounded bg-[#EAECEF]" />
+              </div>
+              <div className="mt-6 space-y-3">
+                {[0, 1, 2, 3].map((k) => (
+                  <div
+                    key={k}
+                    className="h-12 w-full animate-pulse rounded-xl border border-[#F3F4F6] bg-[#F7F8FC]"
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 lg:col-span-4">
+              <div className="h-4 w-32 animate-pulse rounded bg-[#EAECEF]" />
+              <div className="mt-4 grid grid-cols-5 gap-2">
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div key={idx} className="h-9 animate-pulse rounded-lg bg-[#F3F4F6]" />
+                ))}
+              </div>
+              <div className="mt-6 h-24 animate-pulse rounded-xl bg-[#FDF2FA]" />
+            </div>
           </div>
         ) : !payload ? null : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -780,7 +805,7 @@ export function WeeklyLeaderboardPage({
     setLoading(true);
     setError(null);
     studentApi
-      .getWeeklyLeaderboard(true)
+      .getWeeklyLeaderboard(false)
       .then((res) => {
         if (active) setData(res);
       })

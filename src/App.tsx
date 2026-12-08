@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, LogOut, ShieldCheck } from 'lucide-react';
-import { PublicHomePage } from './components/student/PublicHomePage.tsx';
 import {
   StudentFooter,
   StudentHeader,
@@ -18,6 +17,9 @@ import type {
   Profile,
 } from './types/database.ts';
 
+const PublicHomePage = lazy(() =>
+  import('./components/student/PublicHomePage.tsx').then((m) => ({ default: m.PublicHomePage }))
+);
 const AuthModal = lazy(() =>
   import('./components/AuthModal.tsx').then((m) => ({ default: m.AuthModal }))
 );
@@ -112,6 +114,19 @@ function RouteFallback() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 text-center text-xs font-medium text-[#5F6368]">
       Loading workspace…
+    </div>
+  );
+}
+
+function HomeHeroSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+      <div className="h-[340px] w-full animate-pulse rounded-2xl bg-[#1A1D3D]/90 sm:h-[400px]" />
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="h-24 animate-pulse rounded-xl bg-[#EAECEF]" />
+        <div className="h-24 animate-pulse rounded-xl bg-[#EAECEF]" />
+        <div className="h-24 animate-pulse rounded-xl bg-[#EAECEF]" />
+      </div>
     </div>
   );
 }
@@ -802,6 +817,7 @@ export default function App() {
       ? route.kind
       : null;
 
+  const hasLocalSessionToken = Boolean(getAuthToken());
   const isPublicLayout =
     route.kind === 'home' ||
     route.kind === 'physical_education_india' ||
@@ -814,7 +830,7 @@ export default function App() {
     route.kind === 'register' ||
     route.kind === 'forgot_password' ||
     route.kind === 'reset_password' ||
-    (!user &&
+    (!(user || (authChecking && hasLocalSessionToken)) &&
       (route.kind === 'mock_tests' ||
         route.kind === 'mock_test_detail' ||
         route.kind === 'practice_questions' ||
@@ -838,7 +854,11 @@ export default function App() {
         />
 
         <div className="flex-1">
-          {route.kind === 'home' && <PublicHomePage user={user} onNavigate={(p) => navigate(p)} />}
+          {route.kind === 'home' && (
+            <Suspense fallback={<HomeHeroSkeleton />}>
+              <PublicHomePage user={user} onNavigate={(p) => navigate(p)} />
+            </Suspense>
+          )}
 
           {route.kind !== 'home' && (
             <Suspense fallback={<RouteFallback />}>

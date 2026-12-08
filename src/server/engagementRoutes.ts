@@ -9,12 +9,14 @@ import type {
 } from '../types/student.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import type { AuthenticatedRequest } from './authMiddleware.ts';
+import { getOrSetCached } from './cache.ts';
 import {
   dailyChallengeStore,
   FREE_DAILY_QUOTA,
   getIstDateAndWeekInfo,
   MAX_STREAK_BONUS,
   PAID_DAILY_QUOTA,
+  pickDailyCandidateQuestions,
   pickDailyQuestionsForDate,
   POINTS_PER_CORRECT,
   STREAK_BONUS_PER_DAY,
@@ -25,28 +27,71 @@ import { referralStore } from './referralStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
-async function loadCatalogSafe(): Promise<{
+async function loadPricingCatalogSummary(): Promise<{
   exams: ExamCatalogItem[];
   categories: ExamCategory[];
-  questions: AdminQuestionRecord[];
+  activeQuestionsCount: number;
 }> {
   if (isSupabaseConfigured()) {
     try {
-      const [exams, categories, questions] = await Promise.all([
+      const [exams, categories, topicCounts] = await Promise.all([
         supabaseStore.listExams(false),
         supabaseStore.listCategories(),
-        supabaseStore.listAdminQuestions(),
+        supabaseStore.listPracticeTopics(),
       ]);
-      return { exams, categories, questions };
+      const activeQuestionsCount = topicCounts.reduce((sum, t) => sum + t.count, 0);
+      return { exams, categories, activeQuestionsCount };
     } catch {
       // Fallback to local store if Supabase temporarily unreachable
     }
   }
+  const localQuestions = cbtStore.listAdminQuestions();
   return {
     exams: cbtStore.listExams(false),
     categories: cbtStore.listCategories(),
-    questions: cbtStore.listAdminQuestions(),
+    activeQuestionsCount: localQuestions.filter((q) => q.is_active !== false).length,
   };
+}
+
+async function getDailyChallengePool(dateIst: string): Promise<AdminQuestionRecord[]> {
+  return getOrSetCached<AdminQuestionRecord[]>(`catalog:daily_pool:${dateIst}`, 3_600_000, async () => {
+    if (isSupabaseConfigured()) {
+      try {
+        const stubs = await supabaseStore.listActiveQuestionStubs();
+        const candidateStubs = pickDailyCandidateQuestions(dateIst, stubs, PAID_DAILY_QUOTA + 12);
+        if (candidateStubs.length > 0) {
+          const hydrated = await supabaseStore.hydrateQuestionsByIds(candidateStubs);
+          const verified = hydrated.filter(
+            (q) =>
+              q.is_active !== false &&
+              q.question_text?.trim().length > 5 &&
+              Array.isArray(q.options) &&
+              q.options.length >= 2 &&
+              Boolean(q.answer_key?.correct_option_id) &&
+              q.options.some((o) => o.option_id === q.answer_key.correct_option_id)
+          );
+          if (verified.length > 0) {
+            return verified.slice(0, PAID_DAILY_QUOTA);
+          }
+        }
+      } catch {
+        // Fallback to local store below
+      }
+    }
+    return pickDailyQuestionsForDate(dateIst, cbtStore.listAdminQuestions(), PAID_DAILY_QUOTA);
+  });
+}
+
+export async function warmDailyChallengeCache(): Promise<void> {
+  try {
+    const istInfo = getIstDateAndWeekInfo();
+    await Promise.all([
+      dailyChallengeStore.ensureHydrated(),
+      getDailyChallengePool(istInfo.date_ist),
+    ]);
+  } catch {
+    // Non-fatal background cache warm-up
+  }
 }
 
 export function registerEngagementRoutes(app: Express): void {
@@ -60,7 +105,7 @@ export function registerEngagementRoutes(app: Express): void {
         req.user ? premiumStore.ensureUserHydrated(req.user.user_id) : Promise.resolve(),
       ]);
 
-      const { exams, categories, questions } = await loadCatalogSafe();
+      const { exams, categories, activeQuestionsCount } = await loadPricingCatalogSummary();
       const visibleCategories = adminPhase3Store.filterVisibleCategories(
         adminPhase3Store.enrichCategories(categories)
       );
@@ -120,7 +165,6 @@ export function registerEngagementRoutes(app: Express): void {
         }
       }
 
-      const activeQuestionsCount = questions.filter((q) => q.is_active !== false).length;
       const singleTestPrice = singlePrices.length > 0 ? Math.min(...singlePrices) : 21;
 
       const upTgtPass = premiumStore.getPassConfig();
@@ -238,8 +282,7 @@ export function registerEngagementRoutes(app: Express): void {
       const userSub = premiumStore.getUserPlanStatus(req.user ?? null);
       const quota = userSub.is_paid_member ? PAID_DAILY_QUOTA : FREE_DAILY_QUOTA;
 
-      const { questions } = await loadCatalogSafe();
-      const fullDailyPool = pickDailyQuestionsForDate(istInfo.date_ist, questions, PAID_DAILY_QUOTA);
+      const fullDailyPool = await getDailyChallengePool(istInfo.date_ist);
       const allowedQuestions = fullDailyPool.slice(0, quota);
       const lockedBonusCount = Math.max(0, fullDailyPool.length - allowedQuestions.length);
 
@@ -334,8 +377,7 @@ export function registerEngagementRoutes(app: Express): void {
       const userSub = premiumStore.getUserPlanStatus(req.user ?? null);
       const quota = userSub.is_paid_member ? PAID_DAILY_QUOTA : FREE_DAILY_QUOTA;
 
-      const { questions } = await loadCatalogSafe();
-      const fullDailyPool = pickDailyQuestionsForDate(istInfo.date_ist, questions, PAID_DAILY_QUOTA);
+      const fullDailyPool = await getDailyChallengePool(istInfo.date_ist);
       const allowedQuestions = fullDailyPool.slice(0, quota);
 
       if (allowedQuestions.length === 0) {

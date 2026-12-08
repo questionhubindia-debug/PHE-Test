@@ -1,9 +1,11 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { invalidateCatalogCaches } from './cache.ts';
+import { dailyChallengeStore, getIstDateAndWeekInfo } from './dailyChallengeStore.ts';
 import { fetchGa4AnalyticsOverview, sanitizePropertyId } from './ga4Analytics.ts';
 import { normalizeJsonImportPayload } from './jsonImport.ts';
 import { premiumStore } from './premiumStore.ts';
+import { referralStore } from './referralStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 import type {
@@ -262,7 +264,11 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
   // ---- 1. Admin Dashboard Summary ----
   app.get('/api/admin/dashboard', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      await adminPhase3Store.ensureHydrated();
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        referralStore.ensureHydrated(),
+        dailyChallengeStore.ensureHydrated(),
+      ]);
       const [questionsRaw, exams, profilesAndAttempts] = await Promise.all([
         listLiveQuestions(),
         isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
@@ -276,11 +282,23 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
       const draftOrPending = enriched.filter((q) => q.status === 'draft' || q.status === 'pending_review').length;
       const missingExplanations = enriched.filter((q) => q.missing_explanation).length;
       const pendingReview = enriched.filter((q) => q.status === 'pending_review').length;
-      const publishedTests = exams.filter((e) => e.is_published).length;
+      const publishedExams = exams.filter((e) => e.is_published);
+      const publishedTests = publishedExams.length;
+      let freeTests = 0;
+      let paidTests = 0;
+      for (const ex of publishedExams) {
+        const meta = adminPhase3Store.getTestMeta(ex.exam_id, ex.is_published);
+        if (meta.is_paid) paidTests += 1;
+        else freeTests += 1;
+      }
       const studentStats = buildDeduplicatedStudentStats(
         profilesAndAttempts.profiles,
         profilesAndAttempts.attempts
       );
+      const istInfo = getIstDateAndWeekInfo();
+      const dailySummary = dailyChallengeStore.getAdminDailySummary(istInfo.date_ist, istInfo.week_key);
+      const referralQuick = referralStore.getQuickSummary();
+      const referralConfig = referralStore.getConfig();
 
       const profileById = new Map<string, Profile>();
       for (const p of profilesAndAttempts.profiles) {
@@ -305,6 +323,8 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
           draft_or_pending_questions: draftOrPending,
           published_tests: publishedTests,
           draft_tests: exams.length - publishedTests,
+          free_tests: freeTests,
+          paid_tests: paidTests,
           registered_students: studentStats.uniqueRegisteredStudents,
           students_attempted: studentStats.uniqueAttemptedStudents,
           total_attempts: profilesAndAttempts.attempts.length,
@@ -312,6 +332,11 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         content_health: {
           missing_explanations: missingExplanations,
           pending_review: pendingReview,
+        },
+        daily_challenge: dailySummary,
+        referral_stats: {
+          is_enabled: referralConfig.is_enabled,
+          ...referralQuick,
         },
         recent_imports: adminPhase3Store.listJsonImports().slice(0, 8),
         recent_activity: adminPhase3Store.listAuditLogs({ limit: 8 }),
@@ -1760,6 +1785,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
       await Promise.all([
         adminPhase3Store.ensureHydrated(),
         premiumStore.hydrateAllUsersFromSupabase(),
+        referralStore.ensureHydrated(),
       ]);
       const { profiles, attempts } = isSupabaseConfigured()
         ? await supabaseStore.listAllProfilesAndAttempts()
@@ -1789,11 +1815,14 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         const examIds = Array.from(
           new Set(activeEnts.filter((e) => e.scope === 'single_test' && e.exam_id).map((e) => e.exam_id!))
         );
+        const wallet = referralStore.getWalletForIdentitySync(student.user_id, student.email);
         return {
           ...student,
           has_all_access_pass: hasPass,
           active_subscriptions_count: activeEnts.length,
           subscribed_exam_ids: examIds,
+          referral_code: wallet?.referral_code ?? null,
+          coin_balance: wallet?.balance ?? 0,
         };
       });
 
@@ -1809,6 +1838,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
       await Promise.all([
         adminPhase3Store.ensureHydrated(),
         premiumStore.hydrateAllUsersFromSupabase(),
+        referralStore.ensureHydrated(),
       ]);
       const { profiles, attempts } = isSupabaseConfigured()
         ? await supabaseStore.listAllProfilesAndAttempts()
@@ -1839,12 +1869,26 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
           matchingIds.has(o.user_id) ||
           (emailLower && (o.user_email || '').trim().toLowerCase() === emailLower)
       );
+      let wallet = referralStore.getWalletForIdentitySync(profile.user_id, profile.email);
+      if (!wallet) {
+        wallet = await referralStore.ensureUserWalletPersisted(profile);
+      }
+      const refCounts = referralStore.getReferralCountsForUser(wallet.user_id);
       res.json({
         profile,
         meta,
         attempts: userAttempts,
         entitlements: userEntitlements,
         orders: userOrders,
+        referral_wallet: {
+          referral_code: wallet.referral_code,
+          coin_balance: wallet.balance,
+          referred_by_code: wallet.referred_by_code,
+          lifetime_earned: wallet.lifetime_earned,
+          lifetime_spent: wallet.lifetime_spent,
+          referred_count: refCounts.referred_count,
+          converted_count: refCounts.converted_count,
+        },
       });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load student details.' });

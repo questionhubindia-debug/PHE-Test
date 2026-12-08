@@ -286,6 +286,15 @@ export const adminApi = {
       attempts: Array<ExamAttempt & { exam_name: string; total_marks: number }>;
       entitlements: UserEntitlementRecord[];
       orders: PaymentOrderRecord[];
+      referral_wallet?: {
+        referral_code: string;
+        coin_balance: number;
+        referred_by_code: string | null;
+        lifetime_earned: number;
+        lifetime_spent: number;
+        referred_count: number;
+        converted_count: number;
+      } | null;
     }>(`/api/admin/students/${studentId}`),
   updateStudent: (
     studentId: string,

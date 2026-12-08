@@ -185,6 +185,7 @@ export function PublicHomePage({
   const [error, setError] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState<Record<number, boolean>>({ 0: true });
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [mobileQuickGroup, setMobileQuickGroup] = useState(0);
@@ -444,6 +445,15 @@ export function PublicHomePage({
   }, [heroSlides.length]);
 
   useEffect(() => {
+    setLoadedSlides((prev) => (prev[activeSlide] ? prev : { ...prev, [activeSlide]: true }));
+    const nextIdx = (activeSlide + 1) % heroSlides.length;
+    const warmTimer = window.setTimeout(() => {
+      setLoadedSlides((prev) => (prev[nextIdx] ? prev : { ...prev, [nextIdx]: true }));
+    }, 1800);
+    return () => window.clearTimeout(warmTimer);
+  }, [activeSlide, heroSlides.length]);
+
+  useEffect(() => {
     if (carouselPaused) return;
     const id = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % heroSlides.length);
@@ -641,10 +651,14 @@ export function PublicHomePage({
                           className="group block overflow-hidden rounded-xl border border-white/20 bg-white shadow-[0_12px_32px_rgba(0,0,0,0.28)] transition duration-200 hover:border-[#FACC15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
                         >
                           <div className="relative aspect-video w-full overflow-hidden bg-[#141736]">
-                            {!posterFailed ? (
+                            {!posterFailed && (idx === activeSlide || loadedSlides[idx]) ? (
                               <img
                                 src={slide.posterImage}
                                 alt={slide.posterAlt}
+                                width={1376}
+                                height={768}
+                                decoding="async"
+                                fetchPriority={idx === 0 ? 'high' : 'low'}
                                 referrerPolicy="no-referrer"
                                 loading={idx === 0 ? 'eager' : 'lazy'}
                                 onError={() =>
@@ -931,240 +945,156 @@ export function PublicHomePage({
         </div>
       </section>
 
-      {/* 3b. Large Free Physical Education Mock Test Hub */}
+      {/* 3b. Compact Free Physical Education Mock Tests Hub */}
       <section
         id="free-mock-tests"
         aria-label="Free Physical Education Mock Tests"
-        className="border-y border-[#E5E7EB] bg-white py-12 sm:py-16 lg:py-20"
+        className="border-y border-[#E5E7EB] bg-white py-6 sm:py-8"
       >
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
-          {/* Split Header Banner + Live Free Catalog Metrics */}
-          <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-7">
-              <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-[#15803D] sm:text-xs">
-                100% Free Access · 90-MCQ Full Paper + 3 Bilingual 10-Question Sets · +3 / -1 Pattern
-              </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] text-[#1A1D3D] [text-wrap:balance] sm:text-[34px] lg:text-[40px] lg:leading-[1.12]">
-                Free Physical Education Mock Test Hub
+          {/* Compact Section Header + Inline Metrics */}
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-md bg-[#EBF9EE] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#15803D]">
+                  100% Free · +3 / -1 Bilingual
+                </span>
+                <span className="text-xs font-semibold text-[#4B5563] tabular-nums">
+                  {allFreeTests.length > 0 ? allFreeTests.length : '4'} Free Tests ·{' '}
+                  {totalFreeQuestions > 0 ? totalFreeQuestions : '120'} MCQs
+                </span>
+              </div>
+              <h2 className="mt-1.5 text-xl font-extrabold tracking-[-0.025em] text-[#1A1D3D] sm:text-2xl">
+                Free Physical Education Mock Tests
               </h2>
-              <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-[#4B5563] sm:text-[15.5px]">
-                Attempt our full 90-Question UP TGT Free Mock Test (270 Marks · 90 Minutes) alongside 3 dedicated 10-Question Bilingual Free Mock Sets (Sets 1, 2 &amp; 3 — 30 Marks · 10 Minutes each) on the +3 / -1 pattern in English &amp; हिन्दी.
-              </p>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-[#D4E7DA] bg-[#F4FBF6] p-5 sm:p-6">
-                <div className="grid grid-cols-3 divide-x divide-[#D4E7DA] text-center">
-                  <div className="px-2">
-                    <div className="text-2xl font-extrabold tracking-tight text-[#15803D] tabular-nums sm:text-3xl">
-                      {allFreeTests.length > 0 ? allFreeTests.length : '4'}
-                    </div>
-                    <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4B5563]">
-                      Free Tests
-                    </div>
-                  </div>
-                  <div className="px-2">
-                    <div className="text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-3xl">
-                      {totalFreeQuestions > 0 ? totalFreeQuestions : '120'}
-                    </div>
-                    <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4B5563]">
-                      Free MCQs
-                    </div>
-                  </div>
-                  <div className="px-2">
-                    <div className="text-2xl font-extrabold tracking-tight text-[#1A1D3D] tabular-nums sm:text-3xl">
-                      +3 / -1
-                    </div>
-                    <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4B5563]">
-                      Marking
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-                  <CrawlLink
-                    href={leadFreeSetPath}
-                    onNavigate={onNavigate}
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#166534] whitespace-nowrap"
-                  >
-                    <span>Start 90-MCQ Free Mock</span>
-                    <ArrowRight className="h-4 w-4 shrink-0" />
-                  </CrawlLink>
-                  <CrawlLink
-                    href="/mock-tests?pricing=free"
-                    onNavigate={onNavigate}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#C6DFCD] bg-white px-4 py-2.5 text-xs font-semibold text-[#1A1D3D] transition hover:border-[#15803D] hover:text-[#15803D] whitespace-nowrap shrink-0"
-                  >
-                    View Free Section
-                  </CrawlLink>
-                </div>
-              </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <CrawlLink
+                href={leadFreeSetPath}
+                onNavigate={onNavigate}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803D] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#166534] whitespace-nowrap"
+              >
+                <span>Start 90-MCQ Free</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </CrawlLink>
+              <CrawlLink
+                href="/mock-tests?pricing=free"
+                onNavigate={onNavigate}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#1A1D3D] transition hover:border-[#15803D] hover:text-[#15803D] whitespace-nowrap"
+              >
+                All Free Tests
+              </CrawlLink>
             </div>
           </div>
 
           {loading ? (
-            <div className="mt-8">
+            <div className="mt-4">
               <LoadingSkeleton cards={3} />
             </div>
           ) : error ? (
-            <div className="mt-8">
+            <div className="mt-4">
               <ErrorState message={error} onRetry={() => void loadHome()} />
             </div>
           ) : allFreeTests.length === 0 ? (
-            <div className="mt-8">
+            <div className="mt-4">
               <EmptyState
                 title="Free Mock Tests Loading"
                 description="Published free Physical Education mock tests will appear here."
               />
             </div>
           ) : (
-            <div className="mt-8 space-y-8 sm:mt-10">
+            <div className="mt-4 space-y-3">
               {featuredNinetyMock && (() => {
                 const ninetyPath = `/mock-tests/${featuredNinetyMock.slug || featuredNinetyMock.exam_id}`;
                 return (
-                  <article className="group rounded-2xl border border-[#BFE0C9] bg-[#F7FCF9] p-6 transition hover:border-[#15803D] hover:bg-white hover:shadow-[0_14px_32px_rgba(21,128,61,0.08)] sm:p-8">
-                    <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] font-bold uppercase tracking-[0.06em]">
-                          <span className="text-[#15803D]">
-                            Full 90-MCQ Paper · Q1–Q90 Exact Sequence
-                          </span>
-                          <span aria-hidden="true" className="text-[#9CA3AF]">·</span>
-                          <span className="font-semibold text-[#4B5563]">
-                            {featuredNinetyMock.language || 'English & Hindi'}
-                          </span>
-                        </div>
-                        <h3 className="mt-2 text-xl font-extrabold tracking-[-0.02em] text-[#1A1D3D] transition-colors group-hover:text-[#15803D] sm:text-2xl">
-                          <CrawlLink href={ninetyPath} onNavigate={onNavigate}>
-                            {featuredNinetyMock.exam_name}
-                          </CrawlLink>
-                        </h3>
-                        <p className="mt-2 max-w-3xl text-[13.5px] leading-relaxed text-[#4B5563]">
-                          Complete 90-question bilingual UP TGT Physical Education mock test across History, Anatomy, Physiology, Kinesiology, Sports Medicine, Training, Measurement, Psychology, and Rules — preserving the exact Q1–Q90 sequence with instant bilingual explanations.
-                        </p>
+                  <article className="group flex flex-col justify-between gap-3 rounded-xl border border-[#BFE0C9] bg-[#F7FCF9] px-4 py-3.5 transition hover:border-[#15803D] hover:bg-white hover:shadow-sm lg:flex-row lg:items-center sm:px-5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-[#15803D]">
+                        <span>Full 90-MCQ Paper · Q1–Q90</span>
+                        <span aria-hidden="true" className="text-[#9CA3AF]">·</span>
+                        <span className="font-semibold text-[#4B5563]">
+                          {featuredNinetyMock.language || 'English & Hindi'}
+                        </span>
                       </div>
-
-                      <div className="flex flex-col gap-4 lg:w-[380px] lg:shrink-0">
-                        <div className="grid grid-cols-3 divide-x divide-[#D9E7DD] rounded-xl border border-[#DCEADE] bg-white py-3 text-center tabular-nums">
-                          <div className="px-2">
-                            <div className="text-lg font-extrabold text-[#1A1D3D]">
-                              {featuredNinetyMock.question_count}
-                            </div>
-                            <div className="text-[10.5px] font-medium text-[#6B7280]">Questions</div>
-                          </div>
-                          <div className="px-2">
-                            <div className="text-lg font-extrabold text-[#15803D]">
-                              {featuredNinetyMock.total_marks}
-                            </div>
-                            <div className="text-[10.5px] font-medium text-[#6B7280]">
-                              Marks (+{featuredNinetyMock.default_marks} / -{featuredNinetyMock.negative_marks})
-                            </div>
-                          </div>
-                          <div className="px-2">
-                            <div className="text-lg font-extrabold text-[#1A1D3D]">
-                              {featuredNinetyMock.duration_minutes}m
-                            </div>
-                            <div className="text-[10.5px] font-medium text-[#6B7280]">Duration</div>
-                          </div>
-                        </div>
-
-                        <CrawlLink
-                          href={ninetyPath}
-                          onNavigate={onNavigate}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-5 py-2.5 text-[13.5px] font-bold text-white transition hover:bg-[#166534] whitespace-nowrap"
-                        >
-                          <span>Start 90-MCQ Free Mock</span>
-                          <ArrowRight className="h-4 w-4 shrink-0" />
+                      <h3 className="mt-1 text-base font-extrabold tracking-[-0.015em] text-[#1A1D3D] transition-colors group-hover:text-[#15803D] sm:text-lg">
+                        <CrawlLink href={ninetyPath} onNavigate={onNavigate}>
+                          {featuredNinetyMock.exam_name}
                         </CrawlLink>
+                      </h3>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 lg:shrink-0">
+                      <div className="flex items-center gap-3 rounded-lg border border-[#DCEADE] bg-white px-3 py-1.5 text-xs font-semibold text-[#1A1D3D] tabular-nums">
+                        <span>{featuredNinetyMock.question_count} Qs</span>
+                        <span className="text-[#D1D5DB]">|</span>
+                        <span className="text-[#15803D]">
+                          {featuredNinetyMock.total_marks} Marks (+{featuredNinetyMock.default_marks}/-{featuredNinetyMock.negative_marks})
+                        </span>
+                        <span className="text-[#D1D5DB]">|</span>
+                        <span>{featuredNinetyMock.duration_minutes}m</span>
                       </div>
+
+                      <CrawlLink
+                        href={ninetyPath}
+                        onNavigate={onNavigate}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803D] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#166534] whitespace-nowrap"
+                      >
+                        <span>Start Free Mock</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                      </CrawlLink>
                     </div>
                   </article>
                 );
               })()}
 
               {tenQuestionFreeSets.length > 0 && (
-                <div>
-                  <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-                    <div>
-                      <h3 className="text-lg font-bold tracking-[-0.015em] text-[#1A1D3D] sm:text-xl">
-                        3 Bilingual 10-Question Free Mock Sets (Sets 1, 2 &amp; 3)
-                      </h3>
-                      <p className="mt-0.5 text-xs text-[#4B5563] sm:text-[13px]">
-                        10 questions per set (+3 marks per right answer = 30 Marks, -1 negative marking) in English &amp; हिन्दी · Target: TGT, PGT, KVS, NVS, DSSSB &amp; EMRS.
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-[#15803D] tabular-nums whitespace-nowrap shrink-0">
-                      10 Questions · 30 Marks (+3 / -1) · 10 Minutes Each
-                    </span>
-                  </div>
-
-                  <div className="grid gap-5 lg:grid-cols-3">
-                    {tenQuestionFreeSets.map((test, idx) => {
-                      const info = TEN_QUESTION_SET_HIGHLIGHTS[test.exam_id];
-                      const targetPath = `/mock-tests/${test.slug || test.exam_id}`;
-                      return (
-                        <article
-                          key={test.exam_id}
-                          className="group flex flex-col justify-between rounded-2xl border border-[#DCE4EE] bg-[#FAFBFD] p-6 transition hover:border-[#15803D] hover:bg-white hover:shadow-[0_14px_32px_rgba(21,128,61,0.08)] sm:p-7"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                              <span className="font-bold uppercase tracking-[0.06em] text-[#15803D]">
-                                {info?.setLabel ?? `Set ${idx + 1} · ${test.total_marks} Marks`}
-                              </span>
-                              <span className="font-semibold text-[#4B5563]">
-                                {test.language || 'English & Hindi'}
-                              </span>
-                            </div>
-
-                            <h4 className="mt-2.5 text-lg font-extrabold leading-snug tracking-[-0.02em] text-[#1A1D3D] transition-colors group-hover:text-[#15803D] sm:text-[19px]">
-                              <CrawlLink href={targetPath} onNavigate={onNavigate}>
-                                {test.exam_name}
-                              </CrawlLink>
-                            </h4>
-
-                            <p className="mt-2 text-[12.5px] leading-relaxed text-[#4B5563]">
-                              {info?.topics ?? test.short_description}
-                            </p>
-
-                            <div className="mt-5 grid grid-cols-3 divide-x divide-[#E5E7EB] rounded-xl border border-[#EAECEF] bg-white py-3 text-center tabular-nums">
-                              <div className="px-2">
-                                <div className="text-base font-extrabold text-[#1A1D3D]">
-                                  {test.question_count}
-                                </div>
-                                <div className="text-[10.5px] font-medium text-[#6B7280]">Questions</div>
-                              </div>
-                              <div className="px-2">
-                                <div className="text-base font-extrabold text-[#15803D]">
-                                  {test.total_marks}
-                                </div>
-                                <div className="text-[10.5px] font-medium text-[#6B7280]">
-                                  Marks (+{test.default_marks} / -{test.negative_marks})
-                                </div>
-                              </div>
-                              <div className="px-2">
-                                <div className="text-base font-extrabold text-[#1A1D3D]">
-                                  {test.duration_minutes}m
-                                </div>
-                                <div className="text-[10.5px] font-medium text-[#6B7280]">Duration</div>
-                              </div>
-                            </div>
+                <div className="grid gap-3 md:grid-cols-3">
+                  {tenQuestionFreeSets.map((test, idx) => {
+                    const info = TEN_QUESTION_SET_HIGHLIGHTS[test.exam_id];
+                    const targetPath = `/mock-tests/${test.slug || test.exam_id}`;
+                    return (
+                      <article
+                        key={test.exam_id}
+                        className="group flex flex-col justify-between rounded-xl border border-[#DCE4EE] bg-[#FAFBFD] p-4 transition hover:border-[#15803D] hover:bg-white hover:shadow-sm"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-bold uppercase tracking-[0.05em] text-[#15803D]">
+                              {info?.setLabel ?? `Set ${idx + 1} · ${test.total_marks} Marks`}
+                            </span>
+                            <span className="font-medium text-[#4B5563]">
+                              {test.language || 'EN + हिं'}
+                            </span>
                           </div>
 
-                          <div className="mt-6">
-                            <CrawlLink
-                              href={targetPath}
-                              onNavigate={onNavigate}
-                              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-5 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#166534] whitespace-nowrap"
-                            >
-                              <span>Start 10-Question Free Test</span>
-                              <ArrowRight className="h-4 w-4 shrink-0" />
+                          <h3 className="mt-1.5 text-[15px] font-extrabold leading-snug tracking-[-0.015em] text-[#1A1D3D] transition-colors group-hover:text-[#15803D] line-clamp-2">
+                            <CrawlLink href={targetPath} onNavigate={onNavigate}>
+                              {test.exam_name}
                             </CrawlLink>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
+                          </h3>
+
+                          <p className="mt-1 text-xs leading-relaxed text-[#4B5563] line-clamp-2">
+                            {info?.topics ?? test.short_description}
+                          </p>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E5E7EB] pt-2.5">
+                          <span className="text-[11.5px] font-semibold text-[#374151] tabular-nums">
+                            {test.question_count} Qs · {test.total_marks}M · {test.duration_minutes}m
+                          </span>
+                          <CrawlLink
+                            href={targetPath}
+                            onNavigate={onNavigate}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#15803D] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#166534] whitespace-nowrap"
+                          >
+                            <span>Start</span>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                          </CrawlLink>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>

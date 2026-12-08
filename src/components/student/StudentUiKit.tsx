@@ -87,6 +87,9 @@ export function BrandMark({
         src="/android-chrome-192x192.png"
         srcSet="/favicon-16x16.png 16w, /favicon-32x32.png 32w, /apple-touch-icon.png 180w, /android-chrome-192x192.png 192w, /android-chrome-512x512.png 512w"
         sizes="(max-width: 640px) 32px, 40px"
+        width={36}
+        height={36}
+        decoding="async"
         alt="The Physical Education logo"
         referrerPolicy="no-referrer"
         className="h-full w-full object-contain"
@@ -157,6 +160,7 @@ export function StudentHeader({
   onSignOut: () => void;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const primaryNav = [
@@ -165,12 +169,17 @@ export function StudentHeader({
     { label: 'Leaderboard', path: '/leaderboard' },
     { label: 'Pricing', path: '/pricing' },
     { label: 'Refer & Earn', path: '/refer' },
-    { label: 'Practice MCQs', path: '/practice-questions' },
+    { label: 'Practice MCQs', shortSuffix: ' MCQs', path: '/practice-questions' },
   ];
 
   const mobileLinks = [
     { label: 'Home', path: '/' },
-    ...primaryNav,
+    { label: 'Mock Tests', path: '/mock-tests' },
+    { label: 'Daily Challenge', path: '/daily-challenge' },
+    { label: 'Leaderboard', path: '/leaderboard' },
+    { label: 'Pricing', path: '/pricing' },
+    { label: 'Refer & Earn', path: '/refer' },
+    { label: 'Practice MCQs', path: '/practice-questions' },
     { label: 'Exam Guide', path: '/physical-education-exams' },
     { label: 'About Us', path: '/about-us' },
     { label: 'Contact', path: '/contact-us' },
@@ -187,6 +196,7 @@ export function StudentHeader({
 
   function go(path: string) {
     setMobileOpen(false);
+    setDesktopSearchOpen(false);
     onNavigate(path);
   }
 
@@ -202,12 +212,12 @@ export function StudentHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white shadow-[0_1px_3px_rgba(26,29,61,0.04)]">
-      {/* Row 1: Brand + Global Search + Auth CTAs */}
+      {/* Row 1: Brand + Navigation + Global Search Toggle + Auth CTAs */}
       <div className="mx-auto flex h-[56px] sm:h-[64px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-5 min-w-0">
+        <div className="flex items-center gap-3 xl:gap-5">
           <BrandLogo onClick={() => go('/')} />
 
-          <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-0.5 xl:gap-1 lg:flex" aria-label="Main navigation">
             {primaryNav.map((item) => {
               const active =
                 item.path === '/'
@@ -219,7 +229,7 @@ export function StudentHeader({
                   key={item.path}
                   href={item.path}
                   onNavigate={go}
-                  className={`inline-flex items-center rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap shrink-0 transition ${
+                  className={`inline-flex items-center rounded-lg px-2 py-1.5 text-[12.5px] xl:px-2.5 xl:text-[13px] whitespace-nowrap shrink-0 transition ${
                     active
                       ? 'bg-[#FDF2FA] font-semibold text-[#8A1C7C]'
                       : isRefer
@@ -227,33 +237,43 @@ export function StudentHeader({
                         : 'font-medium text-[#374151] hover:bg-[#F7F8FC] hover:text-[#8A1C7C]'
                   }`}
                 >
-                  {isRefer && <Gift className="mr-1.5 h-3.5 w-3.5 text-[#8A1C7C]" />}
-                  {item.label}
+                  {isRefer && <Gift className="mr-1 h-3.5 w-3.5 text-[#8A1C7C]" />}
+                  {'shortSuffix' in item && item.shortSuffix ? (
+                    <>
+                      <span>Practice</span>
+                      <span className="hidden xl:inline">{item.shortSuffix}</span>
+                    </>
+                  ) : (
+                    item.label
+                  )}
                 </CrawlLink>
               );
             })}
           </nav>
         </div>
 
-        <div className="hidden items-center gap-2.5 md:flex shrink-0">
-          <form onSubmit={handleSearchSubmit} className="relative hidden xl:block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search mock tests, exams..."
-              aria-label="Search Physical Education mock tests"
-              className="w-[215px] rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] py-1.5 pl-8.5 pr-3 text-[12.5px] text-[#111827] placeholder-[#6B7280] outline-none transition focus:border-[#8A1C7C] focus:bg-white focus:ring-2 focus:ring-[#8A1C7C]/15"
-            />
-          </form>
+        <div className="hidden items-center gap-2 md:flex shrink-0">
+          <button
+            type="button"
+            onClick={() => setDesktopSearchOpen((prev) => !prev)}
+            aria-label="Search mock tests"
+            aria-expanded={desktopSearchOpen}
+            title="Search mock tests"
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition cursor-pointer ${
+              desktopSearchOpen
+                ? 'border-[#8A1C7C] bg-[#FDF2FA] text-[#8A1C7C]'
+                : 'border-[#E5E7EB] bg-[#F7F8FC] text-[#4B5563] hover:border-[#8A1C7C] hover:text-[#8A1C7C]'
+            }`}
+          >
+            {desktopSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+          </button>
 
           {user ? (
             <>
               <CrawlLink
                 href="/dashboard"
                 onNavigate={go}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" />
                 Dashboard
@@ -272,16 +292,17 @@ export function StudentHeader({
               <CrawlLink
                 href="/login"
                 onNavigate={go}
-                className="rounded-lg border border-[#D1D5DB] bg-white px-4 py-2 text-[13px] font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] whitespace-nowrap shrink-0"
+                className="rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] whitespace-nowrap shrink-0"
               >
                 Login
               </CrawlLink>
               <CrawlLink
                 href="/register"
                 onNavigate={go}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
+                className="inline-flex items-center rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
               >
-                Register for Free
+                <span>Register</span>
+                <span className="hidden xl:inline">&nbsp;for Free</span>
               </CrawlLink>
             </>
           )}
@@ -289,7 +310,7 @@ export function StudentHeader({
 
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#1A1D3D] md:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#1A1D3D] lg:hidden shrink-0"
           aria-label="Toggle menu"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
@@ -297,8 +318,33 @@ export function StudentHeader({
         </button>
       </div>
 
+      {desktopSearchOpen && (
+        <div className="hidden border-t border-[#E5E7EB] bg-[#F7F8FC] px-4 py-2.5 md:block">
+          <form onSubmit={handleSearchSubmit} className="mx-auto flex max-w-2xl items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+              <input
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search mock tests, UP TGT, UGC NET, anatomy topics..."
+                aria-label="Search Physical Education mock tests"
+                className="w-full rounded-lg border border-[#D1D5DB] bg-white py-2 pl-9 pr-3 text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#8A1C7C] focus:ring-2 focus:ring-[#8A1C7C]/15"
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#6E1463] cursor-pointer"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+      )}
+
       {mobileOpen && (
-        <div className="border-t border-[#E5E7EB] bg-white px-4 py-4 shadow-lg md:hidden">
+        <div className="border-t border-[#E5E7EB] bg-white px-4 py-4 shadow-lg lg:hidden">
           <form onSubmit={handleSearchSubmit} className="relative mb-3">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
             <input

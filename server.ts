@@ -11,6 +11,7 @@ import {
 } from './src/server/seoHead.ts';
 import { isSupabaseConfigured, supabaseStore } from './src/server/supabaseStore.ts';
 import { referralStore } from './src/server/referralStore.ts';
+import { warmDailyChallengeCache } from './src/server/engagementRoutes.ts';
 
 const PORT = 3000;
 
@@ -23,6 +24,9 @@ async function startServer(): Promise<void> {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+    const indexPath = path.resolve(process.cwd(), 'index.html');
+    let cachedDevIndexHtml: string | null =
+      process.env.DISABLE_HMR === 'true' ? fs.readFileSync(indexPath, 'utf-8') : null;
 
     app.use(async (req: Request, res: Response, next: NextFunction) => {
       if (!isHtmlPageRequest(req)) {
@@ -35,8 +39,10 @@ async function startServer(): Promise<void> {
           res.redirect(301, resolved.redirectTo);
           return;
         }
-        const indexPath = path.resolve(process.cwd(), 'index.html');
-        const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+        const rawHtml = cachedDevIndexHtml ?? fs.readFileSync(indexPath, 'utf-8');
+        if (process.env.DISABLE_HMR === 'true') {
+          cachedDevIndexHtml = rawHtml;
+        }
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
         const seoHtml = injectSeoIntoHtml(transformed, resolved);
         res.status(resolved.statusCode).setHeader('Content-Type', 'text/html; charset=utf-8').send(seoHtml);
@@ -48,7 +54,23 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir, { index: false }));
+    const distHtmlPath = path.join(distDir, 'index.html');
+    const cachedDistHtml = fs.existsSync(distHtmlPath) ? fs.readFileSync(distHtmlPath, 'utf-8') : null;
+
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        index: false,
+        maxAge: '365d',
+        immutable: true,
+      })
+    );
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '1h',
+      })
+    );
     app.get('*', async (req: Request, res: Response) => {
       try {
         const resolved = await resolveServerSeo(req);
@@ -56,11 +78,11 @@ async function startServer(): Promise<void> {
           res.redirect(301, resolved.redirectTo);
           return;
         }
-        const distHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
+        const distHtml = cachedDistHtml ?? fs.readFileSync(distHtmlPath, 'utf-8');
         const seoHtml = injectSeoIntoHtml(distHtml, resolved);
         res.status(resolved.statusCode).setHeader('Content-Type', 'text/html; charset=utf-8').send(seoHtml);
       } catch {
-        res.sendFile(path.join(distDir, 'index.html'));
+        res.sendFile(distHtmlPath);
       }
     });
   }
@@ -74,9 +96,11 @@ async function startServer(): Promise<void> {
         .catch(() => {})
         .finally(() => {
           void supabaseStore.warmHotCaches();
+          void warmDailyChallengeCache();
           void referralStore.provisionMissingWalletsForAllUsers().catch(() => {});
         });
     } else {
+      void warmDailyChallengeCache();
       void referralStore.provisionMissingWalletsForAllUsers().catch(() => {});
     }
   });

@@ -15,6 +15,7 @@ import {
 import type { ExamCatalogItem } from '../types/database.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
 import { getAppOrigin } from './authMiddleware.ts';
+import { getOrSetCached } from './cache.ts';
 import { cbtStore } from './store.ts';
 import { toExamSlug } from './studentRoutes.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
@@ -227,64 +228,74 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
   }
 
   if (rawPath === '/') {
-    const [publishedExams, visibleFolders] = await Promise.all([
-      listPublishedExamsSafe(),
-      listVisibleCategoriesSafe(),
-    ]);
-    const visibleFolderIds = new Set(visibleFolders.map((c) => c.category_id));
-    const visibleExams = publishedExams.filter((e) => visibleFolderIds.has(e.category_id));
-    const liveFolderLinks = visibleFolders.slice(0, 12).map((f) => ({
-      href: `/mock-tests?segment=${toFolderSlug(f.category_name)}`,
-      label: `${f.category_name} — Physical Education Mock Tests`,
-    }));
-    const topLinks = [
-      { href: '/physical-education-india', label: 'Physical Education in India — Complete Guide' },
-      { href: '/mock-tests', label: 'Physical Education Mock Tests India' },
-      ...liveFolderLinks,
-      { href: '/physical-education-exams', label: 'Physical Education Competitive Exams & Syllabus India' },
-      { href: '/practice-questions', label: 'Physical Education Bilingual Practice MCQs' },
-      { href: '/about-us', label: 'About The Physical Education India & Founder Khilesh Sethiya' },
-      ...visibleExams.slice(0, 12).map((e) => ({
-        href: `/mock-tests/${toExamSlug(e.exam_name)}`,
-        label: `${e.exam_name} (${e.question_count} Bilingual MCQs)`,
-      })),
-    ];
-    const itemListJsonLd: Record<string, unknown> = {
-      '@type': 'ItemList',
-      name: 'Physical Education India Featured CBT Mock Tests',
-      numberOfItems: Math.min(12, visibleExams.length),
-      itemListElement: visibleExams.slice(0, 12).map((e, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        name: e.exam_name,
-        url: `${origin}/mock-tests/${toExamSlug(e.exam_name)}`,
-      })),
-    };
-    return {
-      statusCode: 200,
-      config: {
-        ...ROUTE_SEO.home,
-        extraJsonLd: [...(ROUTE_SEO.home.extraJsonLd ?? []), itemListJsonLd],
-      },
-      origin,
-      isCrawler,
-      initialBodyHtml: renderSemanticFallback({
-        h1: 'Physical Education India – Real CBT Mock Test Series for UP TGT, UGC NET, KVS, NVS & B.P.Ed.',
-        lead: 'The Physical Education (thephysicaleducation.in) is India’s first dedicated Physical Education Computer-Based Test (CBT) platform featuring bilingual mock tests and 2,260+ verified MCQs in English and Hindi.',
-        sections: [
-          {
-            h2: 'Structured Physical Education Exam Folders (+3 / -1 Pattern)',
-            text: `Prepare systematically across ${visibleFolders.map((f) => f.category_name).join(', ')}.`,
-          },
-          {
-            h2: 'All-India Physical Education Competitive Exam Preparation',
-            text: 'Built by UGC NET qualified educator Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar) for UP TGT, UP PGT, LT Grade, NTA UGC NET Paper 2, State SET, KVS TGT, NVS PGT, DSSSB PET, EMRS, RPSC PTI, HTET, and B.P.Ed./M.P.Ed./CUET PG entrances across India.',
-          },
-        ],
-        links: topLinks,
-        faqs: HOME_FAQS,
-      }),
-    };
+    if (!isCrawler) {
+      return {
+        statusCode: 200,
+        config: ROUTE_SEO.home,
+        origin,
+        isCrawler: false,
+      };
+    }
+    return getOrSetCached(`seo:home:${origin}`, 60_000, async () => {
+      const [publishedExams, visibleFolders] = await Promise.all([
+        listPublishedExamsSafe(),
+        listVisibleCategoriesSafe(),
+      ]);
+      const visibleFolderIds = new Set(visibleFolders.map((c) => c.category_id));
+      const visibleExams = publishedExams.filter((e) => visibleFolderIds.has(e.category_id));
+      const liveFolderLinks = visibleFolders.slice(0, 12).map((f) => ({
+        href: `/mock-tests?segment=${toFolderSlug(f.category_name)}`,
+        label: `${f.category_name} — Physical Education Mock Tests`,
+      }));
+      const topLinks = [
+        { href: '/physical-education-india', label: 'Physical Education in India — Complete Guide' },
+        { href: '/mock-tests', label: 'Physical Education Mock Tests India' },
+        ...liveFolderLinks,
+        { href: '/physical-education-exams', label: 'Physical Education Competitive Exams & Syllabus India' },
+        { href: '/practice-questions', label: 'Physical Education Bilingual Practice MCQs' },
+        { href: '/about-us', label: 'About The Physical Education India & Founder Khilesh Sethiya' },
+        ...visibleExams.slice(0, 12).map((e) => ({
+          href: `/mock-tests/${toExamSlug(e.exam_name)}`,
+          label: `${e.exam_name} (${e.question_count} Bilingual MCQs)`,
+        })),
+      ];
+      const itemListJsonLd: Record<string, unknown> = {
+        '@type': 'ItemList',
+        name: 'Physical Education India Featured CBT Mock Tests',
+        numberOfItems: Math.min(12, visibleExams.length),
+        itemListElement: visibleExams.slice(0, 12).map((e, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: e.exam_name,
+          url: `${origin}/mock-tests/${toExamSlug(e.exam_name)}`,
+        })),
+      };
+      return {
+        statusCode: 200,
+        config: {
+          ...ROUTE_SEO.home,
+          extraJsonLd: [...(ROUTE_SEO.home.extraJsonLd ?? []), itemListJsonLd],
+        },
+        origin,
+        isCrawler: true,
+        initialBodyHtml: renderSemanticFallback({
+          h1: 'Physical Education India – Real CBT Mock Test Series for UP TGT, UGC NET, KVS, NVS & B.P.Ed.',
+          lead: 'The Physical Education (thephysicaleducation.in) is India’s first dedicated Physical Education Computer-Based Test (CBT) platform featuring bilingual mock tests and 2,260+ verified MCQs in English and Hindi.',
+          sections: [
+            {
+              h2: 'Structured Physical Education Exam Folders (+3 / -1 Pattern)',
+              text: `Prepare systematically across ${visibleFolders.map((f) => f.category_name).join(', ')}.`,
+            },
+            {
+              h2: 'All-India Physical Education Competitive Exam Preparation',
+              text: 'Built by UGC NET qualified educator Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar) for UP TGT, UP PGT, LT Grade, NTA UGC NET Paper 2, State SET, KVS TGT, NVS PGT, DSSSB PET, EMRS, RPSC PTI, HTET, and B.P.Ed./M.P.Ed./CUET PG entrances across India.',
+            },
+          ],
+          links: topLinks,
+          faqs: HOME_FAQS,
+        }),
+      };
+    });
   }
 
   if (rawPath === '/physical-education-india') {
@@ -390,86 +401,103 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
 
   if (rawPath === '/mock-tests') {
     const segment = typeof req.query.segment === 'string' ? req.query.segment.trim().toLowerCase() : '';
-    const [publishedExams, visibleFolders] = await Promise.all([
-      listPublishedExamsSafe(),
-      listVisibleCategoriesSafe(),
-    ]);
-    const visibleFolderIds = new Set(visibleFolders.map((c) => c.category_id));
-    let filteredExams = publishedExams.filter((e) => visibleFolderIds.has(e.category_id));
-    const matchedFolder = segment
-      ? visibleFolders.find(
-          (f) =>
-            f.category_id.toLowerCase() === segment ||
-            toFolderSlug(f.category_name) === toFolderSlug(segment)
-        )
-      : undefined;
-
-    if (matchedFolder) {
-      const allowedIds = adminPhase3Store.getCategoryFilterIds(
-        matchedFolder.category_id,
-        visibleFolders
-      );
-      filteredExams = filteredExams.filter((e) => allowedIds.has(e.category_id));
-    }
-
-    let cfg: PageSeoConfig = ROUTE_SEO.mock_tests;
-    if (segment === 'up-tgt') cfg = ROUTE_SEO.up_tgt_segment;
-    else if (segment === 'topic-wise-test') cfg = ROUTE_SEO.topic_wise_segment;
-    else if (segment === 'full-mock-test') cfg = ROUTE_SEO.full_mock_segment;
-    else if (segment === 'practice-set') cfg = ROUTE_SEO.practice_set_segment;
-    else if (segment === 'mock-tests') cfg = ROUTE_SEO.mock_tests_segment;
-    else if (matchedFolder) {
-      const slug = toFolderSlug(matchedFolder.category_name);
-      cfg = {
-        title: `${matchedFolder.category_name} – Physical Education India Bilingual Mock Tests`,
-        description:
-          matchedFolder.description ||
-          `Practice ${matchedFolder.category_name} bilingual Physical Education CBT mock tests in English and Hindi on The Physical Education India.`,
-        path: `/mock-tests?segment=${slug}`,
-        keywords: `${matchedFolder.category_name} Physical Education MCQs, Physical Education India mock test, UP TGT Physical Education ${matchedFolder.category_name}, bilingual CBT test`,
-        breadcrumbs: [
-          { name: 'Home', path: '/' },
-          { name: 'Mock Tests', path: '/mock-tests' },
-          { name: matchedFolder.category_name, path: `/mock-tests?segment=${slug}` },
-        ],
+    if (!isCrawler) {
+      let cfg: PageSeoConfig = ROUTE_SEO.mock_tests;
+      if (segment === 'up-tgt') cfg = ROUTE_SEO.up_tgt_segment;
+      else if (segment === 'topic-wise-test') cfg = ROUTE_SEO.topic_wise_segment;
+      else if (segment === 'full-mock-test') cfg = ROUTE_SEO.full_mock_segment;
+      else if (segment === 'practice-set') cfg = ROUTE_SEO.practice_set_segment;
+      else if (segment === 'mock-tests') cfg = ROUTE_SEO.mock_tests_segment;
+      return {
+        statusCode: 200,
+        config: cfg,
+        origin,
+        isCrawler: false,
       };
     }
 
-    const itemListJsonLd: Record<string, unknown> = {
-      '@type': 'ItemList',
-      name: cfg.title,
-      numberOfItems: filteredExams.length,
-      itemListElement: filteredExams.slice(0, 50).map((e, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        name: e.exam_name,
-        url: `${origin}/mock-tests/${toExamSlug(e.exam_name)}`,
-      })),
-    };
+    return getOrSetCached(`seo:mock_tests:${segment}:${origin}`, 60_000, async () => {
+      const [publishedExams, visibleFolders] = await Promise.all([
+        listPublishedExamsSafe(),
+        listVisibleCategoriesSafe(),
+      ]);
+      const visibleFolderIds = new Set(visibleFolders.map((c) => c.category_id));
+      let filteredExams = publishedExams.filter((e) => visibleFolderIds.has(e.category_id));
+      const matchedFolder = segment
+        ? visibleFolders.find(
+            (f) =>
+              f.category_id.toLowerCase() === segment ||
+              toFolderSlug(f.category_name) === toFolderSlug(segment)
+          )
+        : undefined;
 
-    return {
-      statusCode: 200,
-      config: {
-        ...cfg,
-        extraJsonLd: [...(cfg.extraJsonLd ?? []), itemListJsonLd],
-      },
-      origin,
-      isCrawler,
-      initialBodyHtml: renderSemanticFallback({
-        h1: cfg.title,
-        lead: cfg.description,
-        links: [
-          ...visibleFolders.map((f) => ({
-            href: `/mock-tests?segment=${toFolderSlug(f.category_name)}`,
-            label: `${f.category_name} Folder`,
-          })),
-          ...filteredExams.map((e) => ({
-            href: `/mock-tests/${toExamSlug(e.exam_name)}`,
-            label: `${e.exam_name} — ${e.question_count} MCQs, ${e.duration_minutes} min`,
-          })),
-        ],
-      }),
-    };
+      if (matchedFolder) {
+        const allowedIds = adminPhase3Store.getCategoryFilterIds(
+          matchedFolder.category_id,
+          visibleFolders
+        );
+        filteredExams = filteredExams.filter((e) => allowedIds.has(e.category_id));
+      }
+
+      let cfg: PageSeoConfig = ROUTE_SEO.mock_tests;
+      if (segment === 'up-tgt') cfg = ROUTE_SEO.up_tgt_segment;
+      else if (segment === 'topic-wise-test') cfg = ROUTE_SEO.topic_wise_segment;
+      else if (segment === 'full-mock-test') cfg = ROUTE_SEO.full_mock_segment;
+      else if (segment === 'practice-set') cfg = ROUTE_SEO.practice_set_segment;
+      else if (segment === 'mock-tests') cfg = ROUTE_SEO.mock_tests_segment;
+      else if (matchedFolder) {
+        const slug = toFolderSlug(matchedFolder.category_name);
+        cfg = {
+          title: `${matchedFolder.category_name} – Physical Education India Bilingual Mock Tests`,
+          description:
+            matchedFolder.description ||
+            `Practice ${matchedFolder.category_name} bilingual Physical Education CBT mock tests in English and Hindi on The Physical Education India.`,
+          path: `/mock-tests?segment=${slug}`,
+          keywords: `${matchedFolder.category_name} Physical Education MCQs, Physical Education India mock test, UP TGT Physical Education ${matchedFolder.category_name}, bilingual CBT test`,
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'Mock Tests', path: '/mock-tests' },
+            { name: matchedFolder.category_name, path: `/mock-tests?segment=${slug}` },
+          ],
+        };
+      }
+
+      const itemListJsonLd: Record<string, unknown> = {
+        '@type': 'ItemList',
+        name: cfg.title,
+        numberOfItems: filteredExams.length,
+        itemListElement: filteredExams.slice(0, 50).map((e, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: e.exam_name,
+          url: `${origin}/mock-tests/${toExamSlug(e.exam_name)}`,
+        })),
+      };
+
+      return {
+        statusCode: 200,
+        config: {
+          ...cfg,
+          extraJsonLd: [...(cfg.extraJsonLd ?? []), itemListJsonLd],
+        },
+        origin,
+        isCrawler: true,
+        initialBodyHtml: renderSemanticFallback({
+          h1: cfg.title,
+          lead: cfg.description,
+          links: [
+            ...visibleFolders.map((f) => ({
+              href: `/mock-tests?segment=${toFolderSlug(f.category_name)}`,
+              label: `${f.category_name} Folder`,
+            })),
+            ...filteredExams.map((e) => ({
+              href: `/mock-tests/${toExamSlug(e.exam_name)}`,
+              label: `${e.exam_name} — ${e.question_count} MCQs, ${e.duration_minutes} min`,
+            })),
+          ],
+        }),
+      };
+    });
   }
 
   if (rawPath === '/practice-questions') {

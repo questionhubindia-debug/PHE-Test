@@ -5,6 +5,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FolderTree,
+  Gift,
   HelpCircle,
   Layers,
   LayoutDashboard,
@@ -44,6 +45,7 @@ const ADMIN_TABS: Array<{
   { id: 'catalog', label: 'Tests & Questions', icon: Layers },
   { id: 'categories', label: 'Categories', icon: FolderTree },
   { id: 'premium', label: 'Subscriptions & Pricing', icon: Tag },
+  { id: 'referrals', label: 'Refer & Earn', icon: Gift },
   { id: 'students', label: 'Students', icon: Users },
   { id: 'settings', label: 'Customize', icon: SlidersHorizontal },
 ];
@@ -271,8 +273,12 @@ export function PeAdminView({
         />
       )}
 
-      {activeTab === 'premium' && (
-        <AdminPremiumModule onCatalogChanged={onCatalogChanged} onNotify={onNotify} />
+      {(activeTab === 'premium' || activeTab === 'referrals') && (
+        <AdminPremiumModule
+          initialSubTab={activeTab === 'referrals' ? 'referrals' : 'subscriptions'}
+          onCatalogChanged={onCatalogChanged}
+          onNotify={onNotify}
+        />
       )}
 
       {activeTab === 'students' && <AdminStudentsModule onNotify={onNotify} />}

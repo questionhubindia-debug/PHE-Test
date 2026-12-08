@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AdminQuestionRecord, Profile } from '../types/database.ts';
+import type { AdminQuestionRecord, Profile, Question } from '../types/database.ts';
 import type {
   DailyChallengeQuestionItem,
   DailyChallengeResultSummary,
@@ -175,31 +175,24 @@ export function getNameInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export function pickDailyQuestionsForDate(
+function selectFromBalancedTopics<T extends { question_id: string; question_text?: string; topic?: string }>(
   dateIst: string,
-  allQuestions: AdminQuestionRecord[],
-  count = PAID_DAILY_QUOTA
-): AdminQuestionRecord[] {
-  const eligible = allQuestions
-    .filter(
-      (q) =>
-        q.is_active !== false &&
-        q.question_text?.trim().length > 5 &&
-        Array.isArray(q.options) &&
-        q.options.length >= 2 &&
-        Boolean(q.answer_key?.correct_option_id) &&
-        q.options.some((o) => o.option_id === q.answer_key.correct_option_id)
-    )
-    .sort((a, b) => a.question_id.localeCompare(b.question_id));
-
+  eligible: T[],
+  count: number
+): T[] {
   if (eligible.length === 0) return [];
+  const sorted = eligible.slice().sort((a, b) => a.question_id.localeCompare(b.question_id));
 
   // Deduplicate by normalized question stem so the daily quiz never repeats identical MCQs
-  const deduped: AdminQuestionRecord[] = [];
+  const deduped: T[] = [];
   const seenStems = new Set<string>();
-  for (const q of eligible) {
-    const stem = q.question_text.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 120);
-    if (seenStems.has(stem)) continue;
+  for (const q of sorted) {
+    const stem = String(q.question_text || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .slice(0, 120);
+    if (!stem || seenStems.has(stem)) continue;
     seenStems.add(stem);
     deduped.push(q);
   }
@@ -207,7 +200,7 @@ export function pickDailyQuestionsForDate(
   const rng = createSeededRng(`tpe-daily-challenge:${dateIst}:v1`);
 
   // Group by topic and round-robin across shuffled buckets for balanced Physical Education coverage
-  const topicBuckets = new Map<string, AdminQuestionRecord[]>();
+  const topicBuckets = new Map<string, T[]>();
   for (const q of deduped) {
     const topicKey = (q.topic || 'General Physical Education').trim().toLowerCase();
     const list = topicBuckets.get(topicKey);
@@ -218,7 +211,7 @@ export function pickDailyQuestionsForDate(
   const bucketKeys = deterministicShuffle(Array.from(topicBuckets.keys()).sort(), rng);
   const shuffledBuckets = bucketKeys.map((k) => deterministicShuffle(topicBuckets.get(k)!, rng));
 
-  const picked: AdminQuestionRecord[] = [];
+  const picked: T[] = [];
   let cursor = 0;
   while (picked.length < count && picked.length < deduped.length) {
     let addedInPass = false;
@@ -234,6 +227,34 @@ export function pickDailyQuestionsForDate(
   }
 
   return picked;
+}
+
+export function pickDailyCandidateQuestions(
+  dateIst: string,
+  stubs: Question[],
+  count = PAID_DAILY_QUOTA + 12
+): Question[] {
+  const eligible = stubs.filter(
+    (q) => q.is_active !== false && q.question_text?.trim().length > 5
+  );
+  return selectFromBalancedTopics(dateIst, eligible, count);
+}
+
+export function pickDailyQuestionsForDate(
+  dateIst: string,
+  allQuestions: AdminQuestionRecord[],
+  count = PAID_DAILY_QUOTA
+): AdminQuestionRecord[] {
+  const eligible = allQuestions.filter(
+    (q) =>
+      q.is_active !== false &&
+      q.question_text?.trim().length > 5 &&
+      Array.isArray(q.options) &&
+      q.options.length >= 2 &&
+      Boolean(q.answer_key?.correct_option_id) &&
+      q.options.some((o) => o.option_id === q.answer_key.correct_option_id)
+  );
+  return selectFromBalancedTopics(dateIst, eligible, count);
 }
 
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
@@ -738,6 +759,28 @@ class DailyChallengeStore {
       weekly_rank: board.current_user_entry?.rank ?? null,
       weekly_points: board.current_user_entry?.weekly_points ?? submission.total_points_awarded,
       review,
+    };
+  }
+
+  public getAdminDailySummary(dateIst: string, weekKey: string): {
+    date_ist: string;
+    week_key: string;
+    today_submissions: number;
+    week_submissions: number;
+    total_submissions: number;
+  } {
+    let todayCount = 0;
+    let weekCount = 0;
+    for (const s of this.state.submissions) {
+      if (s.date_ist === dateIst) todayCount += 1;
+      if (s.week_key === weekKey) weekCount += 1;
+    }
+    return {
+      date_ist: dateIst,
+      week_key: weekKey,
+      today_submissions: todayCount,
+      week_submissions: weekCount,
+      total_submissions: this.state.submissions.length,
     };
   }
 }
