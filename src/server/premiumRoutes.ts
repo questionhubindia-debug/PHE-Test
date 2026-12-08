@@ -138,10 +138,14 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         if (!directEnt && !viaBatch) continue;
         const chosenEnt = directEnt ?? allAccessEnt!;
         const source: SubscribedTestItem['access_source'] = directEnt
-          ? (directEnt.source === 'coupon' || directEnt.source === 'admin_grant'
+          ? (directEnt.source === 'coupon' ||
+            directEnt.source === 'admin_grant' ||
+            directEnt.source === 'referral_coins'
               ? directEnt.source
               : 'purchased')
-          : 'all_access_pass';
+          : allAccessEnt?.source === 'referral_coins'
+            ? 'referral_coins'
+            : 'all_access_pass';
         subscribedTests.push({
           exam_id: exam.exam_id,
           slug: toExamSlug(exam.exam_name),
@@ -281,7 +285,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         premiumStore.ensureGlobalConfigHydrated(),
         premiumStore.ensureUserHydrated(user.user_id),
       ]);
-      const { scope, exam_id, plan_id, coupon_code, customer_phone } = req.body ?? {};
+      const { scope, exam_id, plan_id, coupon_code, use_coins, customer_phone } = req.body ?? {};
       const published = await fetchPublishedExamsSafe();
       const target = resolveCheckoutTarget(published, scope, exam_id, plan_id);
 
@@ -293,6 +297,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         examName: target.exam?.exam_name ?? target.passName ?? null,
         baseAmountInr: target.baseAmountInr,
         couponCode: typeof coupon_code === 'string' ? coupon_code : null,
+        useCoins: Boolean(use_coins),
         customerPhone: typeof customer_phone === 'string' ? customer_phone : null,
         appOrigin: getAppOrigin(req),
         planId: target.planId,
@@ -309,6 +314,7 @@ export function registerStudentPremiumRoutes(app: Express, requireAuth: Middlewa
         exam_id: order.exam_id,
         exam_name: order.exam_name,
         coupon_code: order.coupon_code,
+        coins_used: order.coins_used ?? 0,
       });
     } catch (err) {
       sendError(res, err, 'Unable to initialize Cashfree payment order.');

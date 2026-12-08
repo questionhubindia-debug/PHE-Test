@@ -393,7 +393,80 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+
+  // Refer & Earn Coins Program
+  getReferralOverview: () =>
+    adminRequest<AdminReferralOverviewPayload>('/api/admin/referrals/overview'),
+  updateReferralConfig: (body: Partial<AdminReferralOverviewPayload['config']>) =>
+    adminRequest<{ config: AdminReferralOverviewPayload['config'] }>('/api/admin/referrals/config', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  adjustStudentCoins: (body: { user_id?: string; email?: string; delta: number; reason?: string }) =>
+    adminRequest<{
+      wallet: { user_id: string; balance: number };
+      tx: { tx_id: string; delta: number; balance_after: number };
+    }>('/api/admin/referrals/adjust-coins', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 };
+
+export interface AdminReferralOverviewPayload {
+  config: {
+    is_enabled: boolean;
+    coin_value_inr: number;
+    signup_reward_coins: number;
+    welcome_bonus_coins: number;
+    up_tgt_purchase_bonus_coins: number;
+    all_exam_purchase_bonus_coins: number;
+    single_test_purchase_bonus_coins: number;
+    max_signup_coins_cap: number;
+    allow_partial_coin_discount: boolean;
+    updated_at: string;
+  };
+  summary: {
+    total_wallets: number;
+    total_referrals: number;
+    converted_referrals: number;
+    total_coins_issued: number;
+    total_coins_redeemed: number;
+    total_coins_circulating: number;
+  };
+  top_referrers: Array<{
+    user_id: string;
+    user_name: string;
+    user_email: string;
+    referral_code: string;
+    balance: number;
+    lifetime_earned: number;
+    lifetime_spent: number;
+    referred_count: number;
+    converted_count: number;
+  }>;
+  recent_referrals: Array<{
+    referral_id: string;
+    referrer_code: string;
+    referred_name: string;
+    referred_email: string;
+    status: 'signed_up' | 'subscribed';
+    signup_coins_awarded: number;
+    purchase_coins_awarded: number;
+    signup_reward_blocked_reason: string | null;
+    subscribed_plan_name: string | null;
+    created_at: string;
+    subscribed_at: string | null;
+  }>;
+  recent_transactions: Array<{
+    tx_id: string;
+    user_email: string;
+    type: string;
+    delta: number;
+    balance_after: number;
+    description: string;
+    created_at: string;
+  }>;
+}
 
 export interface AdminAnalyticsOverviewPayload {
   days: number;

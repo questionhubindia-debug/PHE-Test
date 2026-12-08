@@ -8,7 +8,7 @@ import {
 } from './components/student/StudentUiKit.tsx';
 import { api, getAuthToken, setAuthToken } from './lib/api.ts';
 import { applyPageSeo, ROUTE_SEO } from './lib/seo.ts';
-import { clearStudentReadCache, safeRedirectPath } from './lib/studentApi.ts';
+import { clearStudentReadCache, safeRedirectPath, studentApi } from './lib/studentApi.ts';
 import type { LegalDocKind } from './components/student/PublicContentPages.tsx';
 import type {
   AttemptHistoryItem,
@@ -102,6 +102,11 @@ const WeeklyLeaderboardPage = lazy(() =>
     default: m.WeeklyLeaderboardPage,
   }))
 );
+const ReferAndEarnPage = lazy(() =>
+  import('./components/student/ReferAndEarnPage.tsx').then((m) => ({
+    default: m.ReferAndEarnPage,
+  }))
+);
 
 function RouteFallback() {
   return (
@@ -118,6 +123,7 @@ type RouteKind =
   | 'mock_test_instructions'
   | 'practice_questions'
   | 'pricing'
+  | 'refer'
   | 'daily_challenge'
   | 'leaderboard'
   | 'physical_education_india'
@@ -161,6 +167,15 @@ function parseLocation(fullUrl: string): ParsedRoute {
   if (rawPath === '/mock-tests') return { pathname: rawPath, search, kind: 'mock_tests' };
   if (rawPath === '/practice-questions') return { pathname: rawPath, search, kind: 'practice_questions' };
   if (rawPath === '/pricing') return { pathname: rawPath, search, kind: 'pricing' };
+  if (rawPath === '/refer') return { pathname: rawPath, search, kind: 'refer' };
+  if (rawPath === '/refer-and-earn') {
+    return {
+      pathname: '/refer',
+      search,
+      kind: 'refer',
+      canonicalRedirect: `/refer${qs}`,
+    };
+  }
   if (rawPath === '/daily-challenge') return { pathname: rawPath, search, kind: 'daily_challenge' };
   if (rawPath === '/leaderboard') return { pathname: rawPath, search, kind: 'leaderboard' };
   if (rawPath === '/physical-education-india') {
@@ -572,16 +587,38 @@ export default function App() {
     void openResultReview(requestedAttempt, false);
   }, [route.kind, route.search, user, activeReview?.attempt.attempt_id, openResultReview]);
 
+  const claimPendingReferralIfAny = useCallback(async () => {
+    let pendingCode = '';
+    try {
+      pendingCode = (window.sessionStorage.getItem('tpe_pending_referral_code') || '').trim().toUpperCase();
+      if (pendingCode) {
+        window.sessionStorage.removeItem('tpe_pending_referral_code');
+      }
+    } catch {
+      return;
+    }
+    if (pendingCode.length < 4) return;
+    try {
+      const res = await studentApi.claimReferralCode(pendingCode);
+      if (res.message) {
+        notify(res.message);
+      }
+    } catch {
+      // Non-blocking: e.g. already claimed or existing user account
+    }
+  }, [notify]);
+
   const handleStudentAuthenticated = useCallback(
     async (authedUser: Profile, token: string, redirectTo: string) => {
       clearStudentReadCache();
       setAuthToken(token);
       setUser(authedUser);
       notify(`Welcome, ${authedUser.full_name}`);
+      void claimPendingReferralIfAny();
       void loadAttempts();
       navigate(safeRedirectPath(redirectTo, '/dashboard'), true);
     },
-    [loadAttempts, navigate, notify]
+    [claimPendingReferralIfAny, loadAttempts, navigate, notify]
   );
 
   const handleAdminAuthenticated = useCallback(
@@ -782,6 +819,7 @@ export default function App() {
         route.kind === 'mock_test_detail' ||
         route.kind === 'practice_questions' ||
         route.kind === 'pricing' ||
+        route.kind === 'refer' ||
         route.kind === 'daily_challenge' ||
         route.kind === 'leaderboard'));
 
@@ -835,6 +873,7 @@ export default function App() {
               {route.kind === 'register' && (
                 <RegisterPage
                   nextPath={route.search.get('next')}
+                  initialReferralCode={route.search.get('ref')}
                   onAuthenticated={(u, tok, dest) => void handleStudentAuthenticated(u, tok, dest)}
                   onNavigate={(p) => navigate(p)}
                 />
@@ -854,6 +893,11 @@ export default function App() {
                     user={null}
                     initialSearch={route.search.get('search') || ''}
                     initialCategory={route.search.get('segment') || route.search.get('category') || 'all'}
+                    initialPricing={
+                      route.search.get('pricing') === 'free' || route.search.get('pricing') === 'paid'
+                        ? (route.search.get('pricing') as 'free' | 'paid')
+                        : 'all'
+                    }
                     initialSort={safeSort}
                     onNavigate={(p) => navigate(p)}
                   />
@@ -883,6 +927,10 @@ export default function App() {
 
               {route.kind === 'pricing' && (
                 <PricingPage user={null} onNavigate={(p) => navigate(p)} onNotify={notify} />
+              )}
+
+              {route.kind === 'refer' && (
+                <ReferAndEarnPage user={null} onNavigate={(p) => navigate(p)} onNotify={notify} />
               )}
 
               {route.kind === 'daily_challenge' && (
@@ -938,6 +986,11 @@ export default function App() {
               user={user}
               initialSearch={route.search.get('search') || ''}
               initialCategory={route.search.get('segment') || route.search.get('category') || 'all'}
+              initialPricing={
+                route.search.get('pricing') === 'free' || route.search.get('pricing') === 'paid'
+                  ? (route.search.get('pricing') as 'free' | 'paid')
+                  : 'all'
+              }
               initialSort={safeSort}
               onNavigate={(p) => navigate(p)}
             />
@@ -971,6 +1024,15 @@ export default function App() {
 
           {route.kind === 'pricing' && (
             <PricingPage
+              user={user}
+              embeddedInWorkspace
+              onNavigate={(p) => navigate(p)}
+              onNotify={notify}
+            />
+          )}
+
+          {route.kind === 'refer' && (
+            <ReferAndEarnPage
               user={user}
               embeddedInWorkspace
               onNavigate={(p) => navigate(p)}

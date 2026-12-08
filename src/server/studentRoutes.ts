@@ -367,9 +367,18 @@ export function registerStudentPlatformRoutes(
           };
         });
 
+        const freePool = (openLiveCards.length > 0 ? openLiveCards : cards).filter((c) => c.is_free_mock);
+        const freeNinetyExamId = '33333333-3333-4333-8333-333333331090';
+        const freeTests = [...freePool].sort((a, b) => {
+          if (a.exam_id === freeNinetyExamId && b.exam_id !== freeNinetyExamId) return -1;
+          if (b.exam_id === freeNinetyExamId && a.exam_id !== freeNinetyExamId) return 1;
+          return a.exam_id.localeCompare(b.exam_id);
+        });
+
         return {
           featured_tests: featured,
           latest_tests: latest,
+          free_tests: freeTests,
           subjects,
           categories: categories.map((c) => ({
             category_id: c.category_id,
@@ -650,13 +659,14 @@ export function registerStudentPlatformRoutes(
       ]);
       const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
       const typeFilter = typeof req.query.type === 'string' ? req.query.type.trim() : 'all';
+      const pricingFilter = typeof req.query.pricing === 'string' ? req.query.pricing.trim() : 'all';
       const categoryFilter = typeof req.query.category === 'string' ? req.query.category.trim() : 'all';
       const subjectFilter = typeof req.query.subject === 'string' ? req.query.subject.trim() : 'all';
       const sort = typeof req.query.sort === 'string' ? req.query.sort.trim() : 'latest';
       const page = Math.max(1, Math.min(100, Number.parseInt(String(req.query.page ?? '1'), 10) || 1));
       const pageSize = Math.max(1, Math.min(24, Number.parseInt(String(req.query.pageSize ?? '9'), 10) || 9));
 
-      const cacheKey = `student:tests:${search}|${typeFilter}|${categoryFilter}|${subjectFilter}|${sort}|${page}|${pageSize}`;
+      const cacheKey = `student:tests:${search}|${typeFilter}|${pricingFilter}|${categoryFilter}|${subjectFilter}|${sort}|${page}|${pageSize}`;
       const basePayload = await getOrSetCached<StudentTestsListPayload>(cacheKey, 30_000, async () => {
         const nowMs = Date.now();
         const [exams, rawCategories, topicCounts, globalCounts] = await Promise.all([
@@ -708,6 +718,12 @@ export function registerStudentPlatformRoutes(
           }
           if (typeFilter === 'topic_wise' && deriveTestType(exam) !== 'topic_wise') {
             return false;
+          }
+          if (pricingFilter === 'free' || pricingFilter === 'paid') {
+            const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
+            const examIsPaid = Boolean(meta.is_paid) && Number(meta.price_inr ?? 0) > 0;
+            if (pricingFilter === 'free' && examIsPaid) return false;
+            if (pricingFilter === 'paid' && !examIsPaid) return false;
           }
           if (selectedSubject && !examMatchesSubject(exam, selectedSubject)) {
             return false;

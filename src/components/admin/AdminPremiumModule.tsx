@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
+  Coins,
   CreditCard,
+  Gift,
   IndianRupee,
   Plus,
   RotateCcw,
@@ -17,6 +19,7 @@ import {
   adminApi,
   type AdminCategoryItem,
   type AdminPremiumOverview,
+  type AdminReferralOverviewPayload,
   type AdminTestSeriesItem,
 } from '../../lib/adminApi.ts';
 import type {
@@ -46,8 +49,25 @@ export function AdminPremiumModule({
   const [categories, setCategories] = useState<AdminCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<
-    'subscriptions' | 'pricing' | 'coupons' | 'orders'
+    'subscriptions' | 'pricing' | 'coupons' | 'orders' | 'referrals'
   >('subscriptions');
+
+  // Refer & Earn Coins Admin state
+  const [referralOverview, setReferralOverview] = useState<AdminReferralOverviewPayload | null>(null);
+  const [refEnabled, setRefEnabled] = useState(true);
+  const [refSignupReward, setRefSignupReward] = useState(10);
+  const [refWelcomeBonus, setRefWelcomeBonus] = useState(10);
+  const [refUpTgtBonus, setRefUpTgtBonus] = useState(80);
+  const [refAllExamBonus, setRefAllExamBonus] = useState(125);
+  const [refSingleTestBonus, setRefSingleTestBonus] = useState(5);
+  const [refMaxSignupCap, setRefMaxSignupCap] = useState(100);
+  const [refAllowPartial, setRefAllowPartial] = useState(true);
+  const [savingRefConfig, setSavingRefConfig] = useState(false);
+
+  const [adjustStudentId, setAdjustStudentId] = useState('');
+  const [adjustDelta, setAdjustDelta] = useState('50');
+  const [adjustReason, setAdjustReason] = useState('');
+  const [adjustingCoins, setAdjustingCoins] = useState(false);
 
   // All-Access Pass state
   const [passName, setPassName] = useState('');
@@ -101,16 +121,28 @@ export function AdminPremiumModule({
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, ts, st, cats] = await Promise.all([
+      const [ov, ts, st, cats, refOv] = await Promise.all([
         adminApi.getPremiumOverview(),
         adminApi.listTestSeries(),
         adminApi.listStudents(),
         adminApi.listCategories(),
+        adminApi.getReferralOverview().catch(() => null),
       ]);
       setOverview(ov);
       setTests(ts.tests);
       setStudents(st.students.filter((s) => s.role === 'student'));
       setCategories(cats.categories);
+      if (refOv) {
+        setReferralOverview(refOv);
+        setRefEnabled(refOv.config.is_enabled);
+        setRefSignupReward(refOv.config.signup_reward_coins);
+        setRefWelcomeBonus(refOv.config.welcome_bonus_coins);
+        setRefUpTgtBonus(refOv.config.up_tgt_purchase_bonus_coins);
+        setRefAllExamBonus(refOv.config.all_exam_purchase_bonus_coins);
+        setRefSingleTestBonus(refOv.config.single_test_purchase_bonus_coins);
+        setRefMaxSignupCap(refOv.config.max_signup_coins_cap);
+        setRefAllowPartial(refOv.config.allow_partial_coin_discount);
+      }
       if (!bulkCategoryId && cats.categories[0]) {
         setBulkCategoryId(cats.categories[0].category_id);
       }
@@ -339,6 +371,61 @@ export function AdminPremiumModule({
     }
   }
 
+  async function handleSaveReferralConfig(e: FormEvent) {
+    e.preventDefault();
+    setSavingRefConfig(true);
+    try {
+      await adminApi.updateReferralConfig({
+        is_enabled: refEnabled,
+        signup_reward_coins: Math.max(0, Math.round(Number(refSignupReward) || 0)),
+        welcome_bonus_coins: Math.max(0, Math.round(Number(refWelcomeBonus) || 0)),
+        up_tgt_purchase_bonus_coins: Math.max(0, Math.round(Number(refUpTgtBonus) || 0)),
+        all_exam_purchase_bonus_coins: Math.max(0, Math.round(Number(refAllExamBonus) || 0)),
+        single_test_purchase_bonus_coins: Math.max(0, Math.round(Number(refSingleTestBonus) || 0)),
+        max_signup_coins_cap: Math.max(0, Math.round(Number(refMaxSignupCap) || 0)),
+        allow_partial_coin_discount: refAllowPartial,
+      });
+      onNotify('Refer & Earn Coins settings updated');
+      await loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to save Refer & Earn settings.');
+    } finally {
+      setSavingRefConfig(false);
+    }
+  }
+
+  async function handleAdjustStudentCoins(e: FormEvent) {
+    e.preventDefault();
+    const target = students.find((s) => s.user_id === adjustStudentId);
+    if (!target) {
+      onNotify('Select a registered student first.');
+      return;
+    }
+    const delta = Math.round(Number(adjustDelta));
+    if (!Number.isFinite(delta) || delta === 0) {
+      onNotify('Enter a non-zero coin adjustment (positive to credit, negative to deduct).');
+      return;
+    }
+    setAdjustingCoins(true);
+    try {
+      const res = await adminApi.adjustStudentCoins({
+        user_id: target.user_id,
+        email: target.email,
+        delta,
+        reason: adjustReason.trim() || 'Admin manual adjustment',
+      });
+      setAdjustReason('');
+      onNotify(
+        `${delta > 0 ? 'Credited' : 'Deducted'} ${Math.abs(delta)} Coins for ${target.full_name} (New balance: ${res.wallet.balance})`
+      );
+      await loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to adjust student coins.');
+    } finally {
+      setAdjustingCoins(false);
+    }
+  }
+
   if (loading && !overview) {
     return (
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-8 text-center text-xs text-[#5F6368]">
@@ -458,7 +545,7 @@ export function AdminPremiumModule({
         </div>
       </div>
 
-      {/* 4 Sub-tabs */}
+      {/* 5 Sub-tabs */}
       <div className="flex w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-[#E5E7EB] bg-white p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
         {(
           [
@@ -466,6 +553,10 @@ export function AdminPremiumModule({
             { id: 'pricing', label: `Course & Test Pricing (${tests.length})` },
             { id: 'coupons', label: `Coupon Codes (${overview.coupons.length})` },
             { id: 'orders', label: `Orders & Revenue (${overview.orders.length})` },
+            {
+              id: 'referrals',
+              label: `Refer & Earn (${referralOverview?.summary.total_referrals ?? 0})`,
+            },
           ] as const
         ).map((tab) => (
           <button
@@ -1869,6 +1960,346 @@ export function AdminPremiumModule({
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-Tab 5: Refer & Earn Coins Management */}
+      {activeSubTab === 'referrals' && (
+        <div className="space-y-4 sm:space-y-6">
+          {/* Summary KPI Row */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
+                <span>Total Referrals</span>
+                <Gift className="h-4 w-4 text-[#8A1C7C]" />
+              </div>
+              <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+                {referralOverview?.summary.total_referrals ?? 0}
+              </div>
+              <div className="mt-1 text-[11px] text-[#5F6368] tabular-nums">
+                {referralOverview?.summary.converted_referrals ?? 0} converted to paid
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
+                <span>Active Coins Issued</span>
+                <Coins className="h-4 w-4 text-[#8A1C7C]" />
+              </div>
+              <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+                {referralOverview?.summary.total_coins_circulating ?? 0}
+              </div>
+              <div className="mt-1 text-[11px] text-[#5F6368] tabular-nums">
+                ₹{referralOverview?.summary.total_coins_circulating ?? 0} circulating balance
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
+                <span>Coins Redeemed</span>
+                <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+              </div>
+              <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+                {referralOverview?.summary.total_coins_redeemed ?? 0}
+              </div>
+              <div className="mt-1 text-[11px] text-[#5F6368] tabular-nums">
+                {referralOverview?.summary.total_coins_issued ?? 0} lifetime issued
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-[#5F6368]">
+                <span>Active Wallets</span>
+                <ShieldCheck className="h-4 w-4 text-[#15803D]" />
+              </div>
+              <div className="mt-2 text-2xl font-bold text-[#1A1D3D] tabular-nums">
+                {referralOverview?.summary.total_wallets ?? 0}
+              </div>
+              <div className="mt-1 text-[11px] text-[#5F6368]">
+                Program: {refEnabled ? 'Active' : 'Paused'}
+              </div>
+            </div>
+          </div>
+
+          {/* Reward Rates & Anti-Abuse Config Form */}
+          <form
+            onSubmit={(e) => void handleSaveReferralConfig(e)}
+            className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-[#1A1D3D]">
+                  Refer &amp; Earn Coin Rewards &amp; Anti-Abuse Limits
+                </h3>
+                <p className="text-xs text-[#5F6368]">
+                  Configure Stage 1 (signup &amp; login) and Stage 2 (paid subscription purchase) coin payouts. 1 Coin = ₹1.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1A1D3D] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={refEnabled}
+                  onChange={(e) => setRefEnabled(e.target.checked)}
+                />
+                Program Enabled
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="block text-xs font-semibold text-[#374151]">
+                Stage 1: Referrer Signup Reward (Coins)
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  value={refSignupReward}
+                  onChange={(e) => setRefSignupReward(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Stage 1: New Friend Welcome Bonus (Coins)
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  value={refWelcomeBonus}
+                  onChange={(e) => setRefWelcomeBonus(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Max Unpaid Signup Coins Cap (per user)
+                <input
+                  type="number"
+                  min={0}
+                  max={2000}
+                  value={refMaxSignupCap}
+                  onChange={(e) => setRefMaxSignupCap(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Stage 2: UP TGT Pass Purchase Bonus (Coins)
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={refUpTgtBonus}
+                  onChange={(e) => setRefUpTgtBonus(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Stage 2: All Exam Pass Purchase Bonus (Coins)
+                <input
+                  type="number"
+                  min={0}
+                  max={2000}
+                  value={refAllExamBonus}
+                  onChange={(e) => setRefAllExamBonus(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Stage 2: Single Test Purchase Bonus (Coins)
+                <input
+                  type="number"
+                  min={0}
+                  max={200}
+                  value={refSingleTestBonus}
+                  onChange={(e) => setRefSingleTestBonus(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#374151] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={refAllowPartial}
+                  onChange={(e) => setRefAllowPartial(e.target.checked)}
+                />
+                Allow students to apply coins for partial discounts at Cashfree checkout
+              </label>
+              <button
+                type="submit"
+                disabled={savingRefConfig}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 cursor-pointer"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {savingRefConfig ? 'Saving…' : 'Save Referral Rules'}
+              </button>
+            </div>
+          </form>
+
+          {/* Manual Coin Adjustment Form */}
+          <form
+            onSubmit={(e) => void handleAdjustStudentCoins(e)}
+            className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-[#1A1D3D]">
+                Manual Student Coin Adjustment
+              </h3>
+              <p className="text-xs text-[#5F6368]">
+                Credit bonus coins (e.g. +50) or reverse fraudulent coins (e.g. -20) for any registered student.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="block text-xs font-semibold text-[#374151]">
+                Registered Student
+                <select
+                  value={adjustStudentId}
+                  onChange={(e) => setAdjustStudentId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs"
+                >
+                  <option value="">— Select student ({students.length}) —</option>
+                  {students.map((s) => (
+                    <option key={s.user_id} value={s.user_id}>
+                      {s.full_name} ({s.email})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Coin Delta (+credit / -deduct)
+                <input
+                  type="number"
+                  value={adjustDelta}
+                  onChange={(e) => setAdjustDelta(e.target.value)}
+                  placeholder="e.g. 50 or -20"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#374151]">
+                Reason / Audit Note
+                <input
+                  type="text"
+                  value={adjustReason}
+                  onChange={(e) => setAdjustReason(e.target.value)}
+                  placeholder="e.g. Campus ambassador bonus"
+                  className="mt-1 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={adjustingCoins}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A1D3D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#11132A] disabled:opacity-50 cursor-pointer"
+              >
+                <Coins className="h-3.5 w-3.5" />
+                {adjustingCoins ? 'Applying…' : 'Apply Coin Adjustment'}
+              </button>
+            </div>
+          </form>
+
+          {/* Top Referrers & Recent Referrals Grid */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+              <div className="border-b border-[#EAECEF] px-4 py-3.5">
+                <h3 className="text-sm font-semibold text-[#1A1D3D]">Top Referrers &amp; Wallets</h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase text-[#5F6368]">
+                    <tr>
+                      <th className="px-4 py-2.5">Student</th>
+                      <th className="px-4 py-2.5">Code</th>
+                      <th className="px-4 py-2.5 text-right">Refs</th>
+                      <th className="px-4 py-2.5 text-right">Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAECEF]">
+                    {(referralOverview?.top_referrers ?? []).length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-6 text-center text-[#5F6368]">
+                          No referral wallets created yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      (referralOverview?.top_referrers ?? []).map((w) => (
+                        <tr key={w.user_id} className="hover:bg-[#FAFAFC]">
+                          <td className="px-4 py-2.5">
+                            <div className="font-semibold text-[#1A1D3D]">{w.user_name}</div>
+                            <div className="text-[11px] text-[#5F6368]">{w.user_email}</div>
+                          </td>
+                          <td className="px-4 py-2.5 font-mono text-[11px] font-bold text-[#8A1C7C]">
+                            {w.referral_code}
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-[#4B5563]">
+                            {w.referred_count} ({w.converted_count} paid)
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#1A1D3D]">
+                            {w.balance}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+              <div className="border-b border-[#EAECEF] px-4 py-3.5">
+                <h3 className="text-sm font-semibold text-[#1A1D3D]">Recent Referral Conversions</h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase text-[#5F6368]">
+                    <tr>
+                      <th className="px-4 py-2.5">Friend Joined</th>
+                      <th className="px-4 py-2.5">Referrer Code</th>
+                      <th className="px-4 py-2.5">Stage</th>
+                      <th className="px-4 py-2.5 text-right">Coins</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAECEF]">
+                    {(referralOverview?.recent_referrals ?? []).length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-6 text-center text-[#5F6368]">
+                          No referrals recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      (referralOverview?.recent_referrals ?? []).map((r) => (
+                        <tr key={r.referral_id} className="hover:bg-[#FAFAFC]">
+                          <td className="px-4 py-2.5">
+                            <div className="font-semibold text-[#1A1D3D]">{r.referred_name}</div>
+                            <div className="text-[11px] text-[#5F6368]">{r.referred_email}</div>
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <div className="font-mono text-[11px] font-bold text-[#8A1C7C]">
+                              {r.referrer_code}
+                            </div>
+                            {r.subscribed_plan_name && (
+                              <div className="text-[10.5px] text-[#5F6368]">
+                                {r.subscribed_plan_name}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <span
+                              className={`font-semibold ${
+                                r.status === 'subscribed'
+                                  ? 'text-[#15803D]'
+                                  : 'text-[#6B7280]'
+                              }`}
+                            >
+                              {r.status === 'subscribed' ? 'Paid' : 'Signed Up'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#15803D]">
+                            +{r.signup_coins_awarded + r.purchase_coins_awarded}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       )}

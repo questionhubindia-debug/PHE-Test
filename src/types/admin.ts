@@ -174,7 +174,8 @@ export interface PaymentOrderRecord {
   final_amount_paise: number;
   currency: 'INR';
   coupon_code: string | null;
-  gateway: 'cashfree' | 'razorpay' | 'coupon_free' | 'admin_grant';
+  coins_used?: number;
+  gateway: 'cashfree' | 'razorpay' | 'coupon_free' | 'coins_free' | 'admin_grant';
   cashfree_order_id?: string | null;
   cashfree_payment_id?: string | null;
   razorpay_order_id: string | null;
@@ -193,7 +194,7 @@ export interface UserEntitlementRecord {
   scope: 'single_test' | 'all_access';
   exam_id: string | null;
   exam_name?: string | null;
-  source: 'purchased' | 'coupon' | 'all_access_pass' | 'admin_grant';
+  source: 'purchased' | 'coupon' | 'all_access_pass' | 'referral_coins' | 'admin_grant';
   order_id: string | null;
   coupon_code: string | null;
   granted_by: string | null;

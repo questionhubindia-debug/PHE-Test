@@ -8,6 +8,7 @@ import { registerAdminPhase3Routes } from './adminRoutes.ts';
 import { createBaseExpressApp, requireAdmin, type AuthenticatedRequest } from './authMiddleware.ts';
 import { invalidateCatalogCaches } from './cache.ts';
 import { registerAdminPremiumRoutes } from './premiumRoutes.ts';
+import { registerAdminReferralRoutes } from './referralRoutes.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -22,6 +23,7 @@ export async function ensureSupabaseCatalogSynced(): Promise<void> {
       await supabaseStore.seedCatalogToSupabase();
       console.log('Initialized clean UP TGT folder structure in Supabase.');
     }
+    await supabaseStore.ensureFreeTenMarkMocksSynced();
   } catch (err) {
     console.warn('Supabase catalog sync skipped:', err instanceof Error ? err.message : String(err));
   }
@@ -257,6 +259,7 @@ export function registerAdminBundleRoutes(app: Express): void {
 
   registerAdminPhase3Routes(app, requireAdmin);
   registerAdminPremiumRoutes(app, requireAdmin);
+  registerAdminReferralRoutes(app, requireAdmin);
 }
 
 export function createAdminApiApp(): Express {

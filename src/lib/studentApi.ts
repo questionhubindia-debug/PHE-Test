@@ -10,6 +10,7 @@ import type {
   StudentPracticePayload,
   StudentPricingPayload,
   StudentProfilePayload,
+  StudentReferralPayload,
   StudentResultsPayload,
   StudentTestDetailPayload,
   StudentTestsListPayload,
@@ -154,6 +155,7 @@ export const studentApi = {
   getTests: (params: {
     search?: string;
     type?: 'all' | 'full_length' | 'topic_wise';
+    pricing?: 'all' | 'free' | 'paid';
     category?: string;
     subject?: string;
     sort?: 'latest' | 'popular' | 'duration';
@@ -163,6 +165,7 @@ export const studentApi = {
     const qs = new URLSearchParams();
     if (params.search) qs.set('search', params.search);
     if (params.type && params.type !== 'all') qs.set('type', params.type);
+    if (params.pricing && params.pricing !== 'all') qs.set('pricing', params.pricing);
     if (params.category && params.category !== 'all') qs.set('category', params.category);
     if (params.subject && params.subject !== 'all') qs.set('subject', params.subject);
     if (params.sort) qs.set('sort', params.sort);
@@ -216,8 +219,14 @@ export const studentApi = {
     email: string;
     password: string;
     target_exam?: string;
+    referral_code?: string;
   }) =>
-    studentRequest<{ user: Profile; token: string }>('/api/auth/register', {
+    studentRequest<{
+      user: Profile;
+      token: string;
+      referral_applied?: boolean;
+      welcome_coins_awarded?: number;
+    }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
@@ -276,6 +285,7 @@ export const studentApi = {
     exam_id?: string | null;
     plan_id?: 'up_tgt_pass' | 'all_exam_pass' | null;
     coupon_code?: string | null;
+    use_coins?: boolean;
     customer_phone?: string | null;
   }) =>
     studentRequest<{
@@ -289,6 +299,7 @@ export const studentApi = {
       exam_id: string | null;
       exam_name: string | null;
       coupon_code: string | null;
+      coins_used?: number;
     }>('/api/student/payments/create-order', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -381,4 +392,54 @@ export const studentApi = {
       forceRefresh ? 0 : 10_000
     );
   },
+
+  // Refer & Earn Coins System
+  validateReferralCode: (code: string) =>
+    studentRequest<{
+      valid: boolean;
+      code: string;
+      referrer_name: string | null;
+      welcome_bonus_coins: number;
+      is_enabled: boolean;
+    }>(`/api/referrals/validate/${encodeURIComponent(code.trim())}`),
+
+  getReferrals: (forceRefresh = false) => {
+    if (forceRefresh) clearStudentReadCache(true);
+    return cachedStudentGet<StudentReferralPayload>(
+      '/api/student/referrals',
+      forceRefresh ? 0 : 10_000
+    );
+  },
+
+  claimReferralCode: async (referralCode: string) => {
+    const res = await studentRequest<{
+      applied: boolean;
+      message: string;
+      welcome_coins_awarded: number;
+      signup_coins_awarded_to_referrer: number;
+    }>('/api/student/referrals/claim', {
+      method: 'POST',
+      body: JSON.stringify({ referral_code: referralCode }),
+    });
+    clearStudentReadCache(true);
+    return res;
+  },
+
+  redeemPassWithCoins: async (planId: 'up_tgt_pass' | 'all_exam_pass') => {
+    const res = await studentRequest<{
+      unlocked: boolean;
+      order_id: string;
+      entitlement_id: string;
+      plan_id: 'up_tgt_pass' | 'all_exam_pass';
+      coins_spent: number;
+      balance_after: number;
+      message: string;
+    }>('/api/student/referrals/redeem-pass', {
+      method: 'POST',
+      body: JSON.stringify({ plan_id: planId }),
+    });
+    clearStudentReadCache(true);
+    return res;
+  },
 };
+

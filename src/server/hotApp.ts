@@ -15,6 +15,8 @@ import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
 import { registerEngagementRoutes } from './engagementRoutes.ts';
 import { registerStudentPremiumRoutes } from './premiumRoutes.ts';
 import { premiumStore } from './premiumStore.ts';
+import { registerStudentReferralRoutes } from './referralRoutes.ts';
+import { referralStore } from './referralStore.ts';
 import { resolvePublicSeoOrigin } from './seoHead.ts';
 import { cbtStore } from './store.ts';
 import { registerStudentPlatformRoutes, toExamSlug } from './studentRoutes.ts';
@@ -142,7 +144,7 @@ export function registerHotApiRoutes(app: Express): void {
 
   app.post('/api/auth/register', async (req: Request, res: Response) => {
     try {
-      const { full_name, email, password, target_exam } = req.body ?? {};
+      const { full_name, email, password, target_exam, referral_code } = req.body ?? {};
       if (typeof full_name !== 'string' || full_name.trim().length < 2 || full_name.trim().length > 80) {
         res.status(400).json({ error: 'Full name must be between 2 and 80 characters.' });
         return;
@@ -156,13 +158,32 @@ export function registerHotApiRoutes(app: Express): void {
         return;
       }
 
+      const fwd = (req.headers['x-forwarded-for'] as string) || '';
+      const clientIp = (fwd.split(',')[0] || req.ip || 'unknown').trim();
+
       if (isSupabaseConfigured()) {
         const result = await supabaseStore.registerStudent(full_name, email, password);
         if (typeof target_exam === 'string' && target_exam.trim()) {
           adminPhase3Store.setStudentTargetExam(result.user.user_id, target_exam);
         }
+        let referralOutcome: { applied: boolean; welcome_coins_awarded: number; message: string } | null = null;
+        if (typeof referral_code === 'string' && referral_code.trim()) {
+          referralOutcome = await referralStore
+            .recordReferralOnSignup({
+              newUser: result.user,
+              referralCodeRaw: referral_code,
+              clientIp,
+              enforceFreshAccountWindow: false,
+            })
+            .catch(() => null);
+        }
         const sessionToken = setSessionCookie(req, res, result.user);
-        res.status(201).json({ user: result.user, token: sessionToken });
+        res.status(201).json({
+          user: result.user,
+          token: sessionToken,
+          referral_applied: Boolean(referralOutcome?.applied),
+          welcome_coins_awarded: referralOutcome?.welcome_coins_awarded ?? 0,
+        });
         return;
       }
 
@@ -170,8 +191,24 @@ export function registerHotApiRoutes(app: Express): void {
       if (typeof target_exam === 'string' && target_exam.trim()) {
         adminPhase3Store.setStudentTargetExam(profile.user_id, target_exam);
       }
+      let referralOutcome: { applied: boolean; welcome_coins_awarded: number; message: string } | null = null;
+      if (typeof referral_code === 'string' && referral_code.trim()) {
+        referralOutcome = await referralStore
+          .recordReferralOnSignup({
+            newUser: profile,
+            referralCodeRaw: referral_code,
+            clientIp,
+            enforceFreshAccountWindow: false,
+          })
+          .catch(() => null);
+      }
       const token = setSessionCookie(req, res, profile);
-      res.status(201).json({ user: profile, token });
+      res.status(201).json({
+        user: profile,
+        token,
+        referral_applied: Boolean(referralOutcome?.applied),
+        welcome_coins_awarded: referralOutcome?.welcome_coins_awarded ?? 0,
+      });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Registration failed.' });
     }
@@ -601,6 +638,7 @@ export function registerHotApiRoutes(app: Express): void {
       { path: '/physical-education-india', changefreq: 'weekly', priority: '0.95' },
       { path: '/mock-tests', changefreq: 'daily', priority: '0.95' },
       { path: '/pricing', changefreq: 'weekly', priority: '0.92' },
+      { path: '/refer', changefreq: 'weekly', priority: '0.88' },
       { path: '/daily-challenge', changefreq: 'daily', priority: '0.90' },
       { path: '/leaderboard', changefreq: 'daily', priority: '0.88' },
       { path: '/physical-education-exams', changefreq: 'weekly', priority: '0.90' },
@@ -698,6 +736,7 @@ ${urlsXml}
 
   registerStudentPlatformRoutes(app, requireAuth, getAppOrigin);
   registerStudentPremiumRoutes(app, requireAuth);
+  registerStudentReferralRoutes(app, requireAuth);
   registerEngagementRoutes(app);
   registerCbtRoutes(app, requireAuth);
 }

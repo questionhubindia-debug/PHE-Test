@@ -14,6 +14,7 @@ import {
   EyeOff,
   FileText,
   Flame,
+  Gift,
   HelpCircle,
   Layers,
   LayoutDashboard,
@@ -169,6 +170,7 @@ export function StudentHeader({
   const mobileLinks = [
     { label: 'Home', path: '/' },
     ...primaryNav,
+    { label: 'Refer & Earn', path: '/refer' },
     { label: 'Exam Guide', path: '/physical-education-exams' },
     { label: 'About Us', path: '/about-us' },
     { label: 'Contact', path: '/contact-us' },
@@ -369,6 +371,7 @@ const STUDENT_NAV_ITEMS = [
   { label: 'Daily Challenge', path: '/daily-challenge', icon: Flame, exact: false },
   { label: 'Weekly Leaderboard', path: '/leaderboard', icon: Trophy, exact: false },
   { label: 'Pricing & Plans', path: '/pricing', icon: Tag, exact: false },
+  { label: 'Refer & Earn', path: '/refer', icon: Gift, exact: false },
   { label: 'Subscriptions', path: '/subscriptions', icon: Layers, exact: false },
   { label: 'Practice Questions', path: '/practice-questions', icon: BookOpen, exact: false },
   { label: 'My Results', path: '/results', icon: BarChart3, exact: false },
@@ -687,6 +690,11 @@ export function StudentFooter({ onNavigate }: { onNavigate: (path: string) => vo
                 </CrawlLink>
               </li>
               <li>
+                <CrawlLink href="/refer" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
+                  Refer &amp; Earn Free Pass
+                </CrawlLink>
+              </li>
+              <li>
                 <CrawlLink href="/daily-challenge" onNavigate={onNavigate} className="transition hover:text-[#8A1C7C]">
                   Daily Questions Challenge
                 </CrawlLink>
@@ -956,7 +964,8 @@ export function TestCard({
           <Check className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
           <span>
             Max Marks: <strong className="font-semibold text-[#1A1D3D]">{test.total_marks}</strong> (
-            +{test.default_marks} / -{test.negative_marks})
+            +{test.default_marks} /{' '}
+            {test.negative_marks > 0 ? `-${test.negative_marks}` : '0 negative'})
           </span>
         </li>
         <li className="flex items-center gap-2">

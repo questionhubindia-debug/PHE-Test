@@ -82,6 +82,7 @@ function getLegacyRedirectPath(rawPath: string, originalUrl: string): string | n
   if (rawPath === '/student/results') return `/results${qs}`;
   if (rawPath === '/student/subscriptions') return `/subscriptions${qs}`;
   if (rawPath === '/student/profile') return `/profile${qs}`;
+  if (rawPath === '/refer-and-earn') return `/refer${qs}`;
 
   const legacyInstr = rawPath.match(/^\/student\/tests\/([^/]+)\/instructions$/);
   if (legacyInstr) return `/mock-tests/${encodeURIComponent(decodeURIComponent(legacyInstr[1]))}/instructions${qs}`;
@@ -117,12 +118,23 @@ async function lookupExamForSeo(idOrSlug: string): Promise<ExamCatalogItem | und
   );
 }
 
+const CRAWLER_UA_RE =
+  /bot|crawl|spider|slurp|mediapartners|adsbot|google-inspectiontool|chrome-lighthouse|facebookexternalhit|whatsapp|telegrambot|twitterbot|linkedinbot|pinterest|slackbot|discordbot|applebot|duckduckbot|yandex|baiduspider|bingpreview|semrush|ahrefs/i;
+
+export function isCrawlerRequest(req: Request): boolean {
+  const ua = String(req.headers['user-agent'] || '');
+  return CRAWLER_UA_RE.test(ua);
+}
+
+const BROWSER_BOOT_SHELL_HTML = `<style>@keyframes tpeBootSpin{to{transform:rotate(360deg)}}</style><div style="min-height:100vh;display:flex;flex-direction:column;background:#F7F8FC;color:#1A1D3D;font-family:'Plus Jakarta Sans','DM Sans',system-ui,-apple-system,sans-serif"><div style="height:64px;background:#FFFFFF;border-bottom:1px solid #EAECEF;display:flex;align-items:center;padding:0 24px"><div style="max-width:1280px;width:100%;margin:0 auto;display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:10px;background:#8A1C7C;color:#FFFFFF;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;letter-spacing:-0.02em">PE</div><div style="font-weight:800;font-size:16px;letter-spacing:-0.02em;color:#1A1D3D">The Physical Education</div></div></div><div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px"><div style="width:30px;height:30px;border-radius:9999px;border:3px solid #E5E7EB;border-top-color:#8A1C7C;animation:tpeBootSpin 0.7s linear infinite" aria-label="Loading"></div></div></div>`;
+
 export interface ResolvedServerSeo {
   statusCode: number;
   redirectTo?: string;
   config: PageSeoConfig;
   origin: string;
   initialBodyHtml?: string;
+  isCrawler?: boolean;
 }
 
 function renderSemanticFallback(params: {
@@ -166,6 +178,7 @@ const CORE_NAV_LINKS = [
   { href: '/physical-education-india', label: 'Physical Education in India — Complete Guide' },
   { href: '/mock-tests', label: 'Physical Education Mock Tests India' },
   { href: '/pricing', label: 'Pricing & Exam Passes — UP TGT & All Exam Test Pass' },
+  { href: '/refer', label: 'Refer & Earn Coins — Unlock Free Physical Education Pass' },
   { href: '/daily-challenge', label: 'Daily Physical Education Questions Challenge (10 Free / 20 Paid)' },
   { href: '/leaderboard', label: 'Weekly Physical Education Leaderboard' },
   { href: '/mock-tests?segment=up-tgt', label: 'UP TGT Physical Education Test Series (+3 / -1)' },
@@ -201,6 +214,7 @@ function toFolderSlug(name: string): string {
 export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo> {
   const origin = resolvePublicSeoOrigin(req);
   const rawPath = normalizePath(req.path || '/');
+  const isCrawler = isCrawlerRequest(req);
 
   const legacyRedirect = getLegacyRedirectPath(rawPath, req.originalUrl || req.url);
   if (legacyRedirect) {
@@ -253,6 +267,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
         extraJsonLd: [...(ROUTE_SEO.home.extraJsonLd ?? []), itemListJsonLd],
       },
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'Physical Education India – Real CBT Mock Test Series for UP TGT, UGC NET, KVS, NVS & B.P.Ed.',
         lead: 'The Physical Education (thephysicaleducation.in) is India’s first dedicated Physical Education Computer-Based Test (CBT) platform featuring bilingual mock tests and 2,260+ verified MCQs in English and Hindi.',
@@ -277,6 +292,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       statusCode: 200,
       config: ROUTE_SEO.physical_education_india,
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'Physical Education in India – History, Courses, Top Institutes, Government Exams & Careers',
         lead: 'The definitive guide to Physical Education India covering NCTE-recognized B.P.Ed. & M.P.Ed. degrees, premier institutes (LNIPE Gwalior, NSNIS Patiala, SAI, YMCA Chennai, IGIPESS), and all central and state recruitment exams.',
@@ -301,6 +317,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       statusCode: 200,
       config: ROUTE_SEO.pricing,
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'Simple, Transparent Plans for Physical Education Aspirants',
         lead: 'Compare Free Starter (₹0), UP TGT Complete Pass (₹279), and All Exam Test Pass (₹499). Every paid pass unlocks 20 Daily Challenge questions/day and full bilingual CBT mock test series.',
@@ -319,11 +336,36 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
     };
   }
 
+  if (rawPath === '/refer') {
+    return {
+      statusCode: 200,
+      config: ROUTE_SEO.refer,
+      origin,
+      isCrawler,
+      initialBodyHtml: renderSemanticFallback({
+        h1: 'Refer & Earn Coins — Unlock Free Physical Education Exam Passes',
+        lead: 'Share your referral link with B.P.Ed., M.P.Ed., UP TGT, UGC NET, KVS, NVS, and DSSSB aspirants. Earn +10 Coins on friend signups and up to +125 Coins when friends buy a subscription (1 Coin = ₹1).',
+        sections: [
+          {
+            h2: 'Two-Stage Coin Rewards',
+            text: 'Stage 1 rewards +10 Coins to you and +10 Welcome Coins to your friend on signup. Stage 2 rewards +80 Coins for UP TGT Pass purchases and +125 Coins for All Exam Pass purchases.',
+          },
+          {
+            h2: 'Redeem Coins for a 100% Free Pass',
+            text: 'Use 279 Coins to unlock the UP TGT Complete Pass free, 499 Coins for the All Exam Test Pass free, or apply partial coins for instant rupee savings at checkout.',
+          },
+        ],
+        links: CORE_NAV_LINKS,
+      }),
+    };
+  }
+
   if (rawPath === '/daily-challenge') {
     return {
       statusCode: 200,
       config: ROUTE_SEO.daily_challenge,
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'Daily Physical Education Questions Challenge (10 Free / 20 Paid)',
         lead: 'Attempt freshly curated bilingual Physical Education MCQs every day in English and Hindi, build your daily streak, and earn points for the Weekly Leaderboard.',
@@ -337,6 +379,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       statusCode: 200,
       config: ROUTE_SEO.leaderboard,
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'Weekly Physical Education Leaderboard',
         lead: 'Live Monday–Sunday IST standings across Physical Education aspirants nationwide, tracking weekly points, accuracy, and daily streaks.',
@@ -411,6 +454,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
         extraJsonLd: [...(cfg.extraJsonLd ?? []), itemListJsonLd],
       },
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: cfg.title,
         lead: cfg.description,
@@ -433,6 +477,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       statusCode: 200,
       config: ROUTE_SEO.practice_questions,
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'Physical Education Practice Questions India – 2,260+ Bilingual MCQs',
         lead: ROUTE_SEO.practice_questions.description,
@@ -445,6 +490,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       statusCode: 200,
       config: ROUTE_SEO.physical_education_exams,
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'Physical Education Competitive Exams in India – Syllabus & Preparation Roadmap',
         lead: ROUTE_SEO.physical_education_exams.description,
@@ -457,6 +503,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
       statusCode: 200,
       config: ROUTE_SEO.about_us,
       origin,
+      isCrawler,
       initialBodyHtml: renderSemanticFallback({
         h1: 'About The Physical Education India – Founded by Khilesh Sethiya',
         lead: ROUTE_SEO.about_us.description,
@@ -567,6 +614,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
           ],
         },
         origin,
+        isCrawler,
         initialBodyHtml: renderSemanticFallback({
           h1: `${exam.exam_name} – Physical Education India Bilingual CBT Mock Test`,
           lead: description,
@@ -744,10 +792,18 @@ export function injectSeoIntoHtml(
     jsonLdScript
   );
 
-  if (resolved.initialBodyHtml) {
+  if (resolved.initialBodyHtml && resolved.isCrawler) {
     out = out.replace(
       /<div\s+id="root"><\/div>/i,
       `<div id="root">${resolved.initialBodyHtml}</div>`
+    );
+  } else {
+    const noscriptBlock = resolved.initialBodyHtml
+      ? `<noscript>${resolved.initialBodyHtml}</noscript>`
+      : '';
+    out = out.replace(
+      /<div\s+id="root"><\/div>/i,
+      `<div id="root">${BROWSER_BOOT_SHELL_HTML}</div>${noscriptBlock}`
     );
   }
 

@@ -78,6 +78,7 @@ export const IDS = {
     upTgtTopicWise: '22222222-2222-4222-8222-222222222211',
     upTgtFullMock: '22222222-2222-4222-8222-222222222212',
     upTgtPracticeSet: '22222222-2222-4222-8222-222222222213',
+    freeMockTests: '22222222-2222-4222-8222-222222222214',
     topicAnatomy: '6ceb5c52-e9de-4b1a-a5df-bdb6da6526ec',
     topicHealthMedicine: '32dae53d-cf21-4e83-b40b-ec56f4b23b88',
     topicGamesRules: 'f3de7eb8-9937-461b-a818-959abbe46ebb',
@@ -99,6 +100,11 @@ export const DEFAULT_CATEGORY_HIERARCHY: Record<string, CategoryHierarchyMeta> =
   [IDS.categories.upTgt]: {
     parent_category_id: null,
     display_order: 1,
+    is_visible: true,
+  },
+  [IDS.categories.freeMockTests]: {
+    parent_category_id: null,
+    display_order: 2,
     is_visible: true,
   },
   [IDS.categories.upTgtTopicWise]: {

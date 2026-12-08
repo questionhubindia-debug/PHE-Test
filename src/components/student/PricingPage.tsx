@@ -5,8 +5,10 @@ import {
   Award,
   Check,
   CheckCircle2,
+  Coins,
   CreditCard,
   Flame,
+  Gift,
   Lock,
   Minus,
   RefreshCw,
@@ -90,6 +92,7 @@ export function PricingPage({
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [useCoins, setUseCoins] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<PendingPricingOrder | null>(null);
@@ -232,6 +235,7 @@ export function PricingPage({
 
   useEffect(() => {
     setAppliedCoupon(null);
+    setUseCoins(false);
     setCheckoutError(null);
     setCheckoutSuccess(null);
   }, [selectedPlanId]);
@@ -244,6 +248,8 @@ export function PricingPage({
 
   const userSub = data?.user_subscription;
   const activePlanId: PricingPlanId = userSub?.active_plan_id ?? 'free';
+  const coinBalance = Math.max(0, Math.floor(userSub?.coin_balance ?? 0));
+  const allowPartialCoinDiscount = userSub?.allow_partial_coin_discount !== false;
 
   const isSelectedPlanAlreadyOwned =
     Boolean(userSub?.is_signed_in) &&
@@ -252,8 +258,22 @@ export function PricingPage({
       (selectedPlanId === 'all_exam_pass' && activePlanId === 'all_exam_pass'));
 
   const baseAmountInr = selectedPlan ? Math.max(1, Math.round(selectedPlan.price_inr)) : 279;
-  const finalAmountInr = appliedCoupon ? appliedCoupon.final_amount_inr : baseAmountInr;
-  const isFreeWithCoupon = Boolean(appliedCoupon?.is_free_unlock && finalAmountInr === 0);
+  const afterCouponInr = appliedCoupon ? appliedCoupon.final_amount_inr : baseAmountInr;
+  const isFreeWithCoupon = Boolean(appliedCoupon?.is_free_unlock && afterCouponInr === 0);
+  const canUnlockFreeWithCoins = Boolean(
+    user && !isSelectedPlanAlreadyOwned && !isFreeWithCoupon && !appliedCoupon && coinBalance >= baseAmountInr
+  );
+  const maxPartialCoinsUsable =
+    allowPartialCoinDiscount && afterCouponInr > 1
+      ? Math.min(coinBalance, afterCouponInr - 1)
+      : 0;
+  const coinsDiscountInr =
+    !isSelectedPlanAlreadyOwned && !isFreeWithCoupon && !canUnlockFreeWithCoins && useCoins
+      ? maxPartialCoinsUsable
+      : 0;
+  const finalAmountInr = canUnlockFreeWithCoins
+    ? 0
+    : Math.max(0, afterCouponInr - coinsDiscountInr);
 
   function scrollToPlans() {
     plansSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -326,6 +346,29 @@ export function PricingPage({
     }
   }
 
+  async function handleUnlockWithCoins() {
+    if (!canUnlockFreeWithCoins || processing) return;
+    if (!user) {
+      onNavigate(`/login?next=${encodeURIComponent('/pricing')}`);
+      return;
+    }
+    setProcessing(true);
+    setCheckoutError(null);
+    setCheckoutSuccess(null);
+    try {
+      const res = await studentApi.redeemPassWithCoins(selectedPlanId);
+      clearPendingStorage();
+      setUseCoins(false);
+      setCheckoutSuccess(res.message);
+      onNotify?.(res.message);
+      await fetchPricing(true);
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : 'Unable to redeem pass with coins.');
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   async function handlePayWithCashfree() {
     if (processing || isSelectedPlanAlreadyOwned) return;
     if (!user) {
@@ -350,6 +393,7 @@ export function PricingPage({
         scope: 'all_access',
         plan_id: selectedPlanId,
         coupon_code: appliedCoupon?.code ?? null,
+        use_coins: useCoins && coinsDiscountInr > 0,
       });
 
       if (!order?.payment_session_id || !order?.cashfree_order_id) {
@@ -1020,6 +1064,80 @@ export function PricingPage({
                     </button>
                   </div>
                 )}
+
+                {/* Referral Coins Wallet Strip */}
+                <div className="mt-5 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Coins className="h-4 w-4 text-[#8A1C7C]" />
+                      <span className="text-xs font-bold text-[#1A1D3D]">
+                        Referral Coins Wallet
+                      </span>
+                      {user && (
+                        <span className="text-xs font-extrabold text-[#8A1C7C] tabular-nums">
+                          · {coinBalance} Coins (₹{coinBalance})
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/refer')}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A1C7C] hover:text-[#6E1463] cursor-pointer whitespace-nowrap"
+                    >
+                      <Gift className="h-3.5 w-3.5" />
+                      Earn Free Coins
+                    </button>
+                  </div>
+
+                  {!user ? (
+                    <p className="mt-1.5 text-xs text-[#4B5563]">
+                      Invite classmates via Refer &amp; Earn (1 Coin = ₹1) to discount or unlock any Pass 100% free.
+                    </p>
+                  ) : isSelectedPlanAlreadyOwned ? (
+                    <p className="mt-1.5 text-xs text-[#4B5563]">
+                      You already own this pass. Keep earning coins on{' '}
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('/refer')}
+                        className="font-semibold text-[#8A1C7C] underline cursor-pointer"
+                      >
+                        Refer &amp; Earn
+                      </button>{' '}
+                      for future upgrades.
+                    </p>
+                  ) : canUnlockFreeWithCoins ? (
+                    <p className="mt-1.5 text-xs font-medium text-[#15803D] tabular-nums">
+                      You have enough coins ({coinBalance} available) to unlock {selectedPlan.short_name} completely free for {baseAmountInr} Coins!
+                    </p>
+                  ) : coinBalance > 0 && allowPartialCoinDiscount && maxPartialCoinsUsable > 0 && !isFreeWithCoupon ? (
+                    <label className="mt-2.5 flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2.5 text-xs">
+                      <span className="flex items-center gap-2 font-medium text-[#1A1D3D]">
+                        <input
+                          type="checkbox"
+                          checked={useCoins}
+                          disabled={processing}
+                          onChange={(e) => setUseCoins(e.target.checked)}
+                          className="h-4 w-4 rounded accent-[#8A1C7C]"
+                        />
+                        <span>
+                          Apply <strong className="tabular-nums">{maxPartialCoinsUsable} Coins</strong> for instant{' '}
+                          <strong className="text-[#15803D] tabular-nums">₹{maxPartialCoinsUsable} OFF</strong>
+                        </span>
+                      </span>
+                      <span className="text-[11px] text-[#6B7280] tabular-nums">
+                        {baseAmountInr - coinBalance > 0
+                          ? `${baseAmountInr - coinBalance} more for free pass`
+                          : 'Max applied'}
+                      </span>
+                    </label>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-[#4B5563] tabular-nums">
+                      {coinBalance === 0
+                        ? `You have 0 Coins right now. Share your invite link to earn +10 Coins on friend signups & up to +125 Coins when friends subscribe.`
+                        : `Need ${Math.max(0, baseAmountInr - coinBalance)} more Coins to unlock ${selectedPlan.short_name} free.`}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Right 5 Cols: Tinted Order Summary with Comfortable Spacing */}
@@ -1043,6 +1161,18 @@ export function PricingPage({
                       <div className="flex justify-between gap-2 font-medium text-[#15803D]">
                         <span>Coupon ({appliedCoupon.code})</span>
                         <span>-₹{appliedCoupon.discount_inr}</span>
+                      </div>
+                    )}
+                    {canUnlockFreeWithCoins && (
+                      <div className="flex justify-between gap-2 font-medium text-[#15803D]">
+                        <span>Referral Coins Redemption</span>
+                        <span>-{baseAmountInr} Coins</span>
+                      </div>
+                    )}
+                    {coinsDiscountInr > 0 && (
+                      <div className="flex justify-between gap-2 font-medium text-[#15803D]">
+                        <span>Referral Coins Applied</span>
+                        <span>-₹{coinsDiscountInr}</span>
                       </div>
                     )}
                     <div className="flex justify-between border-t border-[#E5E7EB] pt-3.5 text-base font-extrabold text-[#1A1D3D]">
@@ -1092,6 +1222,18 @@ export function PricingPage({
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       {processing ? 'Activating Pass…' : `Unlock ${selectedPlan.short_name} (₹0)`}
+                    </button>
+                  ) : canUnlockFreeWithCoins ? (
+                    <button
+                      type="button"
+                      disabled={processing}
+                      onClick={() => void handleUnlockWithCoins()}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Coins className="h-4 w-4" />
+                      {processing
+                        ? 'Unlocking with Coins…'
+                        : `Unlock Free with ${baseAmountInr} Coins`}
                     </button>
                   ) : (
                     <>

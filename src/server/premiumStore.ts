@@ -14,6 +14,7 @@ import type {
 import type { Profile } from '../types/database.ts';
 import type { AccessSource, AllAccessPassSummary, CouponValidationResult } from '../types/student.ts';
 import { adminPhase3Store } from './adminPhase3Store.ts';
+import { referralStore } from './referralStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -1063,6 +1064,105 @@ class PremiumStore {
     });
   }
 
+  public async redeemPassWithCoins(input: {
+    user: Profile;
+    planId: 'up_tgt_pass' | 'all_exam_pass';
+  }): Promise<{
+    order: PaymentOrderRecord;
+    entitlement: UserEntitlementRecord;
+    coins_spent: number;
+    balance_after: number;
+    pass_name: string;
+  }> {
+    return this.runWithLock(`coins-redeem:${input.user.user_id}:${input.planId}`, async () => {
+      const chosenPass = this.getPassConfigByPlan(input.planId);
+      if (!chosenPass.is_active) {
+        throw new PremiumHttpError(400, 'PASS_DISABLED', `${chosenPass.name} is currently unavailable.`);
+      }
+
+      const planStatus = this.getUserPlanStatus(input.user);
+      const alreadyOwned =
+        (input.planId === 'up_tgt_pass' &&
+          (planStatus.active_plan_id === 'up_tgt_pass' || planStatus.active_plan_id === 'all_exam_pass')) ||
+        (input.planId === 'all_exam_pass' && planStatus.active_plan_id === 'all_exam_pass');
+
+      if (alreadyOwned) {
+        throw new PremiumHttpError(409, 'ALREADY_UNLOCKED', `You already own ${chosenPass.name}.`);
+      }
+
+      const requiredCoins = Math.max(1, Math.round(chosenPass.price_inr));
+      const orderId = crypto.randomUUID();
+
+      // Atomically verify balance and deduct coins before issuing pass
+      const debit = await referralStore.deductCoinsForOrder({
+        user: input.user,
+        coins: requiredCoins,
+        orderId,
+        description: `Redeemed ${requiredCoins} Coins for ${chosenPass.name}`,
+        type: 'pass_redemption',
+        strictBalanceCheck: true,
+      });
+
+      const now = new Date().toISOString();
+      const expiresAt = chosenPass.validity_days
+        ? new Date(Date.now() + chosenPass.validity_days * 86_400_000).toISOString()
+        : null;
+
+      const order: PaymentOrderRecord = {
+        order_id: orderId,
+        user_id: input.user.user_id,
+        user_email: input.user.email,
+        user_name: input.user.full_name,
+        scope: 'all_access',
+        exam_id: null,
+        exam_name: chosenPass.name,
+        base_amount_paise: requiredCoins * 100,
+        discount_paise: requiredCoins * 100,
+        final_amount_paise: 0,
+        currency: 'INR',
+        coupon_code: null,
+        coins_used: debit.deducted,
+        gateway: 'coins_free',
+        razorpay_order_id: null,
+        razorpay_payment_id: null,
+        status: 'paid',
+        failure_reason: null,
+        created_at: now,
+        paid_at: now,
+      };
+
+      const entitlement: UserEntitlementRecord = {
+        entitlement_id: crypto.randomUUID(),
+        user_id: input.user.user_id,
+        user_email: input.user.email,
+        user_name: input.user.full_name,
+        scope: 'all_access',
+        exam_id: null,
+        exam_name: chosenPass.name,
+        source: 'referral_coins',
+        order_id: order.order_id,
+        coupon_code: null,
+        granted_by: null,
+        granted_at: now,
+        expires_at: expiresAt,
+        is_revoked: false,
+      };
+
+      this.state.orders.unshift(order);
+      this.state.entitlements.unshift(entitlement);
+      this.save();
+      await this.persistUserSubscriptions(input.user.user_id);
+
+      return {
+        order,
+        entitlement,
+        coins_spent: debit.deducted,
+        balance_after: debit.balance_after,
+        pass_name: chosenPass.name,
+      };
+    });
+  }
+
   // ---- Cashfree PG v3 Order Creation, Polling & Webhook Verification ----
 
   public async createCashfreeOrder(input: {
@@ -1073,6 +1173,7 @@ class PremiumStore {
     examName: string | null;
     baseAmountInr: number;
     couponCode?: string | null;
+    useCoins?: boolean;
     customerPhone?: string | null;
     appOrigin: string;
     planId?: 'up_tgt_pass' | 'all_exam_pass' | null;
@@ -1130,7 +1231,39 @@ class PremiumStore {
       }
     }
 
-    const finalInr = Math.max(1, baseInr - discountInr);
+    let coinsUsed = 0;
+    const afterCouponInr = Math.max(1, baseInr - discountInr);
+    if (input.useCoins) {
+      await referralStore.ensureHydrated();
+      const refCfg = referralStore.getConfig();
+      if (refCfg.is_enabled && refCfg.allow_partial_coin_discount) {
+        const walletBalance = referralStore.getWalletBalance(input.user.user_id);
+        // Subtract coins already reserved by this user's recent unpaid Cashfree orders (< 30 min)
+        const thirtyMinAgo = Date.now() - 30 * 60_000;
+        const reservedCoins = this.state.orders
+          .filter(
+            (o) =>
+              o.user_id === input.user.user_id &&
+              o.status === 'created' &&
+              Number(o.coins_used ?? 0) > 0 &&
+              Date.parse(o.created_at) >= thirtyMinAgo
+          )
+          .reduce((acc, o) => acc + Number(o.coins_used ?? 0), 0);
+        const availableCoins = Math.max(0, walletBalance - reservedCoins);
+        if (availableCoins >= afterCouponInr && input.scope === 'all_access' && !appliedCoupon) {
+          throw new PremiumHttpError(
+            400,
+            'USE_FREE_COIN_REDEEM',
+            'You have enough coins to unlock this pass 100% free! Click "Unlock Free with Coins" instead of paying.'
+          );
+        }
+        // Keep at least ₹1 for Cashfree PG checkout
+        coinsUsed = Math.max(0, Math.min(availableCoins, afterCouponInr - 1));
+      }
+    }
+
+    const totalDiscountInr = discountInr + coinsUsed;
+    const finalInr = Math.max(1, baseInr - totalDiscountInr);
     const finalPaise = finalInr * 100;
     const internalOrderId = crypto.randomUUID();
     const cfOrderId = `tpe_${internalOrderId.replace(/-/g, '').slice(0, 28)}`;
@@ -1167,6 +1300,9 @@ class PremiumStore {
     }
     if (appliedCoupon) {
       orderTags.coupon_code = appliedCoupon;
+    }
+    if (coinsUsed > 0) {
+      orderTags.coins_used = String(coinsUsed);
     }
     const orderDisplayLabel = input.scope === 'single_test' ? input.examName : chosenPass.name;
     if (orderDisplayLabel) {
@@ -1222,10 +1358,11 @@ class PremiumStore {
       exam_id: input.scope === 'single_test' ? input.examId : null,
       exam_name: input.scope === 'single_test' ? input.examName : chosenPass.name,
       base_amount_paise: baseInr * 100,
-      discount_paise: discountInr * 100,
+      discount_paise: totalDiscountInr * 100,
       final_amount_paise: finalPaise,
       currency: 'INR',
       coupon_code: appliedCoupon,
+      coins_used: coinsUsed,
       gateway: 'cashfree',
       cashfree_order_id: cfBody.order_id || cfOrderId,
       cashfree_payment_id: null,
@@ -1315,6 +1452,7 @@ class PremiumStore {
       final_amount_paise: amountPaise,
       currency: 'INR',
       coupon_code: tags.coupon_code || null,
+      coins_used: tags.coins_used ? Math.max(0, Math.round(Number(tags.coins_used) || 0)) : 0,
       gateway: 'cashfree',
       cashfree_order_id: cfOrd.order_id,
       cashfree_payment_id: null,
@@ -1682,6 +1820,54 @@ class PremiumStore {
 
     this.save();
     await this.persistUserSubscriptions(order.user_id);
+
+    // Deduct partial referral coins applied to this order (idempotent by order_id)
+    const coinsToDeduct = Math.max(0, Math.round(Number(order.coins_used ?? 0)));
+    if (coinsToDeduct > 0 && order.gateway === 'cashfree') {
+      try {
+        await referralStore.deductCoinsForOrder({
+          user: {
+            user_id: order.user_id,
+            full_name: order.user_name,
+            email: order.user_email,
+          },
+          coins: coinsToDeduct,
+          orderId: order.order_id,
+          description: `Applied ${coinsToDeduct} Coins discount on ${order.exam_name || 'Subscription'}`,
+          type: 'checkout_discount',
+          strictBalanceCheck: false,
+        });
+      } catch {
+        // Non-fatal: payment already succeeded
+      }
+    }
+
+    // Stage 2 Refer & Earn: credit big subscription bonus to referrer on real paid orders (idempotent)
+    if ((order.gateway === 'cashfree' || order.gateway === 'razorpay') && order.final_amount_paise > 0) {
+      const isAllExamOrder =
+        order.scope === 'all_access' &&
+        /all\s*exam/i.test(order.exam_name || '');
+      try {
+        await referralStore.awardReferralBonusForPaidOrder({
+          orderId: order.order_id,
+          buyerUserId: order.user_id,
+          buyerName: order.user_name,
+          scope: order.scope,
+          planId:
+            order.scope === 'all_access'
+              ? isAllExamOrder
+                ? 'all_exam_pass'
+                : 'up_tgt_pass'
+              : null,
+          planLabel: order.exam_name || (order.scope === 'all_access' ? 'UP TGT Pass' : 'Mock Test'),
+          finalPaidPaise: order.final_amount_paise,
+          gateway: order.gateway,
+        });
+      } catch {
+        // Non-fatal: entitlement already issued
+      }
+    }
+
     return { order, entitlement };
   }
 

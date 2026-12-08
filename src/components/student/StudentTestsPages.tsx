@@ -55,18 +55,21 @@ export function StudentTestSeriesPage({
   user = null,
   initialSearch = '',
   initialCategory = 'all',
+  initialPricing = 'all',
   initialSort = 'latest',
   onNavigate,
 }: {
   user?: Profile | null;
   initialSearch?: string;
   initialCategory?: string;
+  initialPricing?: 'all' | 'free' | 'paid';
   initialSort?: 'latest' | 'popular' | 'duration';
   onNavigate: (path: string) => void;
 }) {
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [typeFilter, setTypeFilter] = useState<'all' | 'full_length' | 'topic_wise'>('all');
+  const [pricingFilter, setPricingFilter] = useState<'all' | 'free' | 'paid'>(initialPricing);
   const [categoryFilter, setCategoryFilter] = useState(
     initialCategory && initialCategory !== 'all' ? initialCategory : 'all'
   );
@@ -101,6 +104,11 @@ export function StudentTestSeriesPage({
   }, [initialCategory]);
 
   useEffect(() => {
+    setPricingFilter(initialPricing);
+    setPage(1);
+  }, [initialPricing]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
       setPage(1);
@@ -126,6 +134,7 @@ export function StudentTestSeriesPage({
       const payload = await studentApi.getTests({
         search: debouncedSearch,
         type: typeFilter,
+        pricing: pricingFilter,
         category: resolvedCategoryId,
         subject: subjectFilter,
         sort,
@@ -138,7 +147,7 @@ export function StudentTestSeriesPage({
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, typeFilter, resolvedCategoryId, subjectFilter, sort, page]);
+  }, [debouncedSearch, typeFilter, pricingFilter, resolvedCategoryId, subjectFilter, sort, page]);
 
   useEffect(() => {
     void loadTests();
@@ -199,6 +208,7 @@ export function StudentTestSeriesPage({
   const hasActiveFilters =
     Boolean(debouncedSearch) ||
     typeFilter !== 'all' ||
+    pricingFilter !== 'all' ||
     resolvedCategoryId !== 'all' ||
     subjectFilter !== 'all';
 
@@ -206,6 +216,7 @@ export function StudentTestSeriesPage({
     setSearchInput('');
     setDebouncedSearch('');
     setTypeFilter('all');
+    setPricingFilter('all');
     setCategoryFilter('all');
     setSubjectFilter('all');
     setSort('latest');
@@ -676,6 +687,34 @@ export function StudentTestSeriesPage({
                 }`}
               >
                 {tab.label}
+              </button>
+            ))}
+
+            <span className="mx-1 hidden h-4 w-px bg-[#E5E7EB] sm:inline-block" aria-hidden="true" />
+
+            {(
+              [
+                { id: 'all', label: 'All Pricing' },
+                { id: 'free', label: 'Free Mocks' },
+                { id: 'paid', label: 'Paid' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setPricingFilter(opt.id);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  pricingFilter === opt.id
+                    ? opt.id === 'free'
+                      ? 'bg-[#15803D] text-white'
+                      : 'bg-[#1A1D3D] text-white'
+                    : 'bg-[#F3F4F6] text-[#4B5563] hover:bg-[#ECFDF5] hover:text-[#15803D]'
+                }`}
+              >
+                {opt.label}
               </button>
             ))}
 

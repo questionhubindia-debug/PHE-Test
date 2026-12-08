@@ -43,6 +43,7 @@ import {
   LEGACY_CATEGORY_IDS,
   QUESTION_STIMULI,
 } from './seedData.ts';
+import { buildFreeTenMarkSeedRecords, RETIRED_FREE_MOCK_EXAM_IDS } from './freeTenMarkMocks.ts';
 import { validateSafeImageUrl } from './store.ts';
 
 export const BLUEPRINT_TABLE_NAMES: Array<keyof TableRowCounts> = [
@@ -597,8 +598,106 @@ export class SupabaseCbtStore {
     }
 
     invalidateCatalogCaches();
+    await this.ensureFreeTenMarkMocksSynced();
     const counts = await this.getTableRowCounts();
     return { seeded: true, counts };
+  }
+
+  public async ensureFreeTenMarkMocksSynced(): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const client = getAdminClient();
+    const records = buildFreeTenMarkSeedRecords();
+    const targetExamIds = records.exams.map((e) => e.exam_id);
+
+    const expectedExamById = new Map(
+      records.exams.map((e) => [e.exam_id, e])
+    );
+
+    const [{ data: existingExams }, { data: existingMappings }, { data: existingCategory }, { data: retiredExams }] =
+      await Promise.all([
+        client.from('exams').select('exam_id, total_marks, exam_name, instructions').in('exam_id', targetExamIds),
+        client
+          .from('exam_question_map')
+          .select('question_id, marks, negative_marks')
+          .in('exam_id', targetExamIds),
+        client
+          .from('exam_categories')
+          .select('category_id')
+          .eq('category_id', records.category.category_id)
+          .maybeSingle(),
+        client
+          .from('exams')
+          .select('exam_id, is_published')
+          .in('exam_id', RETIRED_FREE_MOCK_EXAM_IDS),
+      ]);
+
+    const allExamsHaveExpectedMarks =
+      (existingExams?.length ?? 0) >= targetExamIds.length &&
+      (existingExams ?? []).every((e) => {
+        const expected = expectedExamById.get(e.exam_id);
+        return (
+          Boolean(expected) &&
+          Number(e.total_marks) === Number(expected!.total_marks) &&
+          e.exam_name === expected!.exam_name &&
+          e.instructions === expected!.instructions
+        );
+      });
+    const allMappingsHaveThreeMinusOne =
+      (existingMappings?.length ?? 0) >= records.mappings.length &&
+      (existingMappings ?? []).every((m) => Number(m.marks) === 3 && Number(m.negative_marks) === 1);
+
+    if (
+      existingCategory &&
+      (retiredExams?.length ?? 0) === 0 &&
+      allExamsHaveExpectedMarks &&
+      allMappingsHaveThreeMinusOne
+    ) {
+      return false;
+    }
+
+    if (retiredExams && retiredExams.length > 0) {
+      for (const retired of retiredExams) {
+        const { count: attemptCount } = await client
+          .from('exam_attempts')
+          .select('attempt_id', { count: 'exact', head: true })
+          .eq('exam_id', retired.exam_id);
+
+        if ((attemptCount ?? 0) === 0) {
+          await client.from('exam_question_map').delete().eq('exam_id', retired.exam_id);
+          await client.from('exam_sections').delete().eq('exam_id', retired.exam_id);
+          await client.from('exams').delete().eq('exam_id', retired.exam_id);
+        } else if (retired.is_published) {
+          await client.from('exams').update({ is_published: false }).eq('exam_id', retired.exam_id);
+        }
+      }
+    }
+
+    const upsertChunked = async <T extends object>(
+      table: string,
+      rows: T[],
+      onConflict: string,
+      chunkSize = 200
+    ) => {
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        const chunk = rows.slice(i, i + chunkSize);
+        const { error } = await client.from(table).upsert(chunk as never[], { onConflict });
+        if (error) throw new Error(`${table} free mock sync failed: ${error.message}`);
+      }
+    };
+
+    await upsertChunked('exam_categories', [records.category], 'category_id');
+    await upsertChunked('exams', records.exams, 'exam_id');
+    await upsertChunked('exam_sections', records.sections, 'section_id');
+    await upsertChunked('questions', records.questions, 'question_id');
+    await upsertChunked('question_options', records.options, 'option_id');
+    await upsertChunked('question_answer_key', records.answerKeys, 'question_id');
+    await upsertChunked('exam_question_map', records.mappings, 'exam_id,question_id');
+
+    invalidateCatalogCaches();
+    console.log(
+      `Synced ${records.exams.length} Free 10-Question Bilingual Mock Sets (+3 / -1, ${records.mappings.length} MCQs) to Supabase.`
+    );
+    return true;
   }
 
   // ---- Auth & Profiles (Table 1) ----
@@ -2427,7 +2526,11 @@ export class SupabaseCbtStore {
   }
 
   public async loadGlobalConfigBlob<T>(
-    key: 'admin-phase3-config.json' | 'premium-global-config.json' | 'daily-challenge-state.json'
+    key:
+      | 'admin-phase3-config.json'
+      | 'premium-global-config.json'
+      | 'daily-challenge-state.json'
+      | 'referral-coins-state.json'
   ): Promise<T | null> {
     if (!isSupabaseConfigured()) return null;
     try {
@@ -2443,7 +2546,11 @@ export class SupabaseCbtStore {
   }
 
   public async saveGlobalConfigBlob(
-    key: 'admin-phase3-config.json' | 'premium-global-config.json' | 'daily-challenge-state.json',
+    key:
+      | 'admin-phase3-config.json'
+      | 'premium-global-config.json'
+      | 'daily-challenge-state.json'
+      | 'referral-coins-state.json',
     payload: unknown
   ): Promise<void> {
     if (!isSupabaseConfigured()) return;

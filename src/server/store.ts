@@ -38,6 +38,7 @@ import {
   LEGACY_CATEGORY_IDS,
   QUESTION_STIMULI,
 } from './seedData.ts';
+import { buildFreeTenMarkSeedRecords, RETIRED_FREE_MOCK_EXAM_IDS } from './freeTenMarkMocks.ts';
 
 interface StoredCredential {
   user_id: string;
@@ -258,6 +259,90 @@ class CbtStore {
     } else if (this.state.db.exam_categories.length === 0) {
       this.state.db.exam_categories = [...seed.exam_categories];
       changed = true;
+    }
+
+    // Idempotently ensure only the 3 × 10-Question Bilingual Mock Sets (+3 / -1) exist in Free Mock Test category
+    const freeMocks = buildFreeTenMarkSeedRecords();
+    const retiredSet = new Set(RETIRED_FREE_MOCK_EXAM_IDS);
+    const hadRetiredSplit = this.state.db.exams.some((e) => retiredSet.has(e.exam_id));
+    if (hadRetiredSplit) {
+      this.state.db.exams = this.state.db.exams.filter((e) => !retiredSet.has(e.exam_id));
+      this.state.db.exam_sections = this.state.db.exam_sections.filter(
+        (s) => !retiredSet.has(s.exam_id)
+      );
+      this.state.db.exam_question_map = this.state.db.exam_question_map.filter(
+        (m) => !retiredSet.has(m.exam_id)
+      );
+      changed = true;
+    }
+
+    const catIdx = this.state.db.exam_categories.findIndex(
+      (c) => c.category_id === freeMocks.category.category_id
+    );
+    if (catIdx === -1) {
+      this.state.db.exam_categories.push(freeMocks.category);
+      changed = true;
+    } else if (this.state.db.exam_categories[catIdx].description !== freeMocks.category.description) {
+      this.state.db.exam_categories[catIdx] = freeMocks.category;
+      changed = true;
+    }
+
+    for (const ex of freeMocks.exams) {
+      const idx = this.state.db.exams.findIndex((e) => e.exam_id === ex.exam_id);
+      if (idx === -1) {
+        this.state.db.exams.push(ex);
+        changed = true;
+      } else if (
+        this.state.db.exams[idx].total_marks !== ex.total_marks ||
+        this.state.db.exams[idx].exam_name !== ex.exam_name ||
+        this.state.db.exams[idx].instructions !== ex.instructions
+      ) {
+        this.state.db.exams[idx] = ex;
+        changed = true;
+      }
+    }
+    const existingSectionIds = new Set(this.state.db.exam_sections.map((s) => s.section_id));
+    for (const sec of freeMocks.sections) {
+      if (!existingSectionIds.has(sec.section_id)) {
+        this.state.db.exam_sections.push(sec);
+        changed = true;
+      }
+    }
+    const existingQuestionIds = new Set(this.state.db.questions.map((q) => q.question_id));
+    for (const q of freeMocks.questions) {
+      if (!existingQuestionIds.has(q.question_id)) {
+        this.state.db.questions.push(q);
+        changed = true;
+      }
+    }
+    const existingOptionIds = new Set(this.state.db.question_options.map((o) => o.option_id));
+    for (const o of freeMocks.options) {
+      if (!existingOptionIds.has(o.option_id)) {
+        this.state.db.question_options.push(o);
+        changed = true;
+      }
+    }
+    const existingKeyIds = new Set(this.state.db.question_answer_key.map((k) => k.question_id));
+    for (const k of freeMocks.answerKeys) {
+      if (!existingKeyIds.has(k.question_id)) {
+        this.state.db.question_answer_key.push(k);
+        changed = true;
+      }
+    }
+    for (const m of freeMocks.mappings) {
+      const idx = this.state.db.exam_question_map.findIndex(
+        (cur) => cur.exam_id === m.exam_id && cur.question_id === m.question_id
+      );
+      if (idx === -1) {
+        this.state.db.exam_question_map.push(m);
+        changed = true;
+      } else if (
+        this.state.db.exam_question_map[idx].marks !== m.marks ||
+        this.state.db.exam_question_map[idx].negative_marks !== m.negative_marks
+      ) {
+        this.state.db.exam_question_map[idx] = m;
+        changed = true;
+      }
     }
 
     if (changed) {

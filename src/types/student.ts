@@ -12,7 +12,14 @@ export type StudentTestEligibility =
   | 'unpublished'
   | 'login_required';
 
-export type AccessSource = 'free' | 'admin' | 'purchased' | 'coupon' | 'all_access_pass' | 'admin_grant';
+export type AccessSource =
+  | 'free'
+  | 'admin'
+  | 'purchased'
+  | 'coupon'
+  | 'all_access_pass'
+  | 'referral_coins'
+  | 'admin_grant';
 
 export interface AllAccessPassSummary {
   pass_id: string;
@@ -113,7 +120,7 @@ export interface SubscribedTestItem {
   duration_minutes: number;
   total_marks: number;
   language: string;
-  access_source: 'purchased' | 'coupon' | 'all_access_pass' | 'admin_grant';
+  access_source: 'purchased' | 'coupon' | 'all_access_pass' | 'referral_coins' | 'admin_grant';
   granted_at: string;
   expires_at: string | null;
   coupon_code: string | null;
@@ -152,6 +159,7 @@ export interface StudentEntitlementsPayload {
 export interface PublicHomePayload {
   featured_tests: StudentTestCardItem[];
   latest_tests: StudentTestCardItem[];
+  free_tests?: StudentTestCardItem[];
   subjects: StudentSubjectSummary[];
   categories: Array<{
     category_id: string;
@@ -330,6 +338,8 @@ export interface StudentPricingPayload {
     active_plan_name: string;
     daily_challenge_quota: number;
     expires_at: string | null;
+    coin_balance?: number;
+    allow_partial_coin_discount?: boolean;
   };
 }
 
@@ -443,4 +453,83 @@ export interface WeeklyLeaderboardPayload {
     paid_daily_questions: number;
   };
 }
+
+export interface ReferralConfig {
+  is_enabled: boolean;
+  coin_value_inr: number;
+  signup_reward_coins: number;
+  welcome_bonus_coins: number;
+  up_tgt_purchase_bonus_coins: number;
+  all_exam_purchase_bonus_coins: number;
+  single_test_purchase_bonus_coins: number;
+  max_signup_coins_cap: number;
+  allow_partial_coin_discount: boolean;
+  updated_at: string;
+}
+
+export interface ReferredFriendItem {
+  referral_id: string;
+  friend_name: string;
+  friend_email_masked: string;
+  status: 'signed_up' | 'subscribed';
+  signup_coins_awarded: number;
+  purchase_coins_awarded: number;
+  total_coins_earned: number;
+  subscribed_plan_name: string | null;
+  joined_at: string;
+  subscribed_at: string | null;
+}
+
+export interface CoinTransactionItem {
+  tx_id: string;
+  type:
+    | 'referral_signup'
+    | 'welcome_bonus'
+    | 'referral_purchase'
+    | 'pass_redemption'
+    | 'checkout_discount'
+    | 'admin_adjustment';
+  delta: number;
+  balance_after: number;
+  description: string;
+  created_at: string;
+}
+
+export interface StudentReferralPayload {
+  is_signed_in: boolean;
+  config: ReferralConfig;
+  wallet: {
+    referral_code: string;
+    share_url: string;
+    balance: number;
+    lifetime_earned: number;
+    lifetime_spent: number;
+    signup_coins_earned: number;
+    purchase_coins_earned: number;
+    signup_cap_remaining: number;
+    referred_by_code: string | null;
+    referred_by_name: string | null;
+  };
+  active_plan: {
+    plan_id: PricingPlanId;
+    plan_name: string;
+    expires_at: string | null;
+  };
+  redeem_targets: Array<{
+    plan_id: 'up_tgt_pass' | 'all_exam_pass';
+    name: string;
+    short_name: string;
+    coins_required: number;
+    price_inr: number;
+    validity_label: string;
+    already_owned: boolean;
+  }>;
+  stats: {
+    total_referred: number;
+    subscribed_referred: number;
+  };
+  referred_friends: ReferredFriendItem[];
+  transactions: CoinTransactionItem[];
+}
+
 

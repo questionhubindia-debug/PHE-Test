@@ -37,7 +37,16 @@ interface Phase3PersistedState {
   pricing_up_tgt_49_v3?: boolean;
   pricing_up_tgt_21_v4?: boolean;
   catalog_reset_uptgt_subfolders_v5?: boolean;
+  free_section_three_sets_only_v6?: boolean;
+  free_section_add_ninety_v7?: boolean;
 }
+
+const FREE_SECTION_ONLY_EXAM_IDS = new Set([
+  '33333333-3333-4333-8333-333333331001',
+  '33333333-3333-4333-8333-333333331004',
+  '33333333-3333-4333-8333-333333331005',
+  '33333333-3333-4333-8333-333333331090',
+]);
 
 const DATA_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), 'kinesis-data')
@@ -156,6 +165,8 @@ function buildDefaultState(): Phase3PersistedState {
     pricing_up_tgt_49_v3: true,
     pricing_up_tgt_21_v4: true,
     catalog_reset_uptgt_subfolders_v5: false,
+    free_section_three_sets_only_v6: false,
+    free_section_add_ninety_v7: false,
   };
 }
 
@@ -216,6 +227,12 @@ class AdminPhase3Store {
           if (typeof remote.catalog_reset_uptgt_subfolders_v5 === 'boolean') {
             this.state.catalog_reset_uptgt_subfolders_v5 = remote.catalog_reset_uptgt_subfolders_v5;
           }
+          if (typeof remote.free_section_three_sets_only_v6 === 'boolean') {
+            this.state.free_section_three_sets_only_v6 = remote.free_section_three_sets_only_v6;
+          }
+          if (typeof remote.free_section_add_ninety_v7 === 'boolean') {
+            this.state.free_section_add_ninety_v7 = remote.free_section_add_ninety_v7;
+          }
           if (Array.isArray(remote.audit_logs) && remote.audit_logs.length > 0) {
             const seen = new Set(this.state.audit_logs.map((a) => a.audit_id));
             for (const entry of remote.audit_logs) {
@@ -254,6 +271,29 @@ class AdminPhase3Store {
           this.state.catalog_reset_uptgt_subfolders_v5 = true;
           needsRemoteFlush = true;
         }
+        if (!this.state.free_section_three_sets_only_v6) {
+          const paidPrice = Math.max(1, Math.round(Number(this.state.settings.default_paid_price_inr ?? 21)));
+          const paidMrp = Math.max(paidPrice, Math.round(Number(this.state.settings.default_paid_mrp_inr ?? 99)));
+          for (const [id, meta] of Object.entries(this.state.test_meta)) {
+            if (!FREE_SECTION_ONLY_EXAM_IDS.has(id) && (!meta.is_paid || meta.is_free_mock)) {
+              this.state.test_meta[id] = {
+                ...meta,
+                is_paid: true,
+                is_free_mock: false,
+                price_inr: Math.max(1, Number(meta.price_inr || paidPrice)),
+                mrp_inr: Math.max(paidPrice, Number(meta.mrp_inr || paidMrp)),
+                included_in_pass: true,
+              };
+            }
+          }
+          this.state.free_section_three_sets_only_v6 = true;
+          needsRemoteFlush = true;
+        }
+        if (!this.state.free_section_add_ninety_v7) {
+          delete this.state.test_meta['33333333-3333-4333-8333-333333331090'];
+          this.state.free_section_add_ninety_v7 = true;
+          needsRemoteFlush = true;
+        }
         if (needsRemoteFlush) {
           this.save();
           await this.flushRemoteConfig();
@@ -289,6 +329,8 @@ class AdminPhase3Store {
       pricing_up_tgt_49_v3: Boolean(this.state.pricing_up_tgt_49_v3),
       pricing_up_tgt_21_v4: Boolean(this.state.pricing_up_tgt_21_v4),
       catalog_reset_uptgt_subfolders_v5: Boolean(this.state.catalog_reset_uptgt_subfolders_v5),
+      free_section_three_sets_only_v6: Boolean(this.state.free_section_three_sets_only_v6),
+      free_section_add_ninety_v7: Boolean(this.state.free_section_add_ninety_v7),
     });
   }
 
@@ -932,9 +974,10 @@ class AdminPhase3Store {
 
   public getTestMeta(examId: string, isPublished: boolean): TestSeriesMeta {
     const isPdfMock = examId.startsWith('33333333-3333-4333-8333-333333330');
+    const isDedicatedFreeSet = FREE_SECTION_ONLY_EXAM_IDS.has(examId);
     const isFlagship125Mock = examId === '33333333-3333-4333-8333-333333333304';
-    const isSeededBilingualMock = isFlagship125Mock || isPdfMock;
-    const defaultPaid = isPdfMock;
+    const isSeededBilingualMock = isFlagship125Mock || isPdfMock || isDedicatedFreeSet;
+    const defaultPaid = !isDedicatedFreeSet;
     const configuredPaidPrice = Math.max(1, Math.round(Number(this.state.settings.default_paid_price_inr ?? 21)));
     const configuredPaidMrp = Math.max(
       configuredPaidPrice,
@@ -958,6 +1001,8 @@ class AdminPhase3Store {
         : 0;
       return {
         ...existing,
+        default_marks: isDedicatedFreeSet ? 3 : existing.default_marks,
+        negative_marks: isDedicatedFreeSet ? 1 : existing.negative_marks,
         pause_allowed: existing.pause_allowed ?? !defaultPaid,
         is_free_mock: !isPaid,
         is_paid: isPaid,
@@ -967,8 +1012,8 @@ class AdminPhase3Store {
         language: isSeededBilingualMock && existing.language === 'English' ? 'English & Hindi' : existing.language,
       };
     }
-    const defaultMarksForTest = this.state.settings.default_marks;
-    const defaultNegForTest = this.state.settings.default_negative_marks;
+    const defaultMarksForTest = isDedicatedFreeSet ? 3 : this.state.settings.default_marks;
+    const defaultNegForTest = isDedicatedFreeSet ? 1 : this.state.settings.default_negative_marks;
     return {
       exam_id: examId,
       status: isPublished ? 'published' : 'draft',

@@ -259,12 +259,16 @@ export function LoginPage({
 
 /* ---- Register Page (/register) ---- */
 
+export const PENDING_REFERRAL_STORAGE_KEY = 'tpe_pending_referral_code';
+
 export function RegisterPage({
   nextPath,
+  initialReferralCode,
   onAuthenticated,
   onNavigate,
 }: {
   nextPath?: string | null;
+  initialReferralCode?: string | null;
   onAuthenticated: (user: Profile, token: string, redirectTo: string) => void;
   onNavigate: (path: string) => void;
 }) {
@@ -273,12 +277,85 @@ export function RegisterPage({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [targetExam, setTargetExam] = useState(TARGET_EXAM_OPTIONS[0]);
+  const [referralCode, setReferralCode] = useState(() =>
+    (initialReferralCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20)
+  );
+  const [referralStatus, setReferralStatus] = useState<{
+    checking: boolean;
+    valid?: boolean;
+    referrerName?: string;
+    welcomeBonus?: number;
+    message?: string;
+  }>({ checking: false });
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const targetRedirect = safeRedirectPath(nextPath, '/dashboard');
+
+  // Sync URL ?ref= parameter if user navigates to /register?ref=CODE
+  useEffect(() => {
+    const cleaned = (initialReferralCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+    if (cleaned) {
+      setReferralCode(cleaned);
+    }
+  }, [initialReferralCode]);
+
+  // Persist non-empty referral code in sessionStorage so Google OAuth signup can claim it automatically
+  useEffect(() => {
+    try {
+      const cleaned = referralCode.trim().toUpperCase();
+      if (cleaned.length >= 4) {
+        window.sessionStorage.setItem(PENDING_REFERRAL_STORAGE_KEY, cleaned);
+      } else {
+        window.sessionStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [referralCode]);
+
+  // Debounced live validation of entered referral code
+  useEffect(() => {
+    const cleaned = referralCode.trim().toUpperCase();
+    if (!cleaned || cleaned.length < 4) {
+      setReferralStatus({ checking: false });
+      return;
+    }
+    let cancelled = false;
+    setReferralStatus({ checking: true });
+    const timer = window.setTimeout(() => {
+      studentApi
+        .validateReferralCode(cleaned)
+        .then((res) => {
+          if (cancelled) return;
+          if (res.valid) {
+            setReferralStatus({
+              checking: false,
+              valid: true,
+              referrerName: res.referrer_name ?? undefined,
+              welcomeBonus: res.welcome_bonus_coins,
+            });
+          } else {
+            setReferralStatus({
+              checking: false,
+              valid: false,
+              message: res.is_enabled
+                ? 'Referral code not found.'
+                : 'Referral program is currently paused.',
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setReferralStatus({ checking: false });
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [referralCode]);
 
   const { googleReady, googleLoading, triggerGoogle } = useGoogleOAuthPopup(
     (user, token) => onAuthenticated(user, token, targetRedirect),
@@ -310,12 +387,19 @@ export function RegisterPage({
 
     setSubmitting(true);
     try {
+      const cleanedRef = referralCode.trim().toUpperCase();
       const res = await studentApi.registerWithTarget({
         full_name: trimmedName,
         email: email.trim(),
         password,
         target_exam: targetExam,
+        referral_code: cleanedRef.length >= 4 ? cleanedRef : undefined,
       });
+      try {
+        window.sessionStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
       onAuthenticated(res.user, res.token, targetRedirect);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to create account.';
@@ -339,6 +423,22 @@ export function RegisterPage({
         <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3.5 text-xs font-medium text-[#b91c1c]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {referralStatus.valid && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] p-3.5 text-xs text-[#15803D]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <span className="font-semibold">
+              Invited by {referralStatus.referrerName || 'a fellow aspirant'}
+            </span>
+            {typeof referralStatus.welcomeBonus === 'number' && referralStatus.welcomeBonus > 0 && (
+              <span className="block mt-0.5 text-[#166534]">
+                You’ll receive +{referralStatus.welcomeBonus} Welcome Coins (₹{referralStatus.welcomeBonus} value) on signup.
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -399,6 +499,32 @@ export function RegisterPage({
               </option>
             ))}
           </select>
+        </AuthFormField>
+
+        <AuthFormField
+          id="reg-referral"
+          label="Referral Code (Optional)"
+          hint={
+            referralStatus.checking
+              ? 'Verifying referral code…'
+              : referralStatus.valid
+                ? `Valid code from ${referralStatus.referrerName || 'friend'} (+${referralStatus.welcomeBonus ?? 10} Welcome Coins)`
+                : referralStatus.valid === false
+                  ? undefined
+                  : 'Have a friend’s invite code? Enter it to earn Welcome Coins.'
+          }
+          error={referralStatus.valid === false ? referralStatus.message : undefined}
+        >
+          <input
+            id="reg-referral"
+            type="text"
+            value={referralCode}
+            onChange={(e) =>
+              setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20))
+            }
+            placeholder="e.g. KHILESH7A2K"
+            className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 font-mono text-sm uppercase tracking-wider text-[#111318] outline-none transition focus:border-[#8A1C7C] focus:ring-2 focus:ring-[#8A1C7C]/15"
+          />
         </AuthFormField>
 
         <AuthFormField

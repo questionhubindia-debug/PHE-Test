@@ -626,6 +626,19 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
       { name: 'Pricing & Plans', path: '/pricing' },
     ],
   },
+  refer: {
+    title: 'Refer & Earn Free Subscription Coins – The Physical Education India',
+    description:
+      'Invite fellow Physical Education aspirants to earn Coins (1 Coin = ₹1). Earn +10 Coins on friend signups and up to +125 Coins when friends subscribe — redeem for a 100% free UP TGT or All Exam Pass.',
+    path: '/refer',
+    ogImage: '/og-up-tgt.jpg',
+    keywords:
+      'Refer and Earn Physical Education mock test, free UP TGT Physical Education subscription, The Physical Education referral code, earn free test series India',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Refer & Earn', path: '/refer' },
+    ],
+  },
   daily_challenge: {
     title: 'Daily Physical Education Questions Challenge (10 Free / 20 Paid) – India',
     description:

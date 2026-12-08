@@ -129,6 +129,11 @@
       "parent_category_id": null,
       "display_order": 1
     },
+    "22222222-2222-4222-8222-222222222214": {
+      "parent_category_id": null,
+      "display_order": 2,
+      "is_visible": true
+    },
     "22222222-2222-4222-8222-222222222211": {
       "parent_category_id": "22222222-2222-4222-8222-222222222210",
       "display_order": 1

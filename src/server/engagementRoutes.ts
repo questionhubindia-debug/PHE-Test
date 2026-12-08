@@ -21,6 +21,7 @@ import {
   stripQuestionForClient,
 } from './dailyChallengeStore.ts';
 import { getCashfreeCredentials, premiumStore } from './premiumStore.ts';
+import { referralStore } from './referralStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -55,6 +56,7 @@ export function registerEngagementRoutes(app: Express): void {
       await Promise.all([
         adminPhase3Store.ensureHydrated(),
         premiumStore.ensureGlobalConfigHydrated(),
+        referralStore.ensureHydrated(),
         req.user ? premiumStore.ensureUserHydrated(req.user.user_id) : Promise.resolve(),
       ]);
 
@@ -207,7 +209,13 @@ export function registerEngagementRoutes(app: Express): void {
           total_questions: activeQuestionsCount,
           topic_subfolders: topicSubfolders.length || 8,
         },
-        user_subscription: userSub,
+        user_subscription: {
+          ...userSub,
+          coin_balance: req.user ? referralStore.getWalletBalance(req.user.user_id) : 0,
+          allow_partial_coin_discount:
+            referralStore.getConfig().is_enabled &&
+            referralStore.getConfig().allow_partial_coin_discount,
+        },
       };
 
       res.setHeader('Cache-Control', 'private, no-store');
