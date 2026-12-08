@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  Check,
   CheckCircle2,
   Coins,
+  Copy,
   CreditCard,
+  Database,
   Gift,
   IndianRupee,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Search,
@@ -68,6 +72,9 @@ export function AdminPremiumModule({
   const [adjustDelta, setAdjustDelta] = useState('50');
   const [adjustReason, setAdjustReason] = useState('');
   const [adjustingCoins, setAdjustingCoins] = useState(false);
+  const [walletSearchQuery, setWalletSearchQuery] = useState('');
+  const [syncingWallets, setSyncingWallets] = useState(false);
+  const [copiedWalletCode, setCopiedWalletCode] = useState<string | null>(null);
 
   // All-Access Pass state
   const [passName, setPassName] = useState('');
@@ -424,6 +431,28 @@ export function AdminPremiumModule({
     } finally {
       setAdjustingCoins(false);
     }
+  }
+
+  async function handleSyncAllWallets() {
+    setSyncingWallets(true);
+    try {
+      const res = await adminApi.syncAllReferralWallets();
+      onNotify(
+        `Synced ${res.total_wallets} Referral ID wallets (${res.newly_provisioned} newly assigned)`
+      );
+      await loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to sync referral IDs.');
+    } finally {
+      setSyncingWallets(false);
+    }
+  }
+
+  function handleCopyAdminCode(code: string) {
+    void navigator.clipboard?.writeText(code);
+    setCopiedWalletCode(code);
+    onNotify(`Copied Referral ID ${code}`);
+    window.setTimeout(() => setCopiedWalletCode(null), 2000);
   }
 
   if (loading && !overview) {
@@ -2193,6 +2222,180 @@ export function AdminPremiumModule({
               </button>
             </div>
           </form>
+
+          {/* Database Tables Status & Sync Manager */}
+          <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Database className="mt-0.5 h-4 w-4 shrink-0 text-[#8A1C7C]" />
+                <div>
+                  <h3 className="text-sm font-semibold text-[#1A1D3D]">
+                    Referral Database Tables &amp; ID Backfill Status
+                  </h3>
+                  <p className="text-xs text-[#5F6368]">
+                    Dedicated tables in <code className="font-mono text-[#1A1D3D]">{referralOverview?.database_status?.migration_file ?? 'supabase/migrations/004_referral_system.sql'}</code> · Storage mode:{' '}
+                    <strong className="text-[#1A1D3D]">
+                      {referralOverview?.database_status?.storage_mode === 'supabase_sql_tables'
+                        ? 'Supabase PostgreSQL Tables (Live)'
+                        : referralOverview?.database_status?.storage_mode === 'supabase_config_blob'
+                          ? 'Supabase Config Fallback (Run SQL migration for dedicated tables)'
+                          : 'Local JSON Store (Automatic SQL sync active when Supabase env is connected)'}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={syncingWallets}
+                onClick={() => void handleSyncAllWallets()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingWallets ? 'animate-spin' : ''}`} />
+                {syncingWallets ? 'Syncing IDs…' : "Sync All Users' Referral IDs"}
+              </button>
+            </div>
+
+            {referralOverview?.database_status?.tables && (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {referralOverview.database_status.tables.map((tbl) => (
+                  <div
+                    key={tbl.table}
+                    className="rounded-lg border border-[#EAECEF] bg-[#F8F9FA] px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold text-[#1A1D3D]">{tbl.table}</span>
+                      <span
+                        className={`font-semibold ${
+                          tbl.exists ? 'text-[#15803D]' : 'text-[#6B7280]'
+                        }`}
+                      >
+                        {tbl.exists ? 'SQL Ready' : 'Standby'}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-[#5F6368] tabular-nums">
+                      {tbl.row_count !== null ? `${tbl.row_count} SQL rows` : 'Managed via store fallback'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* All Registered Users & Permanent Referral IDs Directory */}
+          {(() => {
+            const directoryRows = referralOverview?.all_wallets ?? referralOverview?.top_referrers ?? [];
+            const q = walletSearchQuery.trim().toLowerCase();
+            const filteredDirectory = q
+              ? directoryRows.filter(
+                  (w) =>
+                    w.user_name.toLowerCase().includes(q) ||
+                    w.user_email.toLowerCase().includes(q) ||
+                    w.referral_code.toLowerCase().includes(q) ||
+                    (w.referred_by_code || '').toLowerCase().includes(q)
+                )
+              : directoryRows;
+
+            return (
+              <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] px-4 py-3.5">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#1A1D3D]">
+                      All Users &amp; Permanent Referral IDs ({directoryRows.length})
+                    </h3>
+                    <p className="text-[11.5px] text-[#5F6368]">
+                      Every registered user automatically gets a unique Referral ID for tracking invites and coin balances.
+                    </p>
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+                    <input
+                      type="search"
+                      value={walletSearchQuery}
+                      onChange={(e) => setWalletSearchQuery(e.target.value)}
+                      placeholder="Search name, email, or Referral ID..."
+                      className="w-full rounded-lg border border-[#D1D5DB] bg-[#F8F9FA] py-1.5 pl-8 pr-3 text-xs text-[#1A1D3D] outline-none focus:border-[#8A1C7C] focus:bg-white"
+                    />
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-left text-xs">
+                    <thead className="border-b border-[#E5E7EB] bg-[#F7F8FC] text-[11px] font-semibold uppercase text-[#5F6368]">
+                      <tr>
+                        <th className="px-4 py-2.5">User</th>
+                        <th className="px-4 py-2.5">Permanent Referral ID</th>
+                        <th className="px-4 py-2.5">Referred By</th>
+                        <th className="px-4 py-2.5 text-right">Referrals</th>
+                        <th className="px-4 py-2.5 text-right">Coin Balance</th>
+                        <th className="px-4 py-2.5 text-right">Lifetime Earned</th>
+                        <th className="px-4 py-2.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EAECEF]">
+                      {filteredDirectory.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="px-4 py-6 text-center text-[#5F6368]">
+                            No users match that search query.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredDirectory.map((w) => (
+                          <tr key={w.user_id} className="hover:bg-[#FAFAFC]">
+                            <td className="px-4 py-2.5">
+                              <div className="font-semibold text-[#1A1D3D]">{w.user_name}</div>
+                              <div className="text-[11px] text-[#5F6368]">{w.user_email}</div>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <code className="rounded border border-[#F3D1EC] bg-[#FDF2FA] px-2 py-0.5 font-mono text-[11px] font-bold text-[#8A1C7C]">
+                                {w.referral_code}
+                              </code>
+                            </td>
+                            <td className="px-4 py-2.5 font-mono text-[11px] text-[#4B5563]">
+                              {w.referred_by_code || '—'}
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-[#4B5563]">
+                              {w.referred_count} ({w.converted_count} paid)
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#1A1D3D]">
+                              {w.balance} Coins
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-[#15803D]">
+                              {w.lifetime_earned}
+                            </td>
+                            <td className="px-4 py-2.5 text-right">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyAdminCode(w.referral_code)}
+                                  className="inline-flex items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-medium text-[#374151] hover:border-[#8A1C7C] hover:text-[#8A1C7C] cursor-pointer"
+                                >
+                                  {copiedWalletCode === w.referral_code ? (
+                                    <Check className="h-3 w-3 text-[#15803D]" />
+                                  ) : (
+                                    <Copy className="h-3 w-3" />
+                                  )}
+                                  Copy ID
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAdjustStudentId(w.user_id);
+                                    onNotify(`Selected ${w.user_name} in Manual Coin Adjustment form`);
+                                  }}
+                                  className="rounded border border-[#F3D1EC] bg-[#FDF2FA] px-2 py-1 text-[11px] font-semibold text-[#8A1C7C] hover:bg-[#8A1C7C] hover:text-white cursor-pointer"
+                                >
+                                  Adjust
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Top Referrers & Recent Referrals Grid */}
           <div className="grid gap-4 lg:grid-cols-2">

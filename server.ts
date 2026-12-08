@@ -10,6 +10,7 @@ import {
   resolveServerSeo,
 } from './src/server/seoHead.ts';
 import { isSupabaseConfigured, supabaseStore } from './src/server/supabaseStore.ts';
+import { referralStore } from './src/server/referralStore.ts';
 
 const PORT = 3000;
 
@@ -73,7 +74,10 @@ async function startServer(): Promise<void> {
         .catch(() => {})
         .finally(() => {
           void supabaseStore.warmHotCaches();
+          void referralStore.provisionMissingWalletsForAllUsers().catch(() => {});
         });
+    } else {
+      void referralStore.provisionMissingWalletsForAllUsers().catch(() => {});
     }
   });
 }

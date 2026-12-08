@@ -209,6 +209,20 @@ export interface StudentTestsListPayload {
   has_all_access_pass?: boolean;
 }
 
+export interface StudentReferralSummary {
+  referral_code: string;
+  share_url: string;
+  coin_balance: number;
+  lifetime_earned: number;
+  total_referred: number;
+  subscribed_referred: number;
+  referred_by_code: string | null;
+  signup_reward_coins: number;
+  up_tgt_purchase_bonus_coins: number;
+  all_exam_purchase_bonus_coins: number;
+  is_enabled: boolean;
+}
+
 export interface StudentDashboardPayload {
   student: {
     user_id: string;
@@ -216,6 +230,7 @@ export interface StudentDashboardPayload {
     email: string;
     target_exam: string;
   };
+  referral?: StudentReferralSummary;
   is_new_student: boolean;
   kpis: {
     tests_attempted: number;
@@ -257,6 +272,7 @@ export interface StudentProfilePayload {
   user: Profile;
   target_exam: string;
   available_target_exams: string[];
+  referral?: StudentReferralSummary;
   stats: {
     tests_attempted: number;
     completed_tests: number;

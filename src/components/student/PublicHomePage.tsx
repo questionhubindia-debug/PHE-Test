@@ -11,10 +11,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Coins,
   Compass,
   Dumbbell,
   FileText,
   Flame,
+  Gift,
   GraduationCap,
   HeartPulse,
   HelpCircle,
@@ -22,6 +24,7 @@ import {
   Layers,
   LayoutDashboard,
   Lock,
+  Share2,
   ShieldCheck,
   Sparkles,
   Target,
@@ -1699,6 +1702,98 @@ export function PublicHomePage({
                 8+ Exams
               </div>
               <div className="text-[11px] font-medium text-[#6B7280] sm:text-xs">NET, TGT, PGT, B.P.Ed, M.P.Ed</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7.5 Refer Friends & Earn Coins Highlight */}
+      <section className="border-t border-[#E5E7EB] bg-white py-9 sm:py-14">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+          <div className="overflow-hidden rounded-3xl border border-[#F3D1EC] bg-gradient-to-br from-[#FDF2FA] via-white to-[#EFF6FF] p-5 shadow-[0_6px_24px_rgba(138,28,124,0.08)] sm:p-9">
+            <div className="grid items-center gap-7 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-3.5">
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.09em] text-[#8A1C7C]">
+                  <Gift className="h-4 w-4" />
+                  <span>Refer &amp; Earn Coins · 1 Coin = ₹1 Discount</span>
+                </div>
+                <h2 className="text-xl font-bold tracking-[-0.025em] text-[#1A1D3D] sm:text-[30px] leading-tight">
+                  Share Your Personal Referral ID &amp; Unlock Mock Tests with Coins
+                </h2>
+                <p className="max-w-2xl text-[13.5px] leading-relaxed text-[#4B5563] sm:text-sm">
+                  Every registered student automatically receives a permanent Referral ID (for example <span className="font-mono font-bold text-[#8A1C7C]">TPE••••••</span>). Invite your B.P.Ed., M.P.Ed., UP TGT, or UGC NET batchmates and redeem Coins directly at checkout.
+                </p>
+
+                <div className="grid gap-3 pt-2 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-[#8A1C7C]">1. Signup Bonus</div>
+                    <div className="mt-1 text-base font-extrabold text-[#1A1D3D] tabular-nums">+10 Coins Each</div>
+                    <p className="mt-0.5 text-[11.5px] text-[#5F6368]">Both you and your friend earn Coins on signup.</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-[#2563EB]">2. Pass Upgrade</div>
+                    <div className="mt-1 text-base font-extrabold text-[#1A1D3D] tabular-nums">+80 to +125 Coins</div>
+                    <p className="mt-0.5 text-[11.5px] text-[#5F6368]">Earned when your friend buys UP TGT or All-Exam Pass.</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-[#15803D]">3. Instant Checkout</div>
+                    <div className="mt-1 text-base font-extrabold text-[#1A1D3D] tabular-nums">100% Redeemable</div>
+                    <p className="mt-0.5 text-[11.5px] text-[#5F6368]">Use Coins for full or partial checkout discounts.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl border border-[#E5B8DE] bg-white p-5 sm:p-6 shadow-sm">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#F3F4F6] pb-3.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF2FA] text-[#8A1C7C]">
+                        <Coins className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <div className="text-xs font-semibold text-[#6B7280]">Every Student Gets</div>
+                        <div className="text-sm font-bold text-[#1A1D3D]">Unique Permanent Referral ID</div>
+                      </div>
+                    </div>
+                    <Share2 className="h-4 w-4 text-[#8A1C7C]" />
+                  </div>
+
+                  <ul className="mt-4 space-y-2.5 text-[12.5px] text-[#374151]">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
+                      <span>Stored permanently in your student account and referral ledger</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
+                      <span>One-click WhatsApp share &amp; auto-filled referral invite link</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
+                      <span>Live coin wallet balance &amp; transaction history</span>
+                    </li>
+                  </ul>
+
+                  <div className="mt-5 flex flex-wrap gap-2.5">
+                    <CrawlLink
+                      href="/refer"
+                      onNavigate={onNavigate}
+                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#8A1C7C] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap"
+                    >
+                      {user ? 'View My Referral ID' : 'Get My Referral ID'}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </CrawlLink>
+                    {!user && (
+                      <CrawlLink
+                        href="/register"
+                        onNavigate={onNavigate}
+                        className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#D1D5DB] bg-white px-4 py-2.5 text-xs font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] whitespace-nowrap"
+                      >
+                        Register Free
+                      </CrawlLink>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

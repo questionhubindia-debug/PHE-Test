@@ -95,14 +95,15 @@ export function registerHotApiRoutes(app: Express): void {
 </html>`);
   });
 
-  app.get('/api/auth/me', (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/auth/me', async (req: AuthenticatedRequest, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.user) {
+      const wallet = await referralStore.ensureUserWalletPersisted(req.user).catch(() => null);
       const token = setSessionCookie(req, res, req.user);
-      res.json({ user: req.user, token });
+      res.json({ user: req.user, token, referral_code: wallet?.referral_code ?? null });
       return;
     }
-    res.json({ user: null, token: null });
+    res.json({ user: null, token: null, referral_code: null });
   });
 
   // Exchange an OAuth Supabase access token for a 30-day persistent HttpOnly session cookie
@@ -118,8 +119,9 @@ export function registerHotApiRoutes(app: Express): void {
         res.status(401).json({ error: 'Unable to verify authentication session.' });
         return;
       }
+      const wallet = await referralStore.ensureUserWalletPersisted(profile).catch(() => null);
       const sessionToken = setSessionCookie(req, res, profile);
-      res.json({ user: profile, token: sessionToken });
+      res.json({ user: profile, token: sessionToken, referral_code: wallet?.referral_code ?? null });
     } catch (err) {
       res.status(401).json({ error: err instanceof Error ? err.message : 'Unable to establish session.' });
     }
@@ -177,10 +179,12 @@ export function registerHotApiRoutes(app: Express): void {
             })
             .catch(() => null);
         }
+        const wallet = await referralStore.ensureUserWalletPersisted(result.user).catch(() => null);
         const sessionToken = setSessionCookie(req, res, result.user);
         res.status(201).json({
           user: result.user,
           token: sessionToken,
+          referral_code: wallet?.referral_code ?? null,
           referral_applied: Boolean(referralOutcome?.applied),
           welcome_coins_awarded: referralOutcome?.welcome_coins_awarded ?? 0,
         });
@@ -202,10 +206,12 @@ export function registerHotApiRoutes(app: Express): void {
           })
           .catch(() => null);
       }
+      const wallet = await referralStore.ensureUserWalletPersisted(profile).catch(() => null);
       const token = setSessionCookie(req, res, profile);
       res.status(201).json({
         user: profile,
         token,
+        referral_code: wallet?.referral_code ?? null,
         referral_applied: Boolean(referralOutcome?.applied),
         welcome_coins_awarded: referralOutcome?.welcome_coins_awarded ?? 0,
       });
@@ -228,8 +234,13 @@ export function registerHotApiRoutes(app: Express): void {
           res.status(401).json({ error: 'Invalid email or password.' });
           return;
         }
+        const wallet = await referralStore.ensureUserWalletPersisted(result.user).catch(() => null);
         const sessionToken = setSessionCookie(req, res, result.user);
-        res.json({ user: result.user, token: sessionToken });
+        res.json({
+          user: result.user,
+          token: sessionToken,
+          referral_code: wallet?.referral_code ?? null,
+        });
         return;
       }
 
@@ -238,8 +249,13 @@ export function registerHotApiRoutes(app: Express): void {
         res.status(401).json({ error: 'Invalid email or password.' });
         return;
       }
+      const wallet = await referralStore.ensureUserWalletPersisted(profile).catch(() => null);
       const token = setSessionCookie(req, res, profile);
-      res.json({ user: profile, token });
+      res.json({
+        user: profile,
+        token,
+        referral_code: wallet?.referral_code ?? null,
+      });
     } catch (err) {
       res.status(401).json({ error: err instanceof Error ? err.message : 'Sign-in failed.' });
     }

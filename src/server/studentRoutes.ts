@@ -17,6 +17,7 @@ import { adminPhase3Store } from './adminPhase3Store.ts';
 import { getOrSetCached } from './cache.ts';
 import { decorateAndSanitizeSession } from './cbt/cbtRoutes.ts';
 import { getCashfreeCredentials, PremiumHttpError, premiumStore } from './premiumStore.ts';
+import { referralStore } from './referralStore.ts';
 import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
@@ -622,12 +623,30 @@ export function registerStudentPlatformRoutes(
         };
       });
 
+      const referralDash = await referralStore.getStudentDashboardData(user);
+      const refCfg = referralStore.getConfig();
+      const origin = getAppOrigin(req).replace(/\/+$/, '');
+
       const payload: StudentDashboardPayload = {
         student: {
           user_id: user.user_id,
           full_name: user.full_name,
           email: user.email,
           target_exam: targetExam,
+        },
+        referral: {
+          referral_code: referralDash.wallet.referral_code,
+          share_url: `${origin}/register?ref=${encodeURIComponent(referralDash.wallet.referral_code)}`,
+          coin_balance: referralDash.wallet.balance,
+          lifetime_earned: referralDash.wallet.lifetime_earned,
+          total_referred: referralDash.referred_friends.length,
+          subscribed_referred: referralDash.referred_friends.filter((f) => f.status === 'subscribed')
+            .length,
+          referred_by_code: referralDash.wallet.referred_by_code,
+          signup_reward_coins: refCfg.signup_reward_coins,
+          up_tgt_purchase_bonus_coins: refCfg.up_tgt_purchase_bonus_coins,
+          all_exam_purchase_bonus_coins: refCfg.all_exam_purchase_bonus_coins,
+          is_enabled: refCfg.is_enabled,
         },
         is_new_student: attempts.length === 0,
         kpis: {
@@ -1139,13 +1158,32 @@ export function registerStudentPlatformRoutes(
     try {
       await adminPhase3Store.ensureHydrated();
       const user = req.user!;
-      const attempts = await fetchUserAttemptsSafe(user.user_id);
+      const [attempts, referralDash] = await Promise.all([
+        fetchUserAttemptsSafe(user.user_id),
+        referralStore.getStudentDashboardData(user),
+      ]);
+      const refCfg = referralStore.getConfig();
+      const origin = getAppOrigin(req).replace(/\/+$/, '');
       const configuredTargets = adminPhase3Store.getSettings().target_exam_options;
       const payload: StudentProfilePayload = {
         user,
         target_exam: adminPhase3Store.getStudentTargetExam(user.user_id),
         available_target_exams:
           configuredTargets && configuredTargets.length > 0 ? configuredTargets : TARGET_EXAM_OPTIONS,
+        referral: {
+          referral_code: referralDash.wallet.referral_code,
+          share_url: `${origin}/register?ref=${encodeURIComponent(referralDash.wallet.referral_code)}`,
+          coin_balance: referralDash.wallet.balance,
+          lifetime_earned: referralDash.wallet.lifetime_earned,
+          total_referred: referralDash.referred_friends.length,
+          subscribed_referred: referralDash.referred_friends.filter((f) => f.status === 'subscribed')
+            .length,
+          referred_by_code: referralDash.wallet.referred_by_code,
+          signup_reward_coins: refCfg.signup_reward_coins,
+          up_tgt_purchase_bonus_coins: refCfg.up_tgt_purchase_bonus_coins,
+          all_exam_purchase_bonus_coins: refCfg.all_exam_purchase_bonus_coins,
+          is_enabled: refCfg.is_enabled,
+        },
         stats: {
           tests_attempted: attempts.length,
           completed_tests: attempts.filter((a) => a.status === 'submitted').length,

@@ -357,4 +357,27 @@ export function registerAdminReferralRoutes(app: Express, requireAdmin: Middlewa
       sendErr(res, err, 'Unable to adjust student coins.');
     }
   });
+
+  // 8. Admin Sync All Users' Referral IDs (Backfill every registered account + mirror to SQL tables)
+  app.post('/api/admin/referrals/sync-all-users', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const outcome = await referralStore.provisionMissingWalletsForAllUsers();
+      await referralStore.flushRemote();
+
+      adminPhase3Store.logAudit({
+        actor_id: req.user!.user_id,
+        actor_name: req.user!.full_name,
+        actor_email: req.user!.email,
+        action: 'referral.sync_all_users',
+        resource_type: 'referral_wallet',
+        resource_id: 'all',
+        metadata: outcome,
+      });
+      await adminPhase3Store.flushRemoteConfig();
+
+      res.json(outcome);
+    } catch (err) {
+      sendErr(res, err, 'Unable to sync user referral IDs.');
+    }
+  });
 }

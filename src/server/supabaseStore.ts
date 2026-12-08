@@ -2579,6 +2579,205 @@ export class SupabaseCbtStore {
       // Non-fatal fallback; local file remains persisted
     }
   }
+
+  // ---- Referral System Relational SQL Table Integration (Migration 004) ----
+
+  public async getReferralTablesStatus(): Promise<{
+    ready: boolean;
+    tables: Array<{ table: string; exists: boolean; row_count: number | null }>;
+  }> {
+    const names = [
+      'referral_settings',
+      'referral_wallets',
+      'referral_attributions',
+      'referral_coin_ledger',
+    ];
+    if (!isSupabaseConfigured()) {
+      return {
+        ready: false,
+        tables: names.map((table) => ({ table, exists: false, row_count: null })),
+      };
+    }
+    const admin = getAdminClient();
+    const results = await Promise.all(
+      names.map(async (table) => {
+        try {
+          const { count, error } = await admin
+            .from(table)
+            .select('*', { count: 'exact', head: true });
+          if (error) return { table, exists: false, row_count: null };
+          return { table, exists: true, row_count: count ?? 0 };
+        } catch {
+          return { table, exists: false, row_count: null };
+        }
+      })
+    );
+    return {
+      ready: results.every((r) => r.exists),
+      tables: results,
+    };
+  }
+
+  public async loadReferralTablesSnapshot(): Promise<{
+    tablesReady: boolean;
+    settings: Record<string, unknown> | null;
+    wallets: Array<Record<string, unknown>>;
+    attributions: Array<Record<string, unknown>>;
+    ledger: Array<Record<string, unknown>>;
+  }> {
+    if (!isSupabaseConfigured()) {
+      return { tablesReady: false, settings: null, wallets: [], attributions: [], ledger: [] };
+    }
+    try {
+      const admin = getAdminClient();
+      const [settingsRes, walletsRes, attrsRes, ledgerRes] = await Promise.all([
+        admin.from('referral_settings').select('*').eq('setting_id', 'global').maybeSingle(),
+        admin.from('referral_wallets').select('*').limit(5000),
+        admin
+          .from('referral_attributions')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(5000),
+        admin
+          .from('referral_coin_ledger')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(5000),
+      ]);
+
+      if (settingsRes.error || walletsRes.error || attrsRes.error || ledgerRes.error) {
+        return { tablesReady: false, settings: null, wallets: [], attributions: [], ledger: [] };
+      }
+
+      return {
+        tablesReady: true,
+        settings: (settingsRes.data as Record<string, unknown> | null) ?? null,
+        wallets: (walletsRes.data as Array<Record<string, unknown>> | null) ?? [],
+        attributions: (attrsRes.data as Array<Record<string, unknown>> | null) ?? [],
+        ledger: (ledgerRes.data as Array<Record<string, unknown>> | null) ?? [],
+      };
+    } catch {
+      return { tablesReady: false, settings: null, wallets: [], attributions: [], ledger: [] };
+    }
+  }
+
+  public async syncReferralTablesSnapshot(input: {
+    config: {
+      is_enabled: boolean;
+      coin_value_inr: number;
+      signup_reward_coins: number;
+      welcome_bonus_coins: number;
+      up_tgt_purchase_bonus_coins: number;
+      all_exam_purchase_bonus_coins: number;
+      single_test_purchase_bonus_coins: number;
+      max_signup_coins_cap: number;
+      allow_partial_coin_discount: boolean;
+      updated_at: string;
+    };
+    wallets: Array<{
+      user_id: string;
+      user_email: string;
+      user_name: string;
+      referral_code: string;
+      balance: number;
+      lifetime_earned: number;
+      lifetime_spent: number;
+      signup_coins_earned: number;
+      purchase_coins_earned: number;
+      referred_by_user_id: string | null;
+      referred_by_code: string | null;
+      created_at: string;
+      updated_at: string;
+    }>;
+    attributions: Array<{
+      referral_id: string;
+      referrer_user_id: string;
+      referrer_code: string;
+      referred_user_id: string;
+      referred_name: string;
+      referred_email: string;
+      status: 'signed_up' | 'subscribed';
+      signup_coins_awarded: number;
+      welcome_coins_awarded: number;
+      purchase_coins_awarded: number;
+      signup_reward_blocked_reason: string | null;
+      ip_hash: string | null;
+      subscribed_plan_name: string | null;
+      rewarded_order_ids: string[];
+      created_at: string;
+      subscribed_at: string | null;
+    }>;
+    ledger: Array<{
+      tx_id: string;
+      user_id: string;
+      user_email: string;
+      type: string;
+      delta: number;
+      balance_after: number;
+      description: string;
+      reference_id: string | null;
+      created_at: string;
+    }>;
+  }): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    try {
+      const admin = getAdminClient();
+      const { error: settingsErr } = await admin.from('referral_settings').upsert(
+        {
+          setting_id: 'global',
+          is_enabled: input.config.is_enabled,
+          coin_value_inr: 1,
+          signup_reward_coins: input.config.signup_reward_coins,
+          welcome_bonus_coins: input.config.welcome_bonus_coins,
+          up_tgt_purchase_bonus_coins: input.config.up_tgt_purchase_bonus_coins,
+          all_exam_purchase_bonus_coins: input.config.all_exam_purchase_bonus_coins,
+          single_test_purchase_bonus_coins: input.config.single_test_purchase_bonus_coins,
+          max_signup_coins_cap: input.config.max_signup_coins_cap,
+          allow_partial_coin_discount: input.config.allow_partial_coin_discount,
+          updated_at: input.config.updated_at,
+        },
+        { onConflict: 'setting_id' }
+      );
+      if (settingsErr) return false;
+
+      const upsertInChunks = async <T extends object>(
+        table: string,
+        rows: T[],
+        onConflict: string
+      ) => {
+        for (let i = 0; i < rows.length; i += 200) {
+          const chunk = rows.slice(i, i + 200);
+          if (chunk.length === 0) continue;
+          const { error } = await admin.from(table).upsert(chunk as never[], { onConflict });
+          if (error) throw error;
+        }
+      };
+
+      if (input.wallets.length > 0) {
+        await upsertInChunks('referral_wallets', input.wallets, 'user_id');
+      }
+      if (input.attributions.length > 0) {
+        await upsertInChunks('referral_attributions', input.attributions, 'referral_id');
+      }
+      if (input.ledger.length > 0) {
+        const ledgerRows = input.ledger.slice(0, 1000).map((tx) => ({
+          tx_id: tx.tx_id,
+          user_id: tx.user_id,
+          user_email: tx.user_email,
+          tx_type: tx.type,
+          delta: tx.delta,
+          balance_after: tx.balance_after,
+          description: tx.description,
+          reference_id: tx.reference_id,
+          created_at: tx.created_at,
+        }));
+        await upsertInChunks('referral_coin_ledger', ledgerRows, 'tx_id');
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 export const supabaseStore = new SupabaseCbtStore();

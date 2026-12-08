@@ -8,6 +8,7 @@ import type {
   ReferralConfig,
   ReferredFriendItem,
 } from '../types/student.ts';
+import { cbtStore } from './store.ts';
 import { isSupabaseConfigured, supabaseStore } from './supabaseStore.ts';
 
 export interface ReferralWalletRecord {
@@ -74,7 +75,7 @@ if (!REFERRAL_FILE.startsWith(DATA_DIR + path.sep)) {
 const IP_HASH_SALT = (
   process.env.REFERRAL_IP_SALT ||
   process.env.SESSION_SECRET ||
-  'tpe-referral-ip-guard-v1'
+  crypto.randomBytes(32).toString('hex')
 ).trim();
 
 function buildDefaultConfig(): ReferralConfig {
@@ -227,11 +228,15 @@ class ReferralStore {
   public async flushRemote(): Promise<void> {
     this.saveLocal();
     if (!isSupabaseConfigured()) return;
-    try {
-      await supabaseStore.saveGlobalConfigBlob('referral-coins-state.json', this.state);
-    } catch {
-      // Non-fatal fallback
-    }
+    await Promise.allSettled([
+      supabaseStore.saveGlobalConfigBlob('referral-coins-state.json', this.state),
+      supabaseStore.syncReferralTablesSnapshot({
+        config: this.state.config,
+        wallets: Object.values(this.state.wallets),
+        attributions: this.state.attributions,
+        ledger: this.state.ledger,
+      }),
+    ]);
   }
 
   public async ensureHydrated(force = false): Promise<void> {
@@ -244,33 +249,182 @@ class ReferralStore {
     }
     const work = (async () => {
       try {
-        const remote = await supabaseStore.loadGlobalConfigBlob<Partial<ReferralPersistedState>>(
-          'referral-coins-state.json'
-        );
-        if (remote && typeof remote === 'object') {
-          const defaults = buildDefaultState();
+        const [remoteBlob, sqlSnapshot] = await Promise.all([
+          supabaseStore.loadGlobalConfigBlob<Partial<ReferralPersistedState>>(
+            'referral-coins-state.json'
+          ),
+          supabaseStore.loadReferralTablesSnapshot(),
+        ]);
+
+        const defaults = buildDefaultState();
+
+        if (remoteBlob && typeof remoteBlob === 'object') {
           this.state = {
-            config: { ...defaults.config, ...(remote.config ?? {}) },
-            wallets: remote.wallets && typeof remote.wallets === 'object' ? remote.wallets : {},
+            config: { ...defaults.config, ...(remoteBlob.config ?? {}) },
+            wallets:
+              remoteBlob.wallets && typeof remoteBlob.wallets === 'object' ? remoteBlob.wallets : {},
             code_to_user_id:
-              remote.code_to_user_id && typeof remote.code_to_user_id === 'object'
-                ? remote.code_to_user_id
+              remoteBlob.code_to_user_id && typeof remoteBlob.code_to_user_id === 'object'
+                ? remoteBlob.code_to_user_id
                 : {},
-            attributions: Array.isArray(remote.attributions) ? remote.attributions : [],
-            ledger: Array.isArray(remote.ledger) ? remote.ledger : [],
-            ip_signup_events: Array.isArray(remote.ip_signup_events) ? remote.ip_signup_events : [],
+            attributions: Array.isArray(remoteBlob.attributions) ? remoteBlob.attributions : [],
+            ledger: Array.isArray(remoteBlob.ledger) ? remoteBlob.ledger : [],
+            ip_signup_events: Array.isArray(remoteBlob.ip_signup_events)
+              ? remoteBlob.ip_signup_events
+              : [],
             processed_order_coin_debits:
-              remote.processed_order_coin_debits && typeof remote.processed_order_coin_debits === 'object'
-                ? remote.processed_order_coin_debits
+              remoteBlob.processed_order_coin_debits &&
+              typeof remoteBlob.processed_order_coin_debits === 'object'
+                ? remoteBlob.processed_order_coin_debits
                 : {},
             processed_order_referral_bonuses:
-              remote.processed_order_referral_bonuses &&
-              typeof remote.processed_order_referral_bonuses === 'object'
-                ? remote.processed_order_referral_bonuses
+              remoteBlob.processed_order_referral_bonuses &&
+              typeof remoteBlob.processed_order_referral_bonuses === 'object'
+                ? remoteBlob.processed_order_referral_bonuses
                 : {},
           };
-          this.saveLocal();
         }
+
+        // If PostgreSQL migration 004 tables are active, merge relational records as authoritative source
+        if (sqlSnapshot.tablesReady) {
+          if (sqlSnapshot.settings) {
+            const s = sqlSnapshot.settings;
+            this.state.config = {
+              ...this.state.config,
+              is_enabled:
+                typeof s.is_enabled === 'boolean' ? s.is_enabled : this.state.config.is_enabled,
+              coin_value_inr: 1,
+              signup_reward_coins: Number(
+                s.signup_reward_coins ?? this.state.config.signup_reward_coins
+              ),
+              welcome_bonus_coins: Number(
+                s.welcome_bonus_coins ?? this.state.config.welcome_bonus_coins
+              ),
+              up_tgt_purchase_bonus_coins: Number(
+                s.up_tgt_purchase_bonus_coins ?? this.state.config.up_tgt_purchase_bonus_coins
+              ),
+              all_exam_purchase_bonus_coins: Number(
+                s.all_exam_purchase_bonus_coins ?? this.state.config.all_exam_purchase_bonus_coins
+              ),
+              single_test_purchase_bonus_coins: Number(
+                s.single_test_purchase_bonus_coins ??
+                  this.state.config.single_test_purchase_bonus_coins
+              ),
+              max_signup_coins_cap: Number(
+                s.max_signup_coins_cap ?? this.state.config.max_signup_coins_cap
+              ),
+              allow_partial_coin_discount:
+                typeof s.allow_partial_coin_discount === 'boolean'
+                  ? s.allow_partial_coin_discount
+                  : this.state.config.allow_partial_coin_discount,
+              updated_at: String(s.updated_at ?? this.state.config.updated_at),
+            };
+          }
+
+          if (sqlSnapshot.wallets.length > 0) {
+            for (const row of sqlSnapshot.wallets) {
+              const uid = String(row.user_id || '');
+              const code = normalizeReferralCode(String(row.referral_code || ''));
+              if (!uid || !code) continue;
+              const rec: ReferralWalletRecord = {
+                user_id: uid,
+                user_email: String(row.user_email || ''),
+                user_name: String(row.user_name || 'Student'),
+                referral_code: code,
+                balance: Math.max(0, Number(row.balance ?? 0)),
+                lifetime_earned: Math.max(0, Number(row.lifetime_earned ?? 0)),
+                lifetime_spent: Math.max(0, Number(row.lifetime_spent ?? 0)),
+                signup_coins_earned: Math.max(0, Number(row.signup_coins_earned ?? 0)),
+                purchase_coins_earned: Math.max(0, Number(row.purchase_coins_earned ?? 0)),
+                referred_by_user_id: row.referred_by_user_id ? String(row.referred_by_user_id) : null,
+                referred_by_code: row.referred_by_code ? String(row.referred_by_code) : null,
+                created_at: String(row.created_at || new Date().toISOString()),
+                updated_at: String(row.updated_at || new Date().toISOString()),
+              };
+              this.state.wallets[uid] = rec;
+              this.state.code_to_user_id[code] = uid;
+            }
+          }
+
+          if (sqlSnapshot.attributions.length > 0) {
+            const seenAttrIds = new Set<string>();
+            const mergedAttrs: ReferralAttributionRecord[] = [];
+            for (const row of sqlSnapshot.attributions) {
+              const rid = String(row.referral_id || '');
+              if (!rid || seenAttrIds.has(rid)) continue;
+              seenAttrIds.add(rid);
+              mergedAttrs.push({
+                referral_id: rid,
+                referrer_user_id: String(row.referrer_user_id || ''),
+                referrer_code: String(row.referrer_code || ''),
+                referred_user_id: String(row.referred_user_id || ''),
+                referred_name: String(row.referred_name || 'Student'),
+                referred_email: String(row.referred_email || ''),
+                status: row.status === 'subscribed' ? 'subscribed' : 'signed_up',
+                signup_coins_awarded: Number(row.signup_coins_awarded ?? 0),
+                welcome_coins_awarded: Number(row.welcome_coins_awarded ?? 0),
+                purchase_coins_awarded: Number(row.purchase_coins_awarded ?? 0),
+                signup_reward_blocked_reason: row.signup_reward_blocked_reason
+                  ? String(row.signup_reward_blocked_reason)
+                  : null,
+                ip_hash: row.ip_hash ? String(row.ip_hash) : null,
+                subscribed_plan_name: row.subscribed_plan_name
+                  ? String(row.subscribed_plan_name)
+                  : null,
+                rewarded_order_ids: Array.isArray(row.rewarded_order_ids)
+                  ? (row.rewarded_order_ids as string[])
+                  : [],
+                created_at: String(row.created_at || new Date().toISOString()),
+                subscribed_at: row.subscribed_at ? String(row.subscribed_at) : null,
+              });
+            }
+            this.state.attributions = mergedAttrs;
+          }
+
+          if (sqlSnapshot.ledger.length > 0) {
+            const seenTx = new Set<string>();
+            const mergedLedger: CoinLedgerRecord[] = [];
+            for (const row of sqlSnapshot.ledger) {
+              const txId = String(row.tx_id || '');
+              if (!txId || seenTx.has(txId)) continue;
+              seenTx.add(txId);
+              mergedLedger.push({
+                tx_id: txId,
+                user_id: String(row.user_id || ''),
+                user_email: String(row.user_email || ''),
+                type: String(row.tx_type || 'admin_adjustment') as CoinLedgerRecord['type'],
+                delta: Number(row.delta ?? 0),
+                balance_after: Number(row.balance_after ?? 0),
+                description: String(row.description || ''),
+                reference_id: row.reference_id ? String(row.reference_id) : null,
+                created_at: String(row.created_at || new Date().toISOString()),
+              });
+            }
+            this.state.ledger = mergedLedger;
+          }
+
+          // If SQL tables exist but have fewer wallets than local/blob, push existing data up once
+          if (
+            Object.keys(this.state.wallets).length > sqlSnapshot.wallets.length ||
+            this.state.attributions.length > sqlSnapshot.attributions.length
+          ) {
+            void supabaseStore.syncReferralTablesSnapshot({
+              config: this.state.config,
+              wallets: Object.values(this.state.wallets),
+              attributions: this.state.attributions,
+              ledger: this.state.ledger,
+            });
+          }
+        }
+
+        // Always rebuild code_to_user_id index from wallets to guarantee consistency
+        for (const w of Object.values(this.state.wallets)) {
+          if (w.referral_code) {
+            this.state.code_to_user_id[w.referral_code] = w.user_id;
+          }
+        }
+
+        this.saveLocal();
         this.lastHydratedAt = Date.now();
       } catch {
         // Keep local state
@@ -399,6 +553,51 @@ class ReferralStore {
     this.state.wallets[user.user_id] = wallet;
     this.state.code_to_user_id[code] = user.user_id;
     return { wallet, created: true };
+  }
+
+  public async ensureUserWalletPersisted(
+    user: Pick<Profile, 'user_id' | 'full_name' | 'email'>
+  ): Promise<ReferralWalletRecord> {
+    await this.ensureHydrated();
+    const { wallet, created } = this.ensureWallet(user);
+    if (created) {
+      await this.flushRemote();
+    }
+    return { ...wallet };
+  }
+
+  public async provisionMissingWalletsForAllUsers(): Promise<{
+    total_profiles: number;
+    newly_provisioned: number;
+    total_wallets: number;
+  }> {
+    await this.ensureHydrated(true);
+    let profiles: Profile[] = [];
+    if (isSupabaseConfigured()) {
+      try {
+        const res = await supabaseStore.listAllProfilesAndAttempts();
+        profiles = res.profiles;
+      } catch {
+        profiles = [];
+      }
+    } else {
+      profiles = cbtStore.listAllProfilesAndAttempts().profiles;
+    }
+
+    let newlyProvisioned = 0;
+    for (const p of profiles) {
+      if (!p?.user_id) continue;
+      const { created } = this.ensureWallet(p);
+      if (created) newlyProvisioned += 1;
+    }
+    if (newlyProvisioned > 0) {
+      await this.flushRemote();
+    }
+    return {
+      total_profiles: profiles.length,
+      newly_provisioned: newlyProvisioned,
+      total_wallets: Object.keys(this.state.wallets).length,
+    };
   }
 
   public getWalletBalance(userId: string): number {
@@ -911,6 +1110,12 @@ class ReferralStore {
 
   public async getAdminOverview(): Promise<{
     config: ReferralConfig;
+    database_status: {
+      sql_tables_ready: boolean;
+      storage_mode: 'supabase_sql_tables' | 'supabase_config_blob' | 'local_json';
+      tables: Array<{ table: string; exists: boolean; row_count: number | null }>;
+      migration_file: string;
+    };
     summary: {
       total_wallets: number;
       total_referrals: number;
@@ -924,16 +1129,32 @@ class ReferralStore {
       user_name: string;
       user_email: string;
       referral_code: string;
+      referred_by_code: string | null;
       balance: number;
       lifetime_earned: number;
       lifetime_spent: number;
       referred_count: number;
       converted_count: number;
+      created_at: string;
+    }>;
+    all_wallets: Array<{
+      user_id: string;
+      user_name: string;
+      user_email: string;
+      referral_code: string;
+      referred_by_code: string | null;
+      balance: number;
+      lifetime_earned: number;
+      lifetime_spent: number;
+      referred_count: number;
+      converted_count: number;
+      created_at: string;
     }>;
     recent_referrals: ReferralAttributionRecord[];
     recent_transactions: CoinLedgerRecord[];
   }> {
-    await this.ensureHydrated(true);
+    await this.provisionMissingWalletsForAllUsers();
+    const tableStatus = await supabaseStore.getReferralTablesStatus();
     const wallets = Object.values(this.state.wallets);
     const countByReferrer = new Map<string, { total: number; converted: number }>();
     for (const a of this.state.attributions) {
@@ -948,7 +1169,7 @@ class ReferralStore {
     const totalCoinsCirculating = wallets.reduce((acc, w) => acc + w.balance, 0);
     const convertedReferrals = this.state.attributions.filter((a) => a.status === 'subscribed').length;
 
-    const topReferrers = wallets
+    const allWallets = wallets
       .map((w) => {
         const counts = countByReferrer.get(w.user_id) ?? { total: 0, converted: 0 };
         return {
@@ -956,19 +1177,41 @@ class ReferralStore {
           user_name: w.user_name,
           user_email: w.user_email,
           referral_code: w.referral_code,
+          referred_by_code: w.referred_by_code,
           balance: w.balance,
           lifetime_earned: w.lifetime_earned,
           lifetime_spent: w.lifetime_spent,
           referred_count: counts.total,
           converted_count: counts.converted,
+          created_at: w.created_at,
         };
       })
+      .sort(
+        (a, b) =>
+          b.converted_count - a.converted_count ||
+          b.referred_count - a.referred_count ||
+          b.balance - a.balance ||
+          Date.parse(b.created_at) - Date.parse(a.created_at)
+      );
+
+    const topReferrers = allWallets
       .filter((w) => w.referred_count > 0 || w.balance > 0 || w.lifetime_earned > 0)
-      .sort((a, b) => b.converted_count - a.converted_count || b.lifetime_earned - a.lifetime_earned)
       .slice(0, 30);
+
+    const storageMode = !isSupabaseConfigured()
+      ? 'local_json'
+      : tableStatus.ready
+        ? 'supabase_sql_tables'
+        : 'supabase_config_blob';
 
     return {
       config: this.getConfig(),
+      database_status: {
+        sql_tables_ready: tableStatus.ready,
+        storage_mode: storageMode,
+        tables: tableStatus.tables,
+        migration_file: 'supabase/migrations/004_referral_system.sql',
+      },
       summary: {
         total_wallets: wallets.length,
         total_referrals: this.state.attributions.length,
@@ -978,6 +1221,7 @@ class ReferralStore {
         total_coins_circulating: totalCoinsCirculating,
       },
       top_referrers: topReferrers,
+      all_wallets: allWallets.slice(0, 250),
       recent_referrals: this.state.attributions.slice(0, 50),
       recent_transactions: this.state.ledger.slice(0, 50),
     };

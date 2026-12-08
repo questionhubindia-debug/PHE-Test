@@ -5,8 +5,12 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  Check,
   CheckCircle2,
   Clock,
+  Coins,
+  Copy,
+  Gift,
   KeyRound,
   LogOut,
   Mail,
@@ -418,6 +422,14 @@ export function StudentProfilePage({
   const [sendingReset, setSendingReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [copiedRefField, setCopiedRefField] = useState<'code' | 'link' | null>(null);
+
+  function copyReferralItem(val: string, field: 'code' | 'link') {
+    void navigator.clipboard?.writeText(val);
+    setCopiedRefField(field);
+    onNotify(field === 'code' ? 'Referral ID copied' : 'Referral invite link copied');
+    window.setTimeout(() => setCopiedRefField(null), 2200);
+  }
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -610,6 +622,102 @@ export function StudentProfilePage({
               </button>
             </div>
           </form>
+
+          {/* My Permanent Referral ID & Wallet Card */}
+          {data.referral && (
+            <div className="rounded-2xl border border-[#F3D1EC] bg-gradient-to-r from-[#FDF2FA] via-white to-[#F7F8FC] p-6 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-[#111318]">
+                    <Gift className="h-4 w-4 text-[#8A1C7C]" />
+                    My Permanent Referral ID
+                  </h2>
+                  <p className="mt-1 text-xs text-[#5F6368]">
+                    Share this unique Referral ID with friends. Every coin equals ₹1 toward mock test or batch passes.
+                  </p>
+                </div>
+                {onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/refer')}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Open Refer &amp; Earn
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-[#E5B8DE] bg-white p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                    Your Referral ID
+                  </div>
+                  <div className="mt-1 font-mono text-lg font-extrabold tracking-[0.12em] text-[#8A1C7C]">
+                    {data.referral.referral_code}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                    Coin Balance
+                  </div>
+                  <div className="mt-1 flex items-center gap-1.5 text-lg font-bold text-[#1A1D3D] tabular-nums">
+                    <Coins className="h-4 w-4 text-[#8A1C7C]" />
+                    {data.referral.coin_balance} Coins
+                    <span className="text-xs font-medium text-[#15803D]">(₹{data.referral.coin_balance})</span>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                    Friends Invited
+                  </div>
+                  <div className="mt-1 text-lg font-bold text-[#1A1D3D] tabular-nums">
+                    {data.referral.total_referred}{' '}
+                    <span className="text-xs font-medium text-[#5F6368]">
+                      ({data.referral.subscribed_referred} upgraded)
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <div className="text-xs text-[#5F6368] truncate max-w-md">
+                  Invite Link: <span className="font-mono text-[#1A1D3D]">{data.referral.share_url}</span>
+                  {data.referral.referred_by_code && (
+                    <span className="ml-2 text-[#15803D]">
+                      · Joined via {data.referral.referred_by_code}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyReferralItem(data.referral!.referral_code, 'code')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5B8DE] bg-white px-3 py-1.5 text-xs font-semibold text-[#8A1C7C] hover:bg-[#FDF2FA] cursor-pointer"
+                  >
+                    {copiedRefField === 'code' ? (
+                      <Check className="h-3.5 w-3.5 text-[#15803D]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedRefField === 'code' ? 'Copied ID' : 'Copy ID'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => copyReferralItem(data.referral!.share_url, 'link')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-semibold text-[#1A1D3D] hover:border-[#8A1C7C] hover:text-[#8A1C7C] cursor-pointer"
+                  >
+                    {copiedRefField === 'link' ? (
+                      <Check className="h-3.5 w-3.5 text-[#15803D]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedRefField === 'link' ? 'Copied Link' : 'Copy Link'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Premium Unlocks & Purchases */}
           {entitlementsData && (

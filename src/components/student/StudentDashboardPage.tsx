@@ -4,10 +4,14 @@ import {
   Award,
   BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
   Clock,
+  Coins,
   Compass,
+  Copy,
   FileText,
+  Gift,
   Layers,
   Play,
   Sparkles,
@@ -55,6 +59,13 @@ export function StudentDashboardPage({
   const [data, setData] = useState<StudentDashboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copiedField, setCopiedField] = useState<'code' | 'link' | null>(null);
+
+  function copyReferralText(value: string, field: 'code' | 'link') {
+    void navigator.clipboard?.writeText(value);
+    setCopiedField(field);
+    window.setTimeout(() => setCopiedField(null), 2200);
+  }
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -168,6 +179,67 @@ export function StudentDashboardPage({
           accent="warning"
         />
       </div>
+
+      {/* Personal Referral ID & Coins Highlight Card */}
+      {data.referral && (
+        <section className="rounded-2xl border border-[#F3D1EC] bg-gradient-to-r from-[#FDF2FA] via-white to-[#EFF6FF] p-5 sm:p-6 shadow-xs">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-[#8A1C7C]">
+                <Gift className="h-4 w-4" />
+                <span>Your Permanent Referral ID</span>
+                <span className="text-[#9CA3AF]">·</span>
+                <span className="text-[#15803D] tabular-nums">
+                  {data.referral.coin_balance} Coins (₹{data.referral.coin_balance})
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <code className="rounded-xl border border-[#E5B8DE] bg-white px-4 py-2 font-mono text-lg font-extrabold tracking-[0.14em] text-[#1A1D3D] shadow-2xs">
+                  {data.referral.referral_code}
+                </code>
+                <div className="text-xs text-[#4B5563]">
+                  <div className="font-semibold text-[#1A1D3D]">
+                    {data.referral.total_referred} friend{data.referral.total_referred === 1 ? '' : 's'} joined
+                    {data.referral.subscribed_referred > 0
+                      ? ` · ${data.referral.subscribed_referred} upgraded`
+                      : ''}
+                  </div>
+                  <div>
+                    Earn +{data.referral.signup_reward_coins} Coins on signup &amp; up to +{data.referral.all_exam_purchase_bonus_coins} Coins on pass upgrades.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => copyReferralText(data.referral!.referral_code, 'code')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E5B8DE] bg-white px-3.5 py-2 text-xs font-semibold text-[#8A1C7C] transition hover:bg-[#FDF2FA] whitespace-nowrap cursor-pointer"
+              >
+                {copiedField === 'code' ? <Check className="h-3.5 w-3.5 text-[#15803D]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedField === 'code' ? 'ID Copied' : 'Copy Referral ID'}
+              </button>
+              <button
+                type="button"
+                onClick={() => copyReferralText(data.referral!.share_url, 'link')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] whitespace-nowrap cursor-pointer"
+              >
+                {copiedField === 'link' ? <Check className="h-3.5 w-3.5 text-[#15803D]" /> : <Coins className="h-3.5 w-3.5 text-[#8A1C7C]" />}
+                {copiedField === 'link' ? 'Link Copied' : 'Copy Invite Link'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/refer')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap cursor-pointer"
+              >
+                Refer &amp; Earn
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* New-Student Empty Welcome Banner */}
       {data.is_new_student && (

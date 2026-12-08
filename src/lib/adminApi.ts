@@ -410,7 +410,29 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  syncAllReferralWallets: () =>
+    adminRequest<{
+      total_profiles: number;
+      newly_provisioned: number;
+      total_wallets: number;
+    }>('/api/admin/referrals/sync-all-users', {
+      method: 'POST',
+    }),
 };
+
+export interface AdminReferralWalletRow {
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  referral_code: string;
+  referred_by_code: string | null;
+  balance: number;
+  lifetime_earned: number;
+  lifetime_spent: number;
+  referred_count: number;
+  converted_count: number;
+  created_at: string;
+}
 
 export interface AdminReferralOverviewPayload {
   config: {
@@ -425,6 +447,12 @@ export interface AdminReferralOverviewPayload {
     allow_partial_coin_discount: boolean;
     updated_at: string;
   };
+  database_status?: {
+    sql_tables_ready: boolean;
+    storage_mode: 'supabase_sql_tables' | 'supabase_config_blob' | 'local_json';
+    tables: Array<{ table: string; exists: boolean; row_count: number | null }>;
+    migration_file: string;
+  };
   summary: {
     total_wallets: number;
     total_referrals: number;
@@ -433,17 +461,8 @@ export interface AdminReferralOverviewPayload {
     total_coins_redeemed: number;
     total_coins_circulating: number;
   };
-  top_referrers: Array<{
-    user_id: string;
-    user_name: string;
-    user_email: string;
-    referral_code: string;
-    balance: number;
-    lifetime_earned: number;
-    lifetime_spent: number;
-    referred_count: number;
-    converted_count: number;
-  }>;
+  top_referrers: AdminReferralWalletRow[];
+  all_wallets?: AdminReferralWalletRow[];
   recent_referrals: Array<{
     referral_id: string;
     referrer_code: string;

@@ -164,13 +164,13 @@ export function StudentHeader({
     { label: 'Daily Challenge', path: '/daily-challenge' },
     { label: 'Leaderboard', path: '/leaderboard' },
     { label: 'Pricing', path: '/pricing' },
+    { label: 'Refer & Earn', path: '/refer' },
     { label: 'Practice MCQs', path: '/practice-questions' },
   ];
 
   const mobileLinks = [
     { label: 'Home', path: '/' },
     ...primaryNav,
-    { label: 'Refer & Earn', path: '/refer' },
     { label: 'Exam Guide', path: '/physical-education-exams' },
     { label: 'About Us', path: '/about-us' },
     { label: 'Contact', path: '/contact-us' },
@@ -204,26 +204,30 @@ export function StudentHeader({
     <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white shadow-[0_1px_3px_rgba(26,29,61,0.04)]">
       {/* Row 1: Brand + Global Search + Auth CTAs */}
       <div className="mx-auto flex h-[56px] sm:h-[64px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6 min-w-0">
+        <div className="flex items-center gap-5 min-w-0">
           <BrandLogo onClick={() => go('/')} />
 
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main navigation">
             {primaryNav.map((item) => {
               const active =
                 item.path === '/'
                   ? currentPath === '/'
                   : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
+              const isRefer = item.path === '/refer';
               return (
                 <CrawlLink
                   key={item.path}
                   href={item.path}
                   onNavigate={go}
-                  className={`inline-flex items-center rounded-lg px-3 py-1.5 text-[13.5px] whitespace-nowrap shrink-0 transition ${
+                  className={`inline-flex items-center rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap shrink-0 transition ${
                     active
                       ? 'bg-[#FDF2FA] font-semibold text-[#8A1C7C]'
-                      : 'font-medium text-[#374151] hover:bg-[#F7F8FC] hover:text-[#8A1C7C]'
+                      : isRefer
+                        ? 'font-semibold text-[#8A1C7C] hover:bg-[#FDF2FA]'
+                        : 'font-medium text-[#374151] hover:bg-[#F7F8FC] hover:text-[#8A1C7C]'
                   }`}
                 >
+                  {isRefer && <Gift className="mr-1.5 h-3.5 w-3.5 text-[#8A1C7C]" />}
                   {item.label}
                 </CrawlLink>
               );
