@@ -255,8 +255,9 @@ class PremiumStore {
   public async ensureGlobalConfigHydrated(force = false): Promise<void> {
     if (!isSupabaseConfigured()) return;
     const now = Date.now();
-    if (!force && now - this.lastGlobalConfigHydratedAt < 20_000) return;
+    if (!force && now - this.lastGlobalConfigHydratedAt < 45_000) return;
     if (this.inFlightGlobalConfigHydration) {
+      if (!force && this.lastGlobalConfigHydratedAt > 0) return;
       await this.inFlightGlobalConfigHydration;
       return;
     }
@@ -314,7 +315,9 @@ class PremiumStore {
       this.inFlightGlobalConfigHydration = null;
     });
     this.inFlightGlobalConfigHydration = work;
-    await work;
+    if (force || this.lastGlobalConfigHydratedAt === 0) {
+      await work;
+    }
   }
 
   public async flushGlobalConfig(): Promise<void> {
@@ -332,8 +335,9 @@ class PremiumStore {
   public async hydrateAllUsersFromSupabase(force = false): Promise<void> {
     if (!isSupabaseConfigured()) return;
     const now = Date.now();
-    if (!force && now - this.lastAllUsersHydratedAt < 20_000) return;
+    if (!force && now - this.lastAllUsersHydratedAt < 45_000) return;
     if (this.inFlightAllUsersHydration) {
+      if (!force && this.lastAllUsersHydratedAt > 0) return;
       await this.inFlightAllUsersHydration;
       return;
     }
@@ -405,19 +409,20 @@ class PremiumStore {
       this.inFlightAllUsersHydration = null;
     });
     this.inFlightAllUsersHydration = work;
-    await work;
+    if (force || this.lastAllUsersHydratedAt === 0) {
+      await work;
+    }
   }
 
   public async ensureUserHydrated(userId: string | null | undefined, force = false): Promise<void> {
     if (!userId || !isSupabaseConfigured()) return;
     const now = Date.now();
-    if (!force) {
-      const last = this.hydratedUsers.get(userId) ?? 0;
-      if (now - last < 45_000) return;
-    }
+    const last = this.hydratedUsers.get(userId) ?? 0;
+    if (!force && now - last < 60_000) return;
 
     const existing = this.inFlightHydrations.get(userId);
     if (existing) {
+      if (!force && last > 0) return;
       await existing;
       return;
     }
@@ -487,7 +492,9 @@ class PremiumStore {
     });
 
     this.inFlightHydrations.set(userId, work);
-    await work;
+    if (force || last === 0) {
+      await work;
+    }
   }
 
   private async persistUserSubscriptions(userId: string): Promise<void> {

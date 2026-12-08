@@ -61,7 +61,7 @@ export function ReferAndEarnPage({
   };
 
   useEffect(() => {
-    void loadReferrals(true);
+    void loadReferrals(false);
   }, [user?.user_id]);
 
   async function copyText(text: string, key: 'link' | 'code') {

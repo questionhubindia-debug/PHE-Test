@@ -12,7 +12,7 @@ const inFlightLoads = new Map<string, Promise<unknown>>();
 
 const tokenProfileCache = new Map<string, { profile: Profile; expiresAt: number }>();
 const MAX_TOKEN_CACHE_ENTRIES = 500;
-const MAX_DATA_CACHE_ENTRIES = 250;
+const MAX_DATA_CACHE_ENTRIES = 500;
 
 export async function getOrSetCached<T>(
   key: string,
@@ -110,8 +110,13 @@ export function invalidateCachePrefix(prefix: string): void {
 export function invalidateCatalogCaches(examId?: string): void {
   invalidateCachePrefix('catalog:');
   invalidateCachePrefix('student:');
+  invalidateCachePrefix('attempt_review:');
   invalidateCachePrefix('admin:questions');
+  invalidateCachePrefix('admin:question_summary');
   invalidateCachePrefix('admin:exams');
+  invalidateCachePrefix('admin:exam_mapped_qids');
+  invalidateCachePrefix('admin:dashboard');
+  invalidateCachePrefix('admin:analytics');
   if (examId) {
     invalidateCacheKey(`exam_paper:${examId}`);
     invalidateCacheKey(`exam_keys:${examId}`);
@@ -124,6 +129,8 @@ export function invalidateCatalogCaches(examId?: string): void {
 export function invalidateAttemptCaches(userId?: string, examId?: string, attemptId?: string): void {
   invalidateCacheKey('catalog:all_exam_attempt_counts');
   invalidateCacheKey('admin:profiles_attempts');
+  invalidateCachePrefix('admin:dashboard');
+  invalidateCachePrefix('admin:analytics');
   if (userId) {
     invalidateCacheKey(`user_attempts:${userId}`);
   }
@@ -132,6 +139,7 @@ export function invalidateAttemptCaches(userId?: string, examId?: string, attemp
   }
   if (attemptId) {
     invalidateCacheKey(`attempt_header:${attemptId}`);
+    invalidateCacheKey(`attempt_review:${attemptId}`);
   }
 }
 

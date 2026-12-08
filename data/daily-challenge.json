@@ -1,0 +1,27 @@
+{
+  "submissions": [
+    {
+      "submission_id": "f5a128e1-b314-4428-b149-b0e27509b1de",
+      "user_id": "854b4ee1-3c4c-40a3-8335-c16c2629210b",
+      "display_name": "Khilesh",
+      "tier": "paid",
+      "date_ist": "2026-12-08",
+      "week_key": "2026-W50",
+      "quota_used": 20,
+      "total_questions": 20,
+      "attempted_count": 1,
+      "correct_count": 1,
+      "incorrect_count": 0,
+      "skipped_count": 19,
+      "accuracy_pct": 100,
+      "points_earned": 10,
+      "streak_bonus": 5,
+      "total_points_awarded": 15,
+      "time_taken_seconds": 16,
+      "answers": {
+        "55555555-5555-4555-8555-555555552003": "66666666-6666-4666-8666-666666662009"
+      },
+      "submitted_at": "2026-12-08T14:07:47.278Z"
+    }
+  ]
+}

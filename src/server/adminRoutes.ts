@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import { adminPhase3Store } from './adminPhase3Store.ts';
-import { invalidateCatalogCaches } from './cache.ts';
+import { getOrSetCached, invalidateCatalogCaches } from './cache.ts';
 import { dailyChallengeStore, getIstDateAndWeekInfo } from './dailyChallengeStore.ts';
 import { fetchGa4AnalyticsOverview, sanitizePropertyId } from './ga4Analytics.ts';
 import { feedbackStore } from './feedbackStore.ts';
@@ -271,81 +271,106 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         dailyChallengeStore.ensureHydrated(),
         feedbackStore.ensureHydrated(),
       ]);
-      const [questionsRaw, exams, profilesAndAttempts] = await Promise.all([
-        listLiveQuestions(),
-        isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
-        isSupabaseConfigured()
-          ? supabaseStore.listAllProfilesAndAttempts()
-          : Promise.resolve(cbtStore.listAllProfilesAndAttempts()),
-      ]);
 
-      const enriched = questionsRaw.map(enrichQuestion);
-      const activeQuestions = enriched.filter((q) => q.status === 'approved' && q.is_active).length;
-      const draftOrPending = enriched.filter((q) => q.status === 'draft' || q.status === 'pending_review').length;
-      const missingExplanations = enriched.filter((q) => q.missing_explanation).length;
-      const pendingReview = enriched.filter((q) => q.status === 'pending_review').length;
-      const publishedExams = exams.filter((e) => e.is_published);
-      const publishedTests = publishedExams.length;
-      let freeTests = 0;
-      let paidTests = 0;
-      for (const ex of publishedExams) {
-        const meta = adminPhase3Store.getTestMeta(ex.exam_id, ex.is_published);
-        if (meta.is_paid) paidTests += 1;
-        else freeTests += 1;
-      }
-      const studentStats = buildDeduplicatedStudentStats(
-        profilesAndAttempts.profiles,
-        profilesAndAttempts.attempts
+      const summary = await getOrSetCached<AdminDashboardSummary>(
+        'admin:dashboard_summary',
+        30_000,
+        async () => {
+          const [questionSummaryRows, exams, profilesAndAttempts] = await Promise.all([
+            isSupabaseConfigured()
+              ? supabaseStore.getAdminQuestionSummaryRows()
+              : Promise.resolve(
+                  cbtStore.listAdminQuestions().map((q) => ({
+                    question_id: q.question_id,
+                    is_active: q.is_active,
+                    explanation: q.answer_key.explanation ?? '',
+                  }))
+                ),
+            isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
+            isSupabaseConfigured()
+              ? supabaseStore.listAllProfilesAndAttempts()
+              : Promise.resolve(cbtStore.listAllProfilesAndAttempts()),
+          ]);
+
+          let activeQuestions = 0;
+          let draftOrPending = 0;
+          let pendingReview = 0;
+          let missingExplanations = 0;
+
+          for (const q of questionSummaryRows) {
+            const meta = adminPhase3Store.getQuestionMeta(q.question_id, q.is_active);
+            const effStatus = !q.is_active && meta.status === 'approved' ? 'archived' : meta.status;
+            if (effStatus === 'approved' && q.is_active) activeQuestions += 1;
+            if (effStatus === 'draft' || effStatus === 'pending_review') draftOrPending += 1;
+            if (effStatus === 'pending_review') pendingReview += 1;
+            if ((q.explanation || '').trim().length < 10) missingExplanations += 1;
+          }
+
+          const publishedExams = exams.filter((e) => e.is_published);
+          const publishedTests = publishedExams.length;
+          let freeTests = 0;
+          let paidTests = 0;
+          for (const ex of publishedExams) {
+            const meta = adminPhase3Store.getTestMeta(ex.exam_id, ex.is_published);
+            if (meta.is_paid) paidTests += 1;
+            else freeTests += 1;
+          }
+          const studentStats = buildDeduplicatedStudentStats(
+            profilesAndAttempts.profiles,
+            profilesAndAttempts.attempts
+          );
+          const istInfo = getIstDateAndWeekInfo();
+          const dailySummary = dailyChallengeStore.getAdminDailySummary(istInfo.date_ist, istInfo.week_key);
+          const referralQuick = referralStore.getQuickSummary();
+          const referralConfig = referralStore.getConfig();
+
+          const profileById = new Map<string, Profile>();
+          for (const p of profilesAndAttempts.profiles) {
+            profileById.set(p.user_id, p);
+          }
+
+          const recentAttempts = profilesAndAttempts.attempts.slice(0, 8).map((a) => {
+            const student = profileById.get(a.user_id);
+            return {
+              ...a,
+              score: a.score !== null ? Number(a.score) : null,
+              student_name: student?.full_name ?? 'Unknown Student',
+              student_email: student?.email ?? '',
+              exam_name: a.exam_name,
+              total_marks: a.total_marks,
+            };
+          });
+
+          return {
+            totals: {
+              active_questions: activeQuestions,
+              draft_or_pending_questions: draftOrPending,
+              published_tests: publishedTests,
+              draft_tests: exams.length - publishedTests,
+              free_tests: freeTests,
+              paid_tests: paidTests,
+              registered_students: studentStats.uniqueRegisteredStudents,
+              students_attempted: studentStats.uniqueAttemptedStudents,
+              total_attempts: profilesAndAttempts.attempts.length,
+            },
+            content_health: {
+              missing_explanations: missingExplanations,
+              pending_review: pendingReview,
+            },
+            daily_challenge: dailySummary,
+            referral_stats: {
+              is_enabled: referralConfig.is_enabled,
+              ...referralQuick,
+            },
+            question_feedback: feedbackStore.getQuickSummary(),
+            recent_imports: adminPhase3Store.listJsonImports().slice(0, 8),
+            recent_activity: adminPhase3Store.listAuditLogs({ limit: 8 }),
+            recent_attempts: recentAttempts,
+            supabase_connected: isSupabaseConfigured(),
+          };
+        },
+        150_000
       );
-      const istInfo = getIstDateAndWeekInfo();
-      const dailySummary = dailyChallengeStore.getAdminDailySummary(istInfo.date_ist, istInfo.week_key);
-      const referralQuick = referralStore.getQuickSummary();
-      const referralConfig = referralStore.getConfig();
-
-      const profileById = new Map<string, Profile>();
-      for (const p of profilesAndAttempts.profiles) {
-        profileById.set(p.user_id, p);
-      }
-
-      const recentAttempts = profilesAndAttempts.attempts.slice(0, 8).map((a) => {
-        const student = profileById.get(a.user_id);
-        return {
-          ...a,
-          score: a.score !== null ? Number(a.score) : null,
-          student_name: student?.full_name ?? 'Unknown Student',
-          student_email: student?.email ?? '',
-          exam_name: a.exam_name,
-          total_marks: a.total_marks,
-        };
-      });
-
-      const summary: AdminDashboardSummary = {
-        totals: {
-          active_questions: activeQuestions,
-          draft_or_pending_questions: draftOrPending,
-          published_tests: publishedTests,
-          draft_tests: exams.length - publishedTests,
-          free_tests: freeTests,
-          paid_tests: paidTests,
-          registered_students: studentStats.uniqueRegisteredStudents,
-          students_attempted: studentStats.uniqueAttemptedStudents,
-          total_attempts: profilesAndAttempts.attempts.length,
-        },
-        content_health: {
-          missing_explanations: missingExplanations,
-          pending_review: pendingReview,
-        },
-        daily_challenge: dailySummary,
-        referral_stats: {
-          is_enabled: referralConfig.is_enabled,
-          ...referralQuick,
-        },
-        question_feedback: feedbackStore.getQuickSummary(),
-        recent_imports: adminPhase3Store.listJsonImports().slice(0, 8),
-        recent_activity: adminPhase3Store.listAuditLogs({ limit: 8 }),
-        recent_attempts: recentAttempts,
-        supabase_connected: isSupabaseConfigured(),
-      };
 
       const adminTier = adminPhase3Store.getAdminTier(req.user!.user_id);
       res.json({ summary, admin_tier: adminTier });
@@ -1328,27 +1353,28 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
   app.get('/api/admin/test-series', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     try {
       await adminPhase3Store.ensureHydrated();
-      const [exams, attemptCountsByExam] = await Promise.all([
+      const [exams, attemptCountsByExam, mappedQIdsByExam] = await Promise.all([
         isSupabaseConfigured() ? supabaseStore.listExams(true) : Promise.resolve(cbtStore.listExams(true)),
         isSupabaseConfigured() ? supabaseStore.getAllExamAttemptCounts() : Promise.resolve<Record<string, number>>({}),
+        isSupabaseConfigured()
+          ? supabaseStore.getAllExamMappedQuestionIdsMap()
+          : Promise.resolve<Record<string, string[]>>({}),
       ]);
-      const enriched = await Promise.all(
-        exams.map(async (exam) => {
-          const question_ids = isSupabaseConfigured()
-            ? await supabaseStore.getExamMappedQuestionIds(exam.exam_id)
-            : cbtStore.getExamMappedQuestionIds(exam.exam_id);
-          const attempt_count = isSupabaseConfigured()
-            ? (attemptCountsByExam[exam.exam_id] ?? 0)
-            : cbtStore.getExamAttemptCount(exam.exam_id);
-          const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
-          return {
-            ...exam,
-            meta,
-            question_ids,
-            attempt_count,
-          };
-        })
-      );
+      const enriched = exams.map((exam) => {
+        const question_ids = isSupabaseConfigured()
+          ? (mappedQIdsByExam[exam.exam_id] ?? [])
+          : cbtStore.getExamMappedQuestionIds(exam.exam_id);
+        const attempt_count = isSupabaseConfigured()
+          ? (attemptCountsByExam[exam.exam_id] ?? 0)
+          : cbtStore.getExamAttemptCount(exam.exam_id);
+        const meta = adminPhase3Store.getTestMeta(exam.exam_id, exam.is_published);
+        return {
+          ...exam,
+          meta,
+          question_ids,
+          attempt_count,
+        };
+      });
       res.json({ tests: enriched });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load test series.' });
@@ -2195,7 +2221,14 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
 
   app.get('/api/admin/analytics/overview', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const snapshot = await buildPlatformAnalyticsSnapshot(req.query.days);
+      const daysParam = Number(req.query.days);
+      const safeDays = [7, 14, 30, 90].includes(daysParam) ? daysParam : 30;
+      const snapshot = await getOrSetCached(
+        `admin:analytics:${safeDays}`,
+        30_000,
+        () => buildPlatformAnalyticsSnapshot(safeDays),
+        180_000
+      );
       res.json(snapshot);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load analytics.' });

@@ -166,6 +166,7 @@ class QuestionFeedbackStore {
   private lastHydratedAt = 0;
   private inFlightHydration: Promise<void> | null = null;
   private sqlTableReady = false;
+  private legacyBlobChecked = false;
   private writeLock: Promise<void> = Promise.resolve();
 
   constructor() {
@@ -261,10 +262,13 @@ class QuestionFeedbackStore {
   public async ensureHydrated(force = false): Promise<void> {
     if (!isSupabaseConfigured()) return;
     const now = Date.now();
-    if (!force && now - this.lastHydratedAt < 20_000) return;
-    if (this.inFlightHydration) return this.inFlightHydration;
+    if (!force && now - this.lastHydratedAt < 45_000) return;
+    if (this.inFlightHydration) {
+      if (!force && this.lastHydratedAt > 0) return;
+      return this.inFlightHydration;
+    }
 
-    this.inFlightHydration = (async () => {
+    const work = (async () => {
       try {
         const sqlLoad = await supabaseStore.loadQuestionFeedbackRows();
         if (sqlLoad.tableReady) {
@@ -275,15 +279,24 @@ class QuestionFeedbackStore {
             if (norm.question_id) byId.set(norm.feedback_id, norm);
           }
 
-          // Merge any pre-migration blob/local records into the SQL table smoothly
-          const blob = await supabaseStore.loadGlobalConfigBlob<FeedbackPersistedState>(
-            'question-feedback-state.json'
-          );
+          // Merge any pre-migration blob/local records into the SQL table once per process
           const unsyncedRows: Array<Record<string, unknown>> = [];
-          for (const localItem of [...this.state.items, ...(blob?.items ?? []).map((x) => normalizeRecord(x as unknown as Record<string, unknown>))]) {
-            if (localItem.question_id && !byId.has(localItem.feedback_id)) {
-              byId.set(localItem.feedback_id, localItem);
-              unsyncedRows.push(localItem as unknown as Record<string, unknown>);
+          if (!this.legacyBlobChecked || force) {
+            this.legacyBlobChecked = true;
+            const blob = await supabaseStore.loadGlobalConfigBlob<FeedbackPersistedState>(
+              'question-feedback-state.json'
+            );
+            for (const localItem of [...this.state.items, ...(blob?.items ?? []).map((x) => normalizeRecord(x as unknown as Record<string, unknown>))]) {
+              if (localItem.question_id && !byId.has(localItem.feedback_id)) {
+                byId.set(localItem.feedback_id, localItem);
+                unsyncedRows.push(localItem as unknown as Record<string, unknown>);
+              }
+            }
+          } else {
+            for (const localItem of this.state.items) {
+              if (localItem.question_id && !byId.has(localItem.feedback_id)) {
+                byId.set(localItem.feedback_id, localItem);
+              }
             }
           }
           if (unsyncedRows.length > 0) {
@@ -325,7 +338,10 @@ class QuestionFeedbackStore {
       }
     })();
 
-    return this.inFlightHydration;
+    this.inFlightHydration = work;
+    if (force || this.lastHydratedAt === 0) {
+      return work;
+    }
   }
 
   private async resolveQuestionRecord(questionId: string): Promise<AdminQuestionRecord | null> {

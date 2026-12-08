@@ -13952,7 +13952,36 @@
   "admin_tiers": {
     "00000000-0000-4000-8000-000000000001": "super_admin"
   },
-  "audit_logs": [],
+  "audit_logs": [
+    {
+      "audit_id": "6947e38f-bc06-4be0-98d0-f4eac4c08268",
+      "actor_id": "00000000-0000-4000-8000-000000000001",
+      "actor_name": "Exam Administrator",
+      "actor_email": "admin@thephysicaleducation.in",
+      "action": "feedback.resolved_fixed",
+      "resource_type": "question_feedback",
+      "resource_id": "2237a48c-46fd-4172-b68b-f9ca9117e7fc",
+      "metadata": {
+        "question_id": "55555555-5555-4555-8555-555555552001",
+        "applied_live_fix": true
+      },
+      "created_at": "2026-12-08T13:09:02.478Z"
+    },
+    {
+      "audit_id": "45685064-1597-407b-915e-db9a7683ff3b",
+      "actor_id": "00000000-0000-4000-8000-000000000001",
+      "actor_name": "Exam Administrator",
+      "actor_email": "admin@thephysicaleducation.in",
+      "action": "question.fix_from_feedback",
+      "resource_type": "question",
+      "resource_id": "55555555-5555-4555-8555-555555552001",
+      "metadata": {
+        "feedback_id": "2237a48c-46fd-4172-b68b-f9ca9117e7fc",
+        "updated_correct_index": 2
+      },
+      "created_at": "2026-12-08T13:09:02.283Z"
+    }
+  ],
   "settings": {
     "platform_name": "PE CBT",
     "default_language": "English",

@@ -105,164 +105,178 @@ export function registerEngagementRoutes(app: Express): void {
         req.user ? premiumStore.ensureUserHydrated(req.user.user_id) : Promise.resolve(),
       ]);
 
-      const { exams, categories, activeQuestionsCount } = await loadPricingCatalogSummary();
-      const visibleCategories = adminPhase3Store.filterVisibleCategories(
-        adminPhase3Store.enrichCategories(categories)
+      const basePricing = await getOrSetCached(
+        'student:pricing_base',
+        60_000,
+        async () => {
+          const { exams, categories, activeQuestionsCount } = await loadPricingCatalogSummary();
+          const visibleCategories = adminPhase3Store.filterVisibleCategories(
+            adminPhase3Store.enrichCategories(categories)
+          );
+          const visibleCatIds = new Set(visibleCategories.map((c) => c.category_id));
+
+          const published = exams.filter((e) => {
+            const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
+            return e.is_published && meta.status === 'published' && visibleCatIds.has(e.category_id);
+          });
+
+          const paidTests = published.filter((e) => {
+            const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
+            return Boolean(meta.is_paid);
+          });
+          const freeTests = published.length - paidTests.length;
+
+          // Count UP TGT subfolders cleanly
+          const catById = new Map(visibleCategories.map((c) => [c.category_id, c]));
+          const topicWiseParent = visibleCategories.find((c) =>
+            /topic\s*wise/i.test(c.category_name)
+          );
+          const fullMockFolder = visibleCategories.find((c) =>
+            /full\s*mock/i.test(c.category_name)
+          );
+          const practiceSetFolder = visibleCategories.find((c) =>
+            /practice\s*set/i.test(c.category_name)
+          );
+          const topicSubfolders = topicWiseParent
+            ? visibleCategories.filter((c) => c.parent_category_id === topicWiseParent.category_id)
+            : [];
+          const topicSubIds = new Set([
+            ...(topicWiseParent ? [topicWiseParent.category_id] : []),
+            ...topicSubfolders.map((c) => c.category_id),
+          ]);
+
+          let topicWiseCount = 0;
+          let fullMockCount = 0;
+          let practiceSetCount = 0;
+          const singlePrices: number[] = [];
+
+          for (const e of published) {
+            const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
+            if (meta.is_paid && Number(meta.price_inr) > 0) {
+              singlePrices.push(Math.round(Number(meta.price_inr)));
+            }
+            if (topicSubIds.has(e.category_id)) {
+              topicWiseCount += 1;
+            } else if (fullMockFolder && e.category_id === fullMockFolder.category_id) {
+              fullMockCount += 1;
+            } else if (practiceSetFolder && e.category_id === practiceSetFolder.category_id) {
+              practiceSetCount += 1;
+            } else {
+              const catName = catById.get(e.category_id)?.category_name || '';
+              if (/full\s*mock/i.test(catName)) fullMockCount += 1;
+              else if (/practice/i.test(catName)) practiceSetCount += 1;
+              else topicWiseCount += 1;
+            }
+          }
+
+          const singleTestPrice = singlePrices.length > 0 ? Math.min(...singlePrices) : 21;
+          const upTgtPass = premiumStore.getPassConfig();
+          const allExamPass = premiumStore.getAllExamPassConfig();
+
+          const plans: PricingPlanSummary[] = [
+            {
+              plan_id: 'free',
+              short_name: 'Free Starter',
+              name: 'Free Starter Plan',
+              tagline:
+                'Start practicing bilingual Physical Education CBT tests and join the Weekly Leaderboard at ₹0.',
+              price_inr: 0,
+              mrp_inr: 0,
+              validity_days: null,
+              validity_label: 'Free Forever',
+              is_active: true,
+              daily_challenge_quota: FREE_DAILY_QUOTA,
+              exam_scope_label: `${freeTests} Free Sample Mocks + Practice MCQs`,
+              highlights: [
+                `Access all ${freeTests} free UP TGT sample mock tests`,
+                `Daily ${FREE_DAILY_QUOTA} Questions Challenge (EN + हिन्दी)`,
+                'Weekly Leaderboard rank & streak tracking',
+                'Instant post-submission score & bilingual explanations',
+                'Pay-per-test option (₹' + singleTestPrice + '/test) anytime',
+              ],
+              checkout_scope: 'free',
+            },
+            {
+              plan_id: 'up_tgt_pass',
+              short_name: 'UP TGT Pass',
+              name: upTgtPass.name,
+              tagline: upTgtPass.tagline,
+              price_inr: upTgtPass.price_inr,
+              mrp_inr: upTgtPass.mrp_inr,
+              validity_days: upTgtPass.validity_days,
+              validity_label: upTgtPass.validity_days ? `${upTgtPass.validity_days} Days Validity` : 'Lifetime Access',
+              is_active: upTgtPass.is_active,
+              is_popular: true,
+              daily_challenge_quota: PAID_DAILY_QUOTA,
+              exam_scope_label: `All ${published.length} UP TGT Tests (${topicWiseCount} Topic + ${fullMockCount} Full + ${practiceSetCount} Practice)`,
+              highlights: [
+                `Unlock all ${published.length} live UP TGT CBT tests (${activeQuestionsCount.toLocaleString('en-IN')}+ MCQs)`,
+                `All ${topicSubfolders.length || 8} Topic-Wise folders, Full Mock Tests & Practice Sets`,
+                `Daily ${PAID_DAILY_QUOTA} Questions Challenge (2x Free quota + 2x leaderboard potential)`,
+                'Verified +3 / -1 UP TGT negative-marking analytics',
+                'Bilingual English & हिन्दी switcher + Pause & Resume',
+              ],
+              checkout_scope: 'all_access',
+            },
+            {
+              plan_id: 'all_exam_pass',
+              short_name: 'All Exam Test Pass',
+              name: allExamPass.name,
+              tagline: allExamPass.tagline,
+              price_inr: allExamPass.price_inr,
+              mrp_inr: allExamPass.mrp_inr,
+              validity_days: allExamPass.validity_days,
+              validity_label: allExamPass.validity_days ? `${allExamPass.validity_days} Days Validity` : 'Lifetime Access',
+              is_active: allExamPass.is_active,
+              daily_challenge_quota: PAID_DAILY_QUOTA,
+              exam_scope_label: 'UP TGT + UP PGT, LT Grade, UGC NET, KVS/NVS/DSSSB/EMRS & B.P.Ed.',
+              highlights: [
+                'Everything inside UP TGT Complete Pass unlocked immediately',
+                'Automatic access to all new UP PGT, LT Grade & UGC NET Paper 2 series',
+                'Includes upcoming KVS, NVS, DSSSB PET, EMRS & RPSC PTI test folders',
+                `Daily ${PAID_DAILY_QUOTA} Questions Challenge (2x quota) & Pro Leaderboard badge`,
+                'Priority syllabus updates, full bilingual solutions & analytics',
+              ],
+              checkout_scope: 'all_access',
+            },
+          ];
+
+          return {
+            plans,
+            single_test_price_inr: singleTestPrice,
+            payments_configured: getCashfreeCredentials().configured,
+            catalog_stats: {
+              published_tests: published.length,
+              free_tests: freeTests,
+              paid_tests: paidTests.length,
+              topic_wise_tests: topicWiseCount,
+              full_mock_tests: fullMockCount,
+              practice_set_tests: practiceSetCount,
+              total_questions: activeQuestionsCount,
+              topic_subfolders: topicSubfolders.length || 8,
+            },
+          };
+        },
+        300_000
       );
-      const visibleCatIds = new Set(visibleCategories.map((c) => c.category_id));
 
-      const published = exams.filter((e) => {
-        const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
-        return e.is_published && meta.status === 'published' && visibleCatIds.has(e.category_id);
-      });
-
-      const paidTests = published.filter((e) => {
-        const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
-        return Boolean(meta.is_paid);
-      });
-      const freeTests = published.length - paidTests.length;
-
-      // Count UP TGT subfolders cleanly
-      const catById = new Map(visibleCategories.map((c) => [c.category_id, c]));
-      const topicWiseParent = visibleCategories.find((c) =>
-        /topic\s*wise/i.test(c.category_name)
-      );
-      const fullMockFolder = visibleCategories.find((c) =>
-        /full\s*mock/i.test(c.category_name)
-      );
-      const practiceSetFolder = visibleCategories.find((c) =>
-        /practice\s*set/i.test(c.category_name)
-      );
-      const topicSubfolders = topicWiseParent
-        ? visibleCategories.filter((c) => c.parent_category_id === topicWiseParent.category_id)
-        : [];
-      const topicSubIds = new Set([
-        ...(topicWiseParent ? [topicWiseParent.category_id] : []),
-        ...topicSubfolders.map((c) => c.category_id),
-      ]);
-
-      let topicWiseCount = 0;
-      let fullMockCount = 0;
-      let practiceSetCount = 0;
-      const singlePrices: number[] = [];
-
-      for (const e of published) {
-        const meta = adminPhase3Store.getTestMeta(e.exam_id, e.is_published);
-        if (meta.is_paid && Number(meta.price_inr) > 0) {
-          singlePrices.push(Math.round(Number(meta.price_inr)));
-        }
-        if (topicSubIds.has(e.category_id)) {
-          topicWiseCount += 1;
-        } else if (fullMockFolder && e.category_id === fullMockFolder.category_id) {
-          fullMockCount += 1;
-        } else if (practiceSetFolder && e.category_id === practiceSetFolder.category_id) {
-          practiceSetCount += 1;
-        } else {
-          const catName = catById.get(e.category_id)?.category_name || '';
-          if (/full\s*mock/i.test(catName)) fullMockCount += 1;
-          else if (/practice/i.test(catName)) practiceSetCount += 1;
-          else topicWiseCount += 1;
-        }
-      }
-
-      const singleTestPrice = singlePrices.length > 0 ? Math.min(...singlePrices) : 21;
-
-      const upTgtPass = premiumStore.getPassConfig();
-      const allExamPass = premiumStore.getAllExamPassConfig();
       const userSub = premiumStore.getUserPlanStatus(req.user ?? null);
-
-      const plans: PricingPlanSummary[] = [
-        {
-          plan_id: 'free',
-          short_name: 'Free Starter',
-          name: 'Free Starter Plan',
-          tagline:
-            'Start practicing bilingual Physical Education CBT tests and join the Weekly Leaderboard at ₹0.',
-          price_inr: 0,
-          mrp_inr: 0,
-          validity_days: null,
-          validity_label: 'Free Forever',
-          is_active: true,
-          daily_challenge_quota: FREE_DAILY_QUOTA,
-          exam_scope_label: `${freeTests} Free Sample Mocks + Practice MCQs`,
-          highlights: [
-            `Access all ${freeTests} free UP TGT sample mock tests`,
-            `Daily ${FREE_DAILY_QUOTA} Questions Challenge (EN + हिन्दी)`,
-            'Weekly Leaderboard rank & streak tracking',
-            'Instant post-submission score & bilingual explanations',
-            'Pay-per-test option (₹' + singleTestPrice + '/test) anytime',
-          ],
-          checkout_scope: 'free',
-        },
-        {
-          plan_id: 'up_tgt_pass',
-          short_name: 'UP TGT Pass',
-          name: upTgtPass.name,
-          tagline: upTgtPass.tagline,
-          price_inr: upTgtPass.price_inr,
-          mrp_inr: upTgtPass.mrp_inr,
-          validity_days: upTgtPass.validity_days,
-          validity_label: upTgtPass.validity_days ? `${upTgtPass.validity_days} Days Validity` : 'Lifetime Access',
-          is_active: upTgtPass.is_active,
-          is_popular: true,
-          daily_challenge_quota: PAID_DAILY_QUOTA,
-          exam_scope_label: `All ${published.length} UP TGT Tests (${topicWiseCount} Topic + ${fullMockCount} Full + ${practiceSetCount} Practice)`,
-          highlights: [
-            `Unlock all ${published.length} live UP TGT CBT tests (${activeQuestionsCount.toLocaleString('en-IN')}+ MCQs)`,
-            `All ${topicSubfolders.length || 8} Topic-Wise folders, Full Mock Tests & Practice Sets`,
-            `Daily ${PAID_DAILY_QUOTA} Questions Challenge (2x Free quota + 2x leaderboard potential)`,
-            'Verified +3 / -1 UP TGT negative-marking analytics',
-            'Bilingual English & हिन्दी switcher + Pause & Resume',
-          ],
-          checkout_scope: 'all_access',
-        },
-        {
-          plan_id: 'all_exam_pass',
-          short_name: 'All Exam Test Pass',
-          name: allExamPass.name,
-          tagline: allExamPass.tagline,
-          price_inr: allExamPass.price_inr,
-          mrp_inr: allExamPass.mrp_inr,
-          validity_days: allExamPass.validity_days,
-          validity_label: allExamPass.validity_days ? `${allExamPass.validity_days} Days Validity` : 'Lifetime Access',
-          is_active: allExamPass.is_active,
-          daily_challenge_quota: PAID_DAILY_QUOTA,
-          exam_scope_label: 'UP TGT + UP PGT, LT Grade, UGC NET, KVS/NVS/DSSSB/EMRS & B.P.Ed.',
-          highlights: [
-            'Everything inside UP TGT Complete Pass unlocked immediately',
-            'Automatic access to all new UP PGT, LT Grade & UGC NET Paper 2 series',
-            'Includes upcoming KVS, NVS, DSSSB PET, EMRS & RPSC PTI test folders',
-            `Daily ${PAID_DAILY_QUOTA} Questions Challenge (2x quota) & Pro Leaderboard badge`,
-            'Priority syllabus updates, full bilingual solutions & analytics',
-          ],
-          checkout_scope: 'all_access',
-        },
-      ];
+      const referralConfig = referralStore.getConfig();
 
       const payload: StudentPricingPayload = {
-        plans,
-        single_test_price_inr: singleTestPrice,
-        payments_configured: getCashfreeCredentials().configured,
-        catalog_stats: {
-          published_tests: published.length,
-          free_tests: freeTests,
-          paid_tests: paidTests.length,
-          topic_wise_tests: topicWiseCount,
-          full_mock_tests: fullMockCount,
-          practice_set_tests: practiceSetCount,
-          total_questions: activeQuestionsCount,
-          topic_subfolders: topicSubfolders.length || 8,
-        },
+        ...basePricing,
         user_subscription: {
           ...userSub,
           coin_balance: req.user ? referralStore.getWalletBalance(req.user.user_id) : 0,
           allow_partial_coin_discount:
-            referralStore.getConfig().is_enabled &&
-            referralStore.getConfig().allow_partial_coin_discount,
+            referralConfig.is_enabled && referralConfig.allow_partial_coin_discount,
         },
       };
 
-      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader(
+        'Cache-Control',
+        req.user ? 'private, no-store' : 'public, s-maxage=30, stale-while-revalidate=180'
+      );
       res.json(payload);
     } catch {
       res.status(500).json({ error: 'Unable to load pricing plans right now.' });

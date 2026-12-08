@@ -182,8 +182,9 @@ class AdminPhase3Store {
   public async ensureHydrated(force = false): Promise<void> {
     if (!isSupabaseConfigured()) return;
     const now = Date.now();
-    if (!force && now - this.lastHydratedAt < 20_000) return;
+    if (!force && now - this.lastHydratedAt < 45_000) return;
     if (this.inFlightHydration) {
+      if (!force && this.lastHydratedAt > 0) return;
       await this.inFlightHydration;
       return;
     }
@@ -310,7 +311,9 @@ class AdminPhase3Store {
       this.inFlightHydration = null;
     });
     this.inFlightHydration = work;
-    await work;
+    if (force || this.lastHydratedAt === 0) {
+      await work;
+    }
   }
 
   public async flushRemoteConfig(): Promise<void> {

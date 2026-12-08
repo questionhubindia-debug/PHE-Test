@@ -10,6 +10,9 @@ import {
   resolveServerSeo,
 } from './src/server/seoHead.ts';
 import { isSupabaseConfigured, supabaseStore } from './src/server/supabaseStore.ts';
+import { adminPhase3Store } from './src/server/adminPhase3Store.ts';
+import { feedbackStore } from './src/server/feedbackStore.ts';
+import { premiumStore } from './src/server/premiumStore.ts';
 import { referralStore } from './src/server/referralStore.ts';
 import { warmDailyChallengeCache } from './src/server/engagementRoutes.ts';
 
@@ -91,17 +94,26 @@ async function startServer(): Promise<void> {
     const modeLabel = isSupabaseConfigured() ? 'Supabase PostgreSQL' : 'Local Fallback';
     console.log(`The Physical Education (thephysicaleducation.in) listening on http://0.0.0.0:${PORT} [${modeLabel}]`);
 
+    const warmAllStores = () => {
+      void Promise.allSettled([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureGlobalConfigHydrated(),
+        referralStore.ensureHydrated(),
+        feedbackStore.ensureHydrated(),
+        warmDailyChallengeCache(),
+      ]);
+      void referralStore.provisionMissingWalletsForAllUsers().catch(() => {});
+    };
+
     if (isSupabaseConfigured()) {
       void ensureSupabaseCatalogSynced()
         .catch(() => {})
         .finally(() => {
           void supabaseStore.warmHotCaches();
-          void warmDailyChallengeCache();
-          void referralStore.provisionMissingWalletsForAllUsers().catch(() => {});
+          warmAllStores();
         });
     } else {
-      void warmDailyChallengeCache();
-      void referralStore.provisionMissingWalletsForAllUsers().catch(() => {});
+      warmAllStores();
     }
   });
 }

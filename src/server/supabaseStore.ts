@@ -268,13 +268,35 @@ async function fetchAllRows<T>(
   fetchPage: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
   pageSize = 1000
 ): Promise<T[]> {
-  const all: T[] = [];
-  for (let offset = 0; offset < 50_000; offset += pageSize) {
-    const { data, error } = await fetchPage(offset, offset + pageSize - 1);
-    if (error) throw new Error(error.message);
-    const batch = (data ?? []) as T[];
-    all.push(...batch);
-    if (batch.length < pageSize) break;
+  const firstRes = await fetchPage(0, pageSize - 1);
+  if (firstRes.error) throw new Error(firstRes.error.message);
+  const firstBatch = (firstRes.data ?? []) as T[];
+  if (firstBatch.length < pageSize) {
+    return firstBatch;
+  }
+
+  const all: T[] = [...firstBatch];
+  const PARALLEL_BATCHES = 4;
+  for (let offset = pageSize; offset < 50_000; offset += pageSize * PARALLEL_BATCHES) {
+    const offsets = Array.from({ length: PARALLEL_BATCHES }, (_, idx) => offset + idx * pageSize).filter(
+      (start) => start < 50_000
+    );
+    const pages = await Promise.all(
+      offsets.map(async (start) => {
+        const { data, error } = await fetchPage(start, start + pageSize - 1);
+        if (error) throw new Error(error.message);
+        return (data ?? []) as T[];
+      })
+    );
+    let done = false;
+    for (const batch of pages) {
+      all.push(...batch);
+      if (batch.length < pageSize) {
+        done = true;
+        break;
+      }
+    }
+    if (done) break;
   }
   return all;
 }
@@ -1078,7 +1100,7 @@ export class SupabaseCbtStore {
   }
 
   public async listPracticeTopics(): Promise<Array<{ topic: string; count: number }>> {
-    return getOrSetCached('catalog:practice_topics', 45_000, async () => {
+    return getOrSetCached('catalog:practice_topics', 180_000, async () => {
       const client = getAdminClient();
       const rows = await fetchAllRows<{ topic: string }>((from, to) =>
         client.from('questions').select('topic').eq('is_active', true).order('question_id').range(from, to)
@@ -1091,18 +1113,18 @@ export class SupabaseCbtStore {
       return Array.from(counts.entries())
         .map(([topic, count]) => ({ topic, count }))
         .sort((a, b) => b.count - a.count);
-    });
+    }, 600_000);
   }
 
   // ---- Categories & Exams (Tables 2, 3, 4, 8) ----
 
   public async listCategories(): Promise<ExamCategory[]> {
-    return getOrSetCached('catalog:categories', 120_000, async () => {
+    return getOrSetCached('catalog:categories', 300_000, async () => {
       const client = getAdminClient();
       const { data, error } = await client.from('exam_categories').select('*').order('category_name');
       if (error) throw new Error(error.message);
       return (data ?? []) as ExamCategory[];
-    });
+    }, 900_000);
   }
 
   public async createCategory(name: string, description: string): Promise<ExamCategory> {
@@ -1275,7 +1297,7 @@ export class SupabaseCbtStore {
 
   public async listExams(includeUnpublished: boolean): Promise<ExamCatalogItem[]> {
     if (!includeUnpublished) {
-      return getOrSetCached('catalog:exams_published', 30_000, async () => {
+      return getOrSetCached('catalog:exams_published', 120_000, async () => {
         const client = getAdminClient();
         const { data, error } = await client
           .from('exams')
@@ -1284,14 +1306,81 @@ export class SupabaseCbtStore {
           .order('created_at', { ascending: true });
         if (error) throw new Error(error.message);
         return this.buildExamCatalogItems((data ?? []) as Exam[]);
-      });
+      }, 600_000);
     }
-    return getOrSetCached('admin:exams_all', 30_000, async () => {
+    return getOrSetCached('admin:exams_all', 120_000, async () => {
       const client = getAdminClient();
       const { data, error } = await client.from('exams').select('*').order('created_at', { ascending: true });
       if (error) throw new Error(error.message);
       return this.buildExamCatalogItems((data ?? []) as Exam[]);
-    });
+    }, 600_000);
+  }
+
+  private async getExamSummaryMap(): Promise<
+    Map<
+      string,
+      {
+        exam_name: string;
+        category_name: string;
+        total_marks: number;
+        duration_minutes: number;
+        question_count: number;
+      }
+    >
+  > {
+    return getOrSetCached(
+      'catalog:exam_summary_map',
+      180_000,
+      async () => {
+        const client = getAdminClient();
+        const [categories, examsRes, mappings] = await Promise.all([
+          this.listCategories(),
+          client
+            .from('exams')
+            .select('exam_id, category_id, exam_name, duration_minutes, total_marks'),
+          fetchAllRows<{ exam_id: string }>((from, to) =>
+            client.from('exam_question_map').select('exam_id').order('exam_id').range(from, to)
+          ),
+        ]);
+        if (examsRes.error) throw new Error(examsRes.error.message);
+
+        const catMap = new Map<string, string>();
+        for (const c of categories) catMap.set(c.category_id, c.category_name);
+
+        const qCountByExam = new Map<string, number>();
+        for (const m of mappings) {
+          qCountByExam.set(m.exam_id, (qCountByExam.get(m.exam_id) ?? 0) + 1);
+        }
+
+        const map = new Map<
+          string,
+          {
+            exam_name: string;
+            category_name: string;
+            total_marks: number;
+            duration_minutes: number;
+            question_count: number;
+          }
+        >();
+        for (const ex of (examsRes.data ?? []) as Array<{
+          exam_id: string;
+          category_id: string;
+          exam_name: string;
+          duration_minutes: number;
+          total_marks: number;
+        }>) {
+          map.set(ex.exam_id, {
+            exam_name: ex.exam_name,
+            category_name: catMap.get(ex.category_id) ?? 'General',
+            total_marks: Number(ex.total_marks),
+            duration_minutes: Number(ex.duration_minutes),
+            question_count: qCountByExam.get(ex.exam_id) ?? 0,
+          });
+        }
+        return map;
+      },
+      600_000
+    );
   }
 
   // ---- Active Exam Session (NEVER reads Table 7: question_answer_key) ----
@@ -1759,45 +1848,53 @@ export class SupabaseCbtStore {
   }
 
   public async getAttemptReview(attemptId: string, userId: string, isAdmin: boolean): Promise<AttemptReviewPayload> {
-    const client = getAdminClient();
-    const [{ data: attemptRow }, { data: answersData }] = await Promise.all([
-      client.from('exam_attempts').select('*').eq('attempt_id', attemptId).maybeSingle(),
-      client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
-    ]);
-    if (!attemptRow) throw new Error('Attempt not found.');
-    const attempt = attemptRow as ExamAttempt;
-    if (!isAdmin && attempt.user_id !== userId) {
+    const cached = await getOrSetCached<{ owner_id: string; payload: AttemptReviewPayload }>(
+      `attempt_review:${attemptId}`,
+      180_000,
+      async () => {
+        const client = getAdminClient();
+        const [{ data: attemptRow }, { data: answersData }] = await Promise.all([
+          client.from('exam_attempts').select('*').eq('attempt_id', attemptId).maybeSingle(),
+          client.from('attempt_answers').select('*').eq('attempt_id', attemptId),
+        ]);
+        if (!attemptRow) throw new Error('Attempt not found.');
+        const attempt = attemptRow as ExamAttempt;
+        if (attempt.status !== 'submitted') {
+          throw new Error('Answer key review is locked until the exam attempt is submitted.');
+        }
+
+        const paper = await this.getCachedExamPaper(attempt.exam_id);
+        const qIds = paper.questions.map((q) => q.question_id);
+        const keyMap = await this.getCachedExamAnswerKeys(attempt.exam_id, qIds);
+
+        return {
+          owner_id: attempt.user_id,
+          payload: this.buildReviewPayload(attempt, paper, (answersData ?? []) as AttemptAnswer[], keyMap),
+        };
+      },
+      600_000
+    );
+
+    if (!isAdmin && cached.owner_id !== userId) {
       throw new Error('Forbidden: You can only view your own attempt review.');
     }
-    if (attempt.status !== 'submitted') {
-      throw new Error('Answer key review is locked until the exam attempt is submitted.');
-    }
-
-    const paper = await this.getCachedExamPaper(attempt.exam_id);
-    const qIds = paper.questions.map((q) => q.question_id);
-    const keyMap = await this.getCachedExamAnswerKeys(attempt.exam_id, qIds);
-
-    return this.buildReviewPayload(attempt, paper, (answersData ?? []) as AttemptAnswer[], keyMap);
+    return cached.payload;
   }
 
   public async listUserAttempts(userId: string): Promise<AttemptHistoryItem[]> {
-    return getOrSetCached<AttemptHistoryItem[]>(`user_attempts:${userId}`, 15_000, async () => {
+    return getOrSetCached<AttemptHistoryItem[]>(`user_attempts:${userId}`, 20_000, async () => {
       const client = getAdminClient();
-      const [{ data: attemptsData, error }, allExams] = await Promise.all([
-        client
-          .from('exam_attempts')
-          .select('*')
-          .eq('user_id', userId)
-          .order('started_at', { ascending: false }),
-        this.listExams(true),
-      ]);
+      const { data: attemptsData, error } = await client
+        .from('exam_attempts')
+        .select('*')
+        .eq('user_id', userId)
+        .order('started_at', { ascending: false });
       if (error) throw new Error(error.message);
 
       const attempts = (attemptsData ?? []) as ExamAttempt[];
       if (attempts.length === 0) return [];
 
-      const examMap = new Map<string, ExamCatalogItem>();
-      for (const item of allExams) examMap.set(item.exam_id, item);
+      const examMap = await this.getExamSummaryMap();
 
       return attempts.map((a) => {
         const ex = examMap.get(a.exam_id);
@@ -1811,7 +1908,7 @@ export class SupabaseCbtStore {
           question_count: ex?.question_count ?? 0,
         };
       });
-    });
+    }, 90_000);
   }
 
   // ---- Blueprint Counts & Admin Studio ----
@@ -1871,8 +1968,62 @@ export class SupabaseCbtStore {
     };
   }
 
+  public async getAdminQuestionSummaryRows(): Promise<
+    Array<{ question_id: string; is_active: boolean; explanation: string }>
+  > {
+    return getOrSetCached(
+      'admin:question_summary',
+      120_000,
+      async () => {
+        const client = getAdminClient();
+        const [questions, keys] = await Promise.all([
+          fetchAllRows<{ question_id: string; is_active: boolean }>((from, to) =>
+            client.from('questions').select('question_id, is_active').order('question_id').range(from, to)
+          ),
+          fetchAllRows<{ question_id: string; explanation: string }>((from, to) =>
+            client.from('question_answer_key').select('question_id, explanation').order('question_id').range(from, to)
+          ),
+        ]);
+        const expMap = new Map<string, string>();
+        for (const k of keys) expMap.set(k.question_id, k.explanation ?? '');
+        return questions.map((q) => ({
+          question_id: q.question_id,
+          is_active: q.is_active,
+          explanation: expMap.get(q.question_id) ?? '',
+        }));
+      },
+      600_000
+    );
+  }
+
+  public async getAllExamMappedQuestionIdsMap(): Promise<Record<string, string[]>> {
+    return getOrSetCached<Record<string, string[]>>(
+      'admin:exam_mapped_qids',
+      120_000,
+      async () => {
+        const client = getAdminClient();
+        const rows = await fetchAllRows<{ exam_id: string; question_id: string; question_number: number }>(
+          (from, to) =>
+            client
+              .from('exam_question_map')
+              .select('exam_id, question_id, question_number')
+              .order('exam_id')
+              .order('question_number')
+              .range(from, to)
+        );
+        const grouped: Record<string, string[]> = {};
+        for (const r of rows) {
+          if (!grouped[r.exam_id]) grouped[r.exam_id] = [];
+          grouped[r.exam_id].push(r.question_id);
+        }
+        return grouped;
+      },
+      600_000
+    );
+  }
+
   public async listAdminQuestions(): Promise<AdminQuestionRecord[]> {
-    return getOrSetCached<AdminQuestionRecord[]>('admin:questions_all', 30_000, async () => {
+    return getOrSetCached<AdminQuestionRecord[]>('admin:questions_all', 120_000, async () => {
       const client = getAdminClient();
       const [questions, optList, keys, mapList, exams] = await Promise.all([
         fetchAllRows<Question>((from, to) =>
@@ -1929,7 +2080,7 @@ export class SupabaseCbtStore {
           marks: Number(m.marks),
         })),
       }));
-    });
+    }, 600_000);
   }
 
   public async listActiveQuestionStubs(): Promise<Question[]> {
@@ -2268,7 +2419,7 @@ export class SupabaseCbtStore {
     profiles: Profile[];
     attempts: Array<ExamAttempt & { exam_name: string; total_marks: number }>;
   }> {
-    return getOrSetCached('admin:profiles_attempts', 15_000, async () => {
+    return getOrSetCached('admin:profiles_attempts', 30_000, async () => {
       const client = getAdminClient();
       const [profRes, attRes, examRes] = await Promise.all([
         client.from('profiles').select('*').order('created_at', { ascending: false }),
@@ -2297,11 +2448,11 @@ export class SupabaseCbtStore {
         profiles: (profRes.data ?? []) as Profile[],
         attempts,
       };
-    });
+    }, 180_000);
   }
 
   public async getAllExamAttemptCounts(): Promise<Record<string, number>> {
-    return getOrSetCached<Record<string, number>>('catalog:all_exam_attempt_counts', 45_000, async () => {
+    return getOrSetCached<Record<string, number>>('catalog:all_exam_attempt_counts', 120_000, async () => {
       const client = getAdminClient();
       try {
         const rows = await fetchAllRows<{ exam_id: string }>((from, to) =>
@@ -2315,7 +2466,7 @@ export class SupabaseCbtStore {
       } catch {
         return {};
       }
-    });
+    }, 300_000);
   }
 
   public async getExamAttemptCount(examId: string): Promise<number> {
@@ -2658,9 +2809,15 @@ export class SupabaseCbtStore {
     try {
       const [publishedExams] = await Promise.all([
         this.listExams(false),
+        this.listExams(true),
         this.listCategories(),
         this.listPracticeTopics(),
         this.getAllExamAttemptCounts(),
+        this.getExamSummaryMap(),
+        this.listActiveQuestionStubs(),
+        this.getAdminQuestionSummaryRows(),
+        this.getAllExamMappedQuestionIdsMap(),
+        this.listAllProfilesAndAttempts(),
       ]);
       // Pre-warm the top 3 published exam papers + answer keys so CBT start/submit is near-instant
       const topExams = publishedExams.slice(0, 3);

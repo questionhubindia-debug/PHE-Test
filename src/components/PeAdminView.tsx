@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useState, type ComponentType } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -16,17 +16,60 @@ import {
   Tag,
   Users,
 } from 'lucide-react';
-import { AdminAnalyticsModule } from './admin/AdminAnalyticsModule.tsx';
-import { AdminCategoriesModule } from './admin/AdminCategoriesModule.tsx';
-import { AdminCustomizationModule } from './admin/AdminCustomizationModule.tsx';
 import { AdminDashboardModule, type AdminModuleTab } from './admin/AdminDashboardAndTaxonomy.tsx';
-import { AdminFeedbackModule } from './admin/AdminFeedbackModule.tsx';
-import { AdminJsonUploadModule } from './admin/AdminJsonUploadModule.tsx';
-import { AdminStudentsModule } from './admin/AdminOperationsModules.tsx';
-import { AdminPremiumModule } from './admin/AdminPremiumModule.tsx';
-import { AdminQuestionBank } from './admin/AdminQuestionBank.tsx';
-import { AdminTestSeriesModule } from './admin/AdminTestSeriesModule.tsx';
+import { adminApi } from '../lib/adminApi.ts';
 import type { ExamCategory, Profile } from '../types/database.ts';
+
+const loadAdminAnalyticsModule = () => import('./admin/AdminAnalyticsModule.tsx');
+const loadAdminCategoriesModule = () => import('./admin/AdminCategoriesModule.tsx');
+const loadAdminCustomizationModule = () => import('./admin/AdminCustomizationModule.tsx');
+const loadAdminFeedbackModule = () => import('./admin/AdminFeedbackModule.tsx');
+const loadAdminJsonUploadModule = () => import('./admin/AdminJsonUploadModule.tsx');
+const loadAdminStudentsModule = () => import('./admin/AdminOperationsModules.tsx');
+const loadAdminPremiumModule = () => import('./admin/AdminPremiumModule.tsx');
+const loadAdminQuestionBank = () => import('./admin/AdminQuestionBank.tsx');
+const loadAdminTestSeriesModule = () => import('./admin/AdminTestSeriesModule.tsx');
+
+const AdminAnalyticsModule = lazy(() =>
+  loadAdminAnalyticsModule().then((m) => ({ default: m.AdminAnalyticsModule }))
+);
+const AdminCategoriesModule = lazy(() =>
+  loadAdminCategoriesModule().then((m) => ({ default: m.AdminCategoriesModule }))
+);
+const AdminCustomizationModule = lazy(() =>
+  loadAdminCustomizationModule().then((m) => ({ default: m.AdminCustomizationModule }))
+);
+const AdminFeedbackModule = lazy(() =>
+  loadAdminFeedbackModule().then((m) => ({ default: m.AdminFeedbackModule }))
+);
+const AdminJsonUploadModule = lazy(() =>
+  loadAdminJsonUploadModule().then((m) => ({ default: m.AdminJsonUploadModule }))
+);
+const AdminStudentsModule = lazy(() =>
+  loadAdminStudentsModule().then((m) => ({ default: m.AdminStudentsModule }))
+);
+const AdminPremiumModule = lazy(() =>
+  loadAdminPremiumModule().then((m) => ({ default: m.AdminPremiumModule }))
+);
+const AdminQuestionBank = lazy(() =>
+  loadAdminQuestionBank().then((m) => ({ default: m.AdminQuestionBank }))
+);
+const AdminTestSeriesModule = lazy(() =>
+  loadAdminTestSeriesModule().then((m) => ({ default: m.AdminTestSeriesModule }))
+);
+
+function AdminTabSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-24 animate-pulse rounded-2xl border border-[#E5E7EB] bg-white" />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-2xl border border-[#E5E7EB] bg-white" />
+    </div>
+  );
+}
 
 interface PeAdminViewProps {
   user: Profile | null;
@@ -62,6 +105,49 @@ export function PeAdminView({
 }: PeAdminViewProps) {
   const [activeTab, setActiveTab] = useState<AdminModuleTab>('dashboard');
   const [catalogView, setCatalogView] = useState<'tests' | 'questions'>('tests');
+
+  const prefetchAdminTab = useCallback((tabId: AdminModuleTab) => {
+    switch (tabId) {
+      case 'analytics':
+        void loadAdminAnalyticsModule();
+        void adminApi.getAnalyticsOverview(30).catch(() => {});
+        break;
+      case 'json_upload':
+        void loadAdminJsonUploadModule();
+        void adminApi.getJsonImportHistory().catch(() => {});
+        break;
+      case 'catalog':
+        void loadAdminTestSeriesModule();
+        void adminApi.listTestSeries().catch(() => {});
+        break;
+      case 'categories':
+        void loadAdminCategoriesModule();
+        void adminApi.listCategories().catch(() => {});
+        break;
+      case 'premium':
+        void loadAdminPremiumModule();
+        void adminApi.getPremiumOverview().catch(() => {});
+        break;
+      case 'referrals':
+        void loadAdminPremiumModule();
+        void adminApi.getReferralOverview().catch(() => {});
+        break;
+      case 'feedback':
+        void loadAdminFeedbackModule();
+        void adminApi.getQuestionFeedback().catch(() => {});
+        break;
+      case 'students':
+        void loadAdminStudentsModule();
+        void adminApi.listStudents().catch(() => {});
+        break;
+      case 'settings':
+        void loadAdminCustomizationModule();
+        void adminApi.getSettings().catch(() => {});
+        break;
+      default:
+        break;
+    }
+  }, []);
 
   if (!user || user.role !== 'admin') {
     return (
@@ -175,6 +261,8 @@ export function PeAdminView({
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
+            onMouseEnter={() => prefetchAdminTab('json_upload')}
+            onFocus={() => prefetchAdminTab('json_upload')}
             onClick={() => setActiveTab('json_upload')}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#6E1463] whitespace-nowrap shrink-0 cursor-pointer sm:px-4 sm:py-2.5"
           >
@@ -199,6 +287,8 @@ export function PeAdminView({
               type="button"
               role="tab"
               aria-selected={active}
+              onMouseEnter={() => prefetchAdminTab(tab.id)}
+              onFocus={() => prefetchAdminTab(tab.id)}
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer sm:px-3.5 ${
                 active
@@ -220,84 +310,90 @@ export function PeAdminView({
         />
       )}
 
-      {activeTab === 'analytics' && <AdminAnalyticsModule />}
+      {activeTab !== 'dashboard' && (
+        <Suspense fallback={<AdminTabSkeleton />}>
+          {activeTab === 'analytics' && <AdminAnalyticsModule />}
 
-      {activeTab === 'json_upload' && (
-        <AdminJsonUploadModule
-          categories={categories}
-          onCatalogChanged={onCatalogChanged}
-          onNotify={onNotify}
-        />
-      )}
-
-      {activeTab === 'catalog' && (
-        <div className="min-w-0 space-y-4">
-          <div className="flex w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-[#E5E7EB] bg-white p-1 sm:inline-flex sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setCatalogView('tests')}
-              className={`flex-1 rounded-md px-3.5 py-1.5 text-center text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer sm:flex-initial ${
-                catalogView === 'tests'
-                  ? 'bg-[#FDF2FA] text-[#8A1C7C]'
-                  : 'text-[#5F6368] hover:text-[#1A1D3D]'
-              }`}
-            >
-              Mock Tests
-            </button>
-            <button
-              type="button"
-              onClick={() => setCatalogView('questions')}
-              className={`flex-1 rounded-md px-3.5 py-1.5 text-center text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer sm:flex-initial ${
-                catalogView === 'questions'
-                  ? 'bg-[#FDF2FA] text-[#8A1C7C]'
-                  : 'text-[#5F6368] hover:text-[#1A1D3D]'
-              }`}
-            >
-              Question Bank
-            </button>
-          </div>
-
-          {catalogView === 'tests' ? (
-            <AdminTestSeriesModule
+          {activeTab === 'json_upload' && (
+            <AdminJsonUploadModule
               categories={categories}
               onCatalogChanged={onCatalogChanged}
               onNotify={onNotify}
             />
-          ) : (
-            <AdminQuestionBank onCatalogChanged={onCatalogChanged} onNotify={onNotify} />
           )}
-        </div>
-      )}
 
-      {activeTab === 'categories' && (
-        <AdminCategoriesModule
-          onCatalogChanged={onCatalogChanged}
-          onNotify={onNotify}
-        />
-      )}
+          {activeTab === 'catalog' && (
+            <div className="min-w-0 space-y-4">
+              <div className="flex w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-[#E5E7EB] bg-white p-1 sm:inline-flex sm:w-auto">
+                <button
+                  type="button"
+                  onMouseEnter={() => void loadAdminTestSeriesModule()}
+                  onClick={() => setCatalogView('tests')}
+                  className={`flex-1 rounded-md px-3.5 py-1.5 text-center text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer sm:flex-initial ${
+                    catalogView === 'tests'
+                      ? 'bg-[#FDF2FA] text-[#8A1C7C]'
+                      : 'text-[#5F6368] hover:text-[#1A1D3D]'
+                  }`}
+                >
+                  Mock Tests
+                </button>
+                <button
+                  type="button"
+                  onMouseEnter={() => void loadAdminQuestionBank()}
+                  onClick={() => setCatalogView('questions')}
+                  className={`flex-1 rounded-md px-3.5 py-1.5 text-center text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer sm:flex-initial ${
+                    catalogView === 'questions'
+                      ? 'bg-[#FDF2FA] text-[#8A1C7C]'
+                      : 'text-[#5F6368] hover:text-[#1A1D3D]'
+                  }`}
+                >
+                  Question Bank
+                </button>
+              </div>
 
-      {(activeTab === 'premium' || activeTab === 'referrals') && (
-        <AdminPremiumModule
-          initialSubTab={activeTab === 'referrals' ? 'referrals' : 'subscriptions'}
-          onCatalogChanged={onCatalogChanged}
-          onNotify={onNotify}
-        />
-      )}
+              {catalogView === 'tests' ? (
+                <AdminTestSeriesModule
+                  categories={categories}
+                  onCatalogChanged={onCatalogChanged}
+                  onNotify={onNotify}
+                />
+              ) : (
+                <AdminQuestionBank onCatalogChanged={onCatalogChanged} onNotify={onNotify} />
+              )}
+            </div>
+          )}
 
-      {activeTab === 'feedback' && (
-        <AdminFeedbackModule
-          onCatalogChanged={onCatalogChanged}
-          onNotify={onNotify}
-        />
-      )}
+          {activeTab === 'categories' && (
+            <AdminCategoriesModule
+              onCatalogChanged={onCatalogChanged}
+              onNotify={onNotify}
+            />
+          )}
 
-      {activeTab === 'students' && <AdminStudentsModule onNotify={onNotify} />}
+          {(activeTab === 'premium' || activeTab === 'referrals') && (
+            <AdminPremiumModule
+              initialSubTab={activeTab === 'referrals' ? 'referrals' : 'subscriptions'}
+              onCatalogChanged={onCatalogChanged}
+              onNotify={onNotify}
+            />
+          )}
 
-      {activeTab === 'settings' && (
-        <AdminCustomizationModule
-          onCatalogChanged={onCatalogChanged}
-          onNotify={onNotify}
-        />
+          {activeTab === 'feedback' && (
+            <AdminFeedbackModule
+              onCatalogChanged={onCatalogChanged}
+              onNotify={onNotify}
+            />
+          )}
+
+          {activeTab === 'students' && <AdminStudentsModule onNotify={onNotify} />}
+
+          {activeTab === 'settings' && (
+            <AdminCustomizationModule
+              onCatalogChanged={onCatalogChanged}
+              onNotify={onNotify}
+            />
+          )}
+        </Suspense>
       )}
     </section>
   );

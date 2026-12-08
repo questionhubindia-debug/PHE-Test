@@ -24,7 +24,15 @@ import type {
 } from '../types/admin.ts';
 import type { ExamAttempt, ExamCatalogItem, ExamCategory, Profile, QuestionDifficulty, QuestionType } from '../types/database.ts';
 
+const adminReadCache = new Map<string, { data: unknown; expiresAt: number; staleUntil: number }>();
+const adminInFlightGets = new Map<string, Promise<unknown>>();
+
+export function clearAdminReadCache(): void {
+  adminReadCache.clear();
+}
+
 async function adminRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> | undefined),
@@ -33,12 +41,69 @@ async function adminRequest<T>(path: string, options: RequestInit = {}): Promise
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
+  const response = await fetch(path, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    ...options,
+    headers,
+  });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(typeof payload?.error === 'string' ? payload.error : `Request failed (${response.status})`);
   }
+  if (method !== 'GET' && method !== 'HEAD') {
+    clearAdminReadCache();
+  }
   return payload as T;
+}
+
+async function cachedAdminGet<T>(path: string, ttlMs = 20_000): Promise<T> {
+  const token = getAuthToken() || 'anon';
+  const key = `${token.slice(-12)}:${path}`;
+  const now = Date.now();
+  const cached = adminReadCache.get(key);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.data as T;
+  }
+
+  if (cached && cached.staleUntil > now) {
+    if (!adminInFlightGets.has(key)) {
+      const bgWork = adminRequest<T>(path)
+        .then((data) => {
+          const ts = Date.now();
+          adminReadCache.set(key, { data, expiresAt: ts + ttlMs, staleUntil: ts + ttlMs * 4 });
+          return data;
+        })
+        .catch(() => cached.data as T)
+        .finally(() => {
+          adminInFlightGets.delete(key);
+        });
+      adminInFlightGets.set(key, bgWork);
+    }
+    return cached.data as T;
+  }
+
+  const pending = adminInFlightGets.get(key);
+  if (pending) {
+    return pending as Promise<T>;
+  }
+
+  const work = adminRequest<T>(path)
+    .then((data) => {
+      if (adminReadCache.size > 60) {
+        const first = adminReadCache.keys().next().value;
+        if (first !== undefined) adminReadCache.delete(first);
+      }
+      const ts = Date.now();
+      adminReadCache.set(key, { data, expiresAt: ts + ttlMs, staleUntil: ts + ttlMs * 4 });
+      return data;
+    })
+    .finally(() => {
+      adminInFlightGets.delete(key);
+    });
+  adminInFlightGets.set(key, work);
+  return work;
 }
 
 export interface AdminCategoryItem extends ExamCategory {
@@ -75,10 +140,10 @@ export interface AdminPremiumOverview {
 export const adminApi = {
   // Dashboard
   getDashboard: () =>
-    adminRequest<{ summary: AdminDashboardSummary; admin_tier: AdminPermissionRole }>('/api/admin/dashboard'),
+    cachedAdminGet<{ summary: AdminDashboardSummary; admin_tier: AdminPermissionRole }>('/api/admin/dashboard', 25_000),
 
   // Exam Categories
-  listCategories: () => adminRequest<{ categories: AdminCategoryItem[] }>('/api/admin/categories'),
+  listCategories: () => cachedAdminGet<{ categories: AdminCategoryItem[] }>('/api/admin/categories', 30_000),
   createCategory: (body: {
     category_name: string;
     description?: string;
@@ -131,7 +196,7 @@ export const adminApi = {
 
   // Subjects & Topics
   getSubjectsAndTopics: () =>
-    adminRequest<{ subjects: AdminSubject[]; topics: AdminTopic[] }>('/api/admin/subjects'),
+    cachedAdminGet<{ subjects: AdminSubject[]; topics: AdminTopic[] }>('/api/admin/subjects', 30_000),
   createSubject: (body: { name: string; description: string; display_order?: number }) =>
     adminRequest<{ subject: AdminSubject }>('/api/admin/subjects', { method: 'POST', body: JSON.stringify(body) }),
   updateSubject: (
@@ -175,13 +240,13 @@ export const adminApi = {
     if (params?.missing_explanation) qs.set('missing_explanation', 'true');
     if (params?.page) qs.set('page', String(params.page));
     if (params?.pageSize) qs.set('pageSize', String(params.pageSize));
-    return adminRequest<{
+    return cachedAdminGet<{
       total: number;
       page: number;
       pageSize: number;
       questions: EnrichedAdminQuestion[];
       all_count: number;
-    }>(`/api/admin/questions/bank?${qs.toString()}`);
+    }>(`/api/admin/questions/bank?${qs.toString()}`, 25_000);
   },
   createBankQuestion: (body: {
     question_text: string;
@@ -226,10 +291,10 @@ export const adminApi = {
       body: JSON.stringify(body),
     }),
   getJsonImportHistory: () =>
-    adminRequest<{ imports: JsonImportHistoryItem[] }>('/api/admin/import/history'),
+    cachedAdminGet<{ imports: JsonImportHistoryItem[] }>('/api/admin/import/history', 25_000),
 
   // Test Series Builder
-  listTestSeries: () => adminRequest<{ tests: AdminTestSeriesItem[] }>('/api/admin/test-series'),
+  listTestSeries: () => cachedAdminGet<{ tests: AdminTestSeriesItem[] }>('/api/admin/test-series', 25_000),
   createTestSeries: (body: Record<string, unknown>) =>
     adminRequest<{ test: AdminTestSeriesItem }>('/api/admin/test-series', {
       method: 'POST',
@@ -280,9 +345,9 @@ export const adminApi = {
     }>(`/api/admin/test-series/${examId}/preview`),
 
   // Students
-  listStudents: () => adminRequest<{ students: AdminStudentRecord[] }>('/api/admin/students'),
+  listStudents: () => cachedAdminGet<{ students: AdminStudentRecord[] }>('/api/admin/students', 25_000),
   getStudentDetail: (studentId: string) =>
-    adminRequest<{
+    cachedAdminGet<{
       profile: Profile;
       meta: { status: 'active' | 'suspended'; support_notes: string; updated_at: string };
       attempts: Array<ExamAttempt & { exam_name: string; total_marks: number }>;
@@ -297,7 +362,7 @@ export const adminApi = {
         referred_count: number;
         converted_count: number;
       } | null;
-    }>(`/api/admin/students/${studentId}`),
+    }>(`/api/admin/students/${studentId}`, 20_000),
   updateStudent: (
     studentId: string,
     body: { status?: 'active' | 'suspended'; support_notes?: string; admin_tier?: AdminPermissionRole }
@@ -308,7 +373,7 @@ export const adminApi = {
     ),
 
   // Platform Settings & Customization
-  getSettings: () => adminRequest<{ settings: PlatformSettings }>('/api/admin/settings'),
+  getSettings: () => cachedAdminGet<{ settings: PlatformSettings }>('/api/admin/settings', 30_000),
   updateSettings: (body: Partial<PlatformSettings>) =>
     adminRequest<{ settings: PlatformSettings }>('/api/admin/settings', {
       method: 'PATCH',
@@ -320,11 +385,11 @@ export const adminApi = {
     const qs = new URLSearchParams();
     if (params?.action) qs.set('action', params.action);
     if (params?.resource_type) qs.set('resource_type', params.resource_type);
-    return adminRequest<{ logs: AdminAuditLog[] }>(`/api/admin/audit-log?${qs.toString()}`);
+    return cachedAdminGet<{ logs: AdminAuditLog[] }>(`/api/admin/audit-log?${qs.toString()}`, 20_000);
   },
 
   // Premium, Coupons & Entitlements
-  getPremiumOverview: () => adminRequest<AdminPremiumOverview>('/api/admin/premium/overview'),
+  getPremiumOverview: () => cachedAdminGet<AdminPremiumOverview>('/api/admin/premium/overview', 25_000),
   updatePassConfig: (
     body: Partial<{
       name: string;
@@ -398,7 +463,7 @@ export const adminApi = {
 
   // Analytics & Google Analytics Data API
   getAnalyticsOverview: (days: 7 | 14 | 30 | 90 = 30) =>
-    adminRequest<AdminAnalyticsOverviewPayload>(`/api/admin/analytics/overview?days=${days}`),
+    cachedAdminGet<AdminAnalyticsOverviewPayload>(`/api/admin/analytics/overview?days=${days}`, 30_000),
   checkGa4Connection: (body: { property_id?: string; days?: 7 | 14 | 30 | 90 }) =>
     adminRequest<AdminAnalyticsOverviewPayload>('/api/admin/analytics/check', {
       method: 'POST',
@@ -407,7 +472,7 @@ export const adminApi = {
 
   // Refer & Earn Coins Program
   getReferralOverview: () =>
-    adminRequest<AdminReferralOverviewPayload>('/api/admin/referrals/overview'),
+    cachedAdminGet<AdminReferralOverviewPayload>('/api/admin/referrals/overview', 25_000),
   updateReferralConfig: (body: Partial<AdminReferralOverviewPayload['config']>) =>
     adminRequest<{ config: AdminReferralOverviewPayload['config'] }>('/api/admin/referrals/config', {
       method: 'PATCH',
@@ -436,8 +501,9 @@ export const adminApi = {
     if (params?.status) qs.set('status', params.status);
     if (params?.search) qs.set('search', params.search);
     const query = qs.toString();
-    return adminRequest<AdminQuestionFeedbackOverview>(
-      `/api/admin/feedback${query ? `?${query}` : ''}`
+    return cachedAdminGet<AdminQuestionFeedbackOverview>(
+      `/api/admin/feedback${query ? `?${query}` : ''}`,
+      20_000
     );
   },
   updateQuestionFeedback: (

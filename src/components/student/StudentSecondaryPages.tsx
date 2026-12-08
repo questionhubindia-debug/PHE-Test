@@ -21,6 +21,7 @@ import {
   Sparkles,
   User as UserIcon,
 } from 'lucide-react';
+import { api } from '../../lib/api.ts';
 import { studentApi } from '../../lib/studentApi.ts';
 import type { AttemptHistoryItem, AttemptReviewPayload, Profile } from '../../types/database.ts';
 import type {
@@ -238,7 +239,6 @@ export function StudentResultsPage({
   const [error, setError] = useState<string | null>(null);
 
   const loadResults = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const payload = await studentApi.getResults();
@@ -251,8 +251,9 @@ export function StudentResultsPage({
   }, []);
 
   useEffect(() => {
+    if (activeReview || loadingReview) return;
     void loadResults();
-  }, [loadResults, activeReview?.attempt.attempt_id]);
+  }, [loadResults, activeReview, loadingReview]);
 
   // Detailed post-submission analysis view
   if (activeReview || loadingReview) {
@@ -378,6 +379,8 @@ export function StudentResultsPage({
                 ) : att.review_allowed ? (
                   <button
                     type="button"
+                    onMouseEnter={() => void api.getAttemptReview(att.attempt_id).catch(() => {})}
+                    onFocus={() => void api.getAttemptReview(att.attempt_id).catch(() => {})}
                     onClick={() => onSelectAttemptReview(att.attempt_id)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[#F3D1EC] bg-[#FDF2FA] px-4 py-2 text-xs font-semibold text-[#8A1C7C] hover:bg-[#8A1C7C] hover:text-white"
                   >

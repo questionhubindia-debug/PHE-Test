@@ -45,6 +45,7 @@ export function getInitials(name?: string | null): string {
 export function CrawlLink({
   href,
   onNavigate,
+  onPrefetch,
   className,
   title,
   tabIndex,
@@ -52,6 +53,7 @@ export function CrawlLink({
 }: {
   href: string;
   onNavigate: (path: string) => void;
+  onPrefetch?: (path: string) => void;
   className?: string;
   title?: string;
   tabIndex?: number;
@@ -64,7 +66,15 @@ export function CrawlLink({
     }
   }
   return (
-    <a href={href} title={title} tabIndex={tabIndex} onClick={handleClick} className={className}>
+    <a
+      href={href}
+      title={title}
+      tabIndex={tabIndex}
+      onMouseEnter={onPrefetch ? () => onPrefetch(href) : undefined}
+      onFocus={onPrefetch ? () => onPrefetch(href) : undefined}
+      onClick={handleClick}
+      className={className}
+    >
       {children}
     </a>
   );
@@ -153,11 +163,13 @@ export function StudentHeader({
   user,
   currentPath,
   onNavigate,
+  onPrefetch,
   onSignOut,
 }: {
   user: Profile | null;
   currentPath: string;
   onNavigate: (path: string) => void;
+  onPrefetch?: (path: string) => void;
   onSignOut: () => void;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -230,6 +242,7 @@ export function StudentHeader({
                   key={item.path}
                   href={item.path}
                   onNavigate={go}
+                  onPrefetch={onPrefetch}
                   className={`inline-flex items-center rounded-lg px-2 py-1.5 text-[12.5px] xl:px-2.5 xl:text-[13px] whitespace-nowrap shrink-0 transition ${
                     active
                       ? 'bg-[#FDF2FA] font-semibold text-[#8A1C7C]'
@@ -274,6 +287,7 @@ export function StudentHeader({
               <CrawlLink
                 href="/dashboard"
                 onNavigate={go}
+                onPrefetch={onPrefetch}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" />
@@ -282,6 +296,7 @@ export function StudentHeader({
               <CrawlLink
                 href="/profile"
                 onNavigate={go}
+                onPrefetch={onPrefetch}
                 title={user.full_name}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F3D1EC] bg-[#FDF2FA] text-xs font-bold text-[#8A1C7C] transition hover:border-[#8A1C7C] shrink-0"
               >
@@ -293,6 +308,7 @@ export function StudentHeader({
               <CrawlLink
                 href="/login"
                 onNavigate={go}
+                onPrefetch={onPrefetch}
                 className="rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#1A1D3D] transition hover:border-[#8A1C7C] hover:text-[#8A1C7C] whitespace-nowrap shrink-0"
               >
                 Login
@@ -300,6 +316,7 @@ export function StudentHeader({
               <CrawlLink
                 href="/register"
                 onNavigate={go}
+                onPrefetch={onPrefetch}
                 className="inline-flex items-center rounded-lg bg-[#8A1C7C] px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#6E1463] whitespace-nowrap shrink-0"
               >
                 <span>Register</span>
@@ -434,12 +451,14 @@ export function StudentWorkspaceShell({
   user,
   currentPath,
   onNavigate,
+  onPrefetch,
   onSignOut,
   children,
 }: {
   user: Profile | null;
   currentPath: string;
   onNavigate: (path: string) => void;
+  onPrefetch?: (path: string) => void;
   onSignOut: () => void;
   children: ReactNode;
 }) {
@@ -499,6 +518,7 @@ export function StudentWorkspaceShell({
                 key={item.path}
                 href={item.path}
                 onNavigate={go}
+                onPrefetch={onPrefetch}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-medium transition ${
                   active
                     ? 'bg-[#8A1C7C] text-white shadow-xs'
@@ -589,6 +609,7 @@ export function StudentWorkspaceShell({
               <CrawlLink
                 href="/admin"
                 onNavigate={go}
+                onPrefetch={onPrefetch}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE] whitespace-nowrap shrink-0"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -599,6 +620,7 @@ export function StudentWorkspaceShell({
             <CrawlLink
               href="/mock-tests"
               onNavigate={go}
+              onPrefetch={onPrefetch}
               title="Browse Mock Tests"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] px-3 py-1.5 text-xs font-medium text-[#4B5563] hover:border-[#F3D1EC] hover:bg-[#FDF2FA] hover:text-[#8A1C7C] whitespace-nowrap shrink-0"
             >

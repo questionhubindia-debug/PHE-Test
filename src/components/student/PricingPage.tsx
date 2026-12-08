@@ -117,7 +117,7 @@ export function PricingPage({
   };
 
   useEffect(() => {
-    void fetchPricing(true);
+    void fetchPricing(false);
   }, [user?.user_id]);
 
   function stopPolling() {

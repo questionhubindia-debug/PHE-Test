@@ -48,6 +48,60 @@ export function getAuthToken(): string | null {
   return inMemoryToken;
 }
 
+const apiReadCache = new Map<string, { data: unknown; expiresAt: number; staleUntil: number }>();
+const apiInFlightGets = new Map<string, Promise<unknown>>();
+
+export function clearApiReadCache(): void {
+  apiReadCache.clear();
+}
+
+async function cachedApiGet<T>(path: string, ttlMs = 15_000): Promise<T> {
+  const tokenKey = (inMemoryToken || 'anon').slice(-12);
+  const key = `${tokenKey}:${path}`;
+  const now = Date.now();
+  const cached = apiReadCache.get(key);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.data as T;
+  }
+
+  if (cached && cached.staleUntil > now) {
+    if (!apiInFlightGets.has(key)) {
+      const bgWork = request<T>(path)
+        .then((data) => {
+          const ts = Date.now();
+          apiReadCache.set(key, { data, expiresAt: ts + ttlMs, staleUntil: ts + ttlMs * 4 });
+          return data;
+        })
+        .catch(() => cached.data as T)
+        .finally(() => {
+          apiInFlightGets.delete(key);
+        });
+      apiInFlightGets.set(key, bgWork);
+    }
+    return cached.data as T;
+  }
+
+  const pending = apiInFlightGets.get(key);
+  if (pending) return pending as Promise<T>;
+
+  const work = request<T>(path)
+    .then((data) => {
+      if (apiReadCache.size > 40) {
+        const first = apiReadCache.keys().next().value;
+        if (first !== undefined) apiReadCache.delete(first);
+      }
+      const ts = Date.now();
+      apiReadCache.set(key, { data, expiresAt: ts + ttlMs, staleUntil: ts + ttlMs * 4 });
+      return data;
+    })
+    .finally(() => {
+      apiInFlightGets.delete(key);
+    });
+  apiInFlightGets.set(key, work);
+  return work;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -60,6 +114,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const response = await fetch(path, {
     credentials: 'same-origin',
+    cache: 'no-store',
     ...options,
     headers,
   });
@@ -113,7 +168,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ access_token }),
     }),
-  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  logout: () => {
+    clearApiReadCache();
+    return request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+  },
   getAuthProviders: () => request<AuthProvidersStatus>('/api/auth/providers'),
   getGoogleOAuthUrl: () => request<{ url: string; redirectTo: string }>('/api/auth/google/url'),
   getAdminStatus: () => request<AdminAuthStatus>('/api/auth/admin-status'),
@@ -132,22 +190,24 @@ export const api = {
   seedSupabaseCatalog: () => request<{ seeded: boolean; counts: TableRowCounts }>('/api/supabase/seed', { method: 'POST' }),
 
   // Catalog & Blueprint
-  getCategories: () => request<{ categories: ExamCategory[]; supabaseSchemaPending?: boolean }>('/api/categories'),
+  getCategories: () => cachedApiGet<{ categories: ExamCategory[]; supabaseSchemaPending?: boolean }>('/api/categories', 60_000),
   getExams: (all = false) =>
-    request<{ exams: ExamCatalogItem[]; supabaseSchemaPending?: boolean }>(`/api/exams${all ? '?all=true' : ''}`),
-  getPracticeTopics: () => request<{ topics: Array<{ topic: string; count: number }> }>('/api/practice/topics'),
+    cachedApiGet<{ exams: ExamCatalogItem[]; supabaseSchemaPending?: boolean }>(`/api/exams${all ? '?all=true' : ''}`, 30_000),
+  getPracticeTopics: () => cachedApiGet<{ topics: Array<{ topic: string; count: number }> }>('/api/practice/topics', 60_000),
   updateProfileName: (full_name: string) =>
     request<{ user: Profile }>('/api/profile', { method: 'PATCH', body: JSON.stringify({ full_name }) }),
   getBlueprintSummary: () => request<{ counts: TableRowCounts; mode?: string }>('/api/blueprint/summary'),
   getBlueprintSql: () => request<{ filename: string; sql: string }>('/api/blueprint/sql'),
 
   // Student CBT Attempts
-  listAttempts: () => request<{ attempts: AttemptHistoryItem[] }>('/api/attempts'),
-  startAttempt: (exam_id: string, force_new = false) =>
-    request<AttemptSessionPayload>('/api/attempts', {
+  listAttempts: () => cachedApiGet<{ attempts: AttemptHistoryItem[] }>('/api/attempts', 12_000),
+  startAttempt: (exam_id: string, force_new = false) => {
+    clearApiReadCache();
+    return request<AttemptSessionPayload>('/api/attempts', {
       method: 'POST',
       body: JSON.stringify({ exam_id, force_new }),
-    }),
+    });
+  },
   getAttemptSession: (attemptId: string) => request<AttemptSessionPayload>(`/api/attempts/${attemptId}`),
   saveAnswer: (
     attemptId: string,
@@ -157,9 +217,12 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(body),
     }),
-  submitAttempt: (attemptId: string) =>
-    request<AttemptReviewPayload>(`/api/attempts/${attemptId}/submit`, { method: 'POST' }),
-  getAttemptReview: (attemptId: string) => request<AttemptReviewPayload>(`/api/attempts/${attemptId}/review`),
+  submitAttempt: (attemptId: string) => {
+    clearApiReadCache();
+    return request<AttemptReviewPayload>(`/api/attempts/${attemptId}/submit`, { method: 'POST' });
+  },
+  getAttemptReview: (attemptId: string) =>
+    cachedApiGet<AttemptReviewPayload>(`/api/attempts/${attemptId}/review`, 90_000),
 
   // Admin Studio
   getAdminOverview: () => request<AdminOverviewPayload>('/api/admin/overview'),

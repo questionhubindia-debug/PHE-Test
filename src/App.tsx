@@ -5,7 +5,7 @@ import {
   StudentHeader,
   StudentWorkspaceShell,
 } from './components/student/StudentUiKit.tsx';
-import { api, getAuthToken, setAuthToken } from './lib/api.ts';
+import { api, clearApiReadCache, getAuthToken, setAuthToken } from './lib/api.ts';
 import { applyPageSeo, ROUTE_SEO } from './lib/seo.ts';
 import { clearStudentReadCache, safeRedirectPath, studentApi } from './lib/studentApi.ts';
 import type { LegalDocKind } from './components/student/PublicContentPages.tsx';
@@ -17,100 +17,95 @@ import type {
   Profile,
 } from './types/database.ts';
 
-const PublicHomePage = lazy(() =>
-  import('./components/student/PublicHomePage.tsx').then((m) => ({ default: m.PublicHomePage }))
-);
-const AuthModal = lazy(() =>
-  import('./components/AuthModal.tsx').then((m) => ({ default: m.AuthModal }))
-);
-const PeAdminView = lazy(() =>
-  import('./components/PeAdminView.tsx').then((m) => ({ default: m.PeAdminView }))
-);
-const CbtExamPage = lazy(() =>
-  import('./components/student/cbt/CbtExamPage.tsx').then((m) => ({ default: m.CbtExamPage }))
-);
-const LoginPage = lazy(() =>
-  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.LoginPage }))
-);
-const RegisterPage = lazy(() =>
-  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.RegisterPage }))
-);
+const loadPublicHomeModule = () => import('./components/student/PublicHomePage.tsx');
+const loadAuthModalModule = () => import('./components/AuthModal.tsx');
+const loadPeAdminModule = () => import('./components/PeAdminView.tsx');
+const loadCbtExamModule = () => import('./components/student/cbt/CbtExamPage.tsx');
+const loadStudentAuthModule = () => import('./components/student/StudentAuthPages.tsx');
+const loadStudentDashboardModule = () => import('./components/student/StudentDashboardPage.tsx');
+const loadStudentTestsModule = () => import('./components/student/StudentTestsPages.tsx');
+const loadStudentSecondaryModule = () => import('./components/student/StudentSecondaryPages.tsx');
+const loadStudentSubscriptionsModule = () => import('./components/student/StudentSubscriptionsPage.tsx');
+const loadStudentFeedbackModule = () => import('./components/student/QuestionFeedbackWidget.tsx');
+const loadPublicContentModule = () => import('./components/student/PublicContentPages.tsx');
+const loadPricingModule = () => import('./components/student/PricingPage.tsx');
+const loadDailyChallengeModule = () => import('./components/student/DailyChallengeAndLeaderboardPages.tsx');
+const loadReferAndEarnModule = () => import('./components/student/ReferAndEarnPage.tsx');
+
+const PublicHomePage = lazy(() => loadPublicHomeModule().then((m) => ({ default: m.PublicHomePage })));
+const AuthModal = lazy(() => loadAuthModalModule().then((m) => ({ default: m.AuthModal })));
+const PeAdminView = lazy(() => loadPeAdminModule().then((m) => ({ default: m.PeAdminView })));
+const CbtExamPage = lazy(() => loadCbtExamModule().then((m) => ({ default: m.CbtExamPage })));
+const LoginPage = lazy(() => loadStudentAuthModule().then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => loadStudentAuthModule().then((m) => ({ default: m.RegisterPage })));
 const ForgotPasswordPage = lazy(() =>
-  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.ForgotPasswordPage }))
+  loadStudentAuthModule().then((m) => ({ default: m.ForgotPasswordPage }))
 );
 const ResetPasswordPage = lazy(() =>
-  import('./components/student/StudentAuthPages.tsx').then((m) => ({ default: m.ResetPasswordPage }))
+  loadStudentAuthModule().then((m) => ({ default: m.ResetPasswordPage }))
 );
 const StudentDashboardPage = lazy(() =>
-  import('./components/student/StudentDashboardPage.tsx').then((m) => ({ default: m.StudentDashboardPage }))
+  loadStudentDashboardModule().then((m) => ({ default: m.StudentDashboardPage }))
 );
 const StudentTestSeriesPage = lazy(() =>
-  import('./components/student/StudentTestsPages.tsx').then((m) => ({ default: m.StudentTestSeriesPage }))
+  loadStudentTestsModule().then((m) => ({ default: m.StudentTestSeriesPage }))
 );
 const StudentTestDetailPage = lazy(() =>
-  import('./components/student/StudentTestsPages.tsx').then((m) => ({ default: m.StudentTestDetailPage }))
+  loadStudentTestsModule().then((m) => ({ default: m.StudentTestDetailPage }))
 );
 const StudentExamInstructionsPage = lazy(() =>
-  import('./components/student/StudentTestsPages.tsx').then((m) => ({
+  loadStudentTestsModule().then((m) => ({
     default: m.StudentExamInstructionsPage,
   }))
 );
 const StudentPracticePage = lazy(() =>
-  import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentPracticePage }))
+  loadStudentSecondaryModule().then((m) => ({ default: m.StudentPracticePage }))
 );
 const StudentResultsPage = lazy(() =>
-  import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentResultsPage }))
+  loadStudentSecondaryModule().then((m) => ({ default: m.StudentResultsPage }))
 );
 const StudentProfilePage = lazy(() =>
-  import('./components/student/StudentSecondaryPages.tsx').then((m) => ({ default: m.StudentProfilePage }))
+  loadStudentSecondaryModule().then((m) => ({ default: m.StudentProfilePage }))
 );
 const StudentSubscriptionsPage = lazy(() =>
-  import('./components/student/StudentSubscriptionsPage.tsx').then((m) => ({
+  loadStudentSubscriptionsModule().then((m) => ({
     default: m.StudentSubscriptionsPage,
   }))
 );
 const StudentFeedbackPage = lazy(() =>
-  import('./components/student/QuestionFeedbackWidget.tsx').then((m) => ({
+  loadStudentFeedbackModule().then((m) => ({
     default: m.StudentFeedbackPage,
   }))
 );
-const AboutUsPage = lazy(() =>
-  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.AboutUsPage }))
-);
+const AboutUsPage = lazy(() => loadPublicContentModule().then((m) => ({ default: m.AboutUsPage })));
 const PhysicalEducationExamsPage = lazy(() =>
-  import('./components/student/PublicContentPages.tsx').then((m) => ({
+  loadPublicContentModule().then((m) => ({
     default: m.PhysicalEducationExamsPage,
   }))
 );
 const PhysicalEducationIndiaPage = lazy(() =>
-  import('./components/student/PublicContentPages.tsx').then((m) => ({
+  loadPublicContentModule().then((m) => ({
     default: m.PhysicalEducationIndiaPage,
   }))
 );
-const ContactUsPage = lazy(() =>
-  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.ContactUsPage }))
-);
+const ContactUsPage = lazy(() => loadPublicContentModule().then((m) => ({ default: m.ContactUsPage })));
 const LegalDocumentPage = lazy(() =>
-  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.LegalDocumentPage }))
+  loadPublicContentModule().then((m) => ({ default: m.LegalDocumentPage }))
 );
-const NotFoundPage = lazy(() =>
-  import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.NotFoundPage }))
-);
-const PricingPage = lazy(() =>
-  import('./components/student/PricingPage.tsx').then((m) => ({ default: m.PricingPage }))
-);
+const NotFoundPage = lazy(() => loadPublicContentModule().then((m) => ({ default: m.NotFoundPage })));
+const PricingPage = lazy(() => loadPricingModule().then((m) => ({ default: m.PricingPage })));
 const DailyChallengePage = lazy(() =>
-  import('./components/student/DailyChallengeAndLeaderboardPages.tsx').then((m) => ({
+  loadDailyChallengeModule().then((m) => ({
     default: m.DailyChallengePage,
   }))
 );
 const WeeklyLeaderboardPage = lazy(() =>
-  import('./components/student/DailyChallengeAndLeaderboardPages.tsx').then((m) => ({
+  loadDailyChallengeModule().then((m) => ({
     default: m.WeeklyLeaderboardPage,
   }))
 );
 const ReferAndEarnPage = lazy(() =>
-  import('./components/student/ReferAndEarnPage.tsx').then((m) => ({
+  loadReferAndEarnModule().then((m) => ({
     default: m.ReferAndEarnPage,
   }))
 );
@@ -397,6 +392,81 @@ export default function App() {
     window.scrollTo(0, 0);
   }, []);
 
+  const prefetchRoute = useCallback(
+    (path: string) => {
+      const cleanPath = path.split('?')[0].replace(/\/+$/, '') || '/';
+      if (cleanPath === '/') {
+        void loadPublicHomeModule();
+        void studentApi.getPublicHome().catch(() => {});
+      } else if (cleanPath === '/mock-tests' || cleanPath.startsWith('/mock-tests/')) {
+        void loadStudentTestsModule();
+        if (cleanPath === '/mock-tests') {
+          void studentApi.getTests({ page: 1, pageSize: 12 }).catch(() => {});
+        }
+      } else if (cleanPath === '/daily-challenge') {
+        void loadDailyChallengeModule();
+        void studentApi.getDailyChallenge().catch(() => {});
+      } else if (cleanPath === '/leaderboard') {
+        void loadDailyChallengeModule();
+        void studentApi.getWeeklyLeaderboard().catch(() => {});
+      } else if (cleanPath === '/pricing') {
+        void loadPricingModule();
+        void studentApi.getPricing().catch(() => {});
+      } else if (cleanPath === '/refer') {
+        void loadReferAndEarnModule();
+        void studentApi.getReferrals().catch(() => {});
+      } else if (cleanPath === '/practice-questions') {
+        void loadStudentSecondaryModule();
+        void studentApi.getPractice().catch(() => {});
+      } else if (cleanPath === '/dashboard') {
+        void loadStudentDashboardModule();
+        if (user) void studentApi.getDashboard().catch(() => {});
+      } else if (cleanPath === '/results') {
+        void loadStudentSecondaryModule();
+        if (user) void studentApi.getResults().catch(() => {});
+      } else if (cleanPath === '/profile') {
+        void loadStudentSecondaryModule();
+        if (user) void studentApi.getProfile().catch(() => {});
+      } else if (cleanPath === '/subscriptions') {
+        void loadStudentSubscriptionsModule();
+        if (user) void studentApi.getEntitlements().catch(() => {});
+      } else if (cleanPath === '/feedback') {
+        void loadStudentFeedbackModule();
+        if (user) void studentApi.getMyQuestionFeedback({ includeQuestions: true }).catch(() => {});
+      } else if (cleanPath === '/login' || cleanPath === '/register') {
+        void loadStudentAuthModule();
+      } else if (cleanPath === '/admin') {
+        void loadPeAdminModule();
+      } else {
+        void loadPublicContentModule();
+      }
+    },
+    [user]
+  );
+
+  // Quietly warm top route chunks during browser idle time so switching pages feels instant
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const warmChunks = () => {
+      void loadStudentTestsModule();
+      void loadDailyChallengeModule();
+      void loadPricingModule();
+      if (user) {
+        void loadStudentSecondaryModule();
+        void loadStudentDashboardModule();
+      }
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(warmChunks, { timeout: 2500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmChunks, 1200);
+    return () => window.clearTimeout(timer);
+  }, [user]);
+
   // Automatically normalize legacy /student/* paths to clean canonical URLs
   useEffect(() => {
     if (route.canonicalRedirect) {
@@ -594,8 +664,11 @@ export default function App() {
       if (pushUrl) {
         navigate(`/results?attempt=${encodeURIComponent(attemptId)}`);
       }
+      if (attempts.length === 0) {
+        void loadAttempts();
+      }
       try {
-        const [review] = await Promise.all([api.getAttemptReview(attemptId), loadAttempts()]);
+        const review = await api.getAttemptReview(attemptId);
         setActiveReview(review);
       } catch (err) {
         notify(err instanceof Error ? err.message : 'Unable to load attempt review.');
@@ -604,7 +677,7 @@ export default function App() {
         setLoadingReview(false);
       }
     },
-    [navigate, loadAttempts, notify]
+    [attempts.length, navigate, loadAttempts, notify]
   );
 
   useEffect(() => {
@@ -642,6 +715,7 @@ export default function App() {
   const handleStudentAuthenticated = useCallback(
     async (authedUser: Profile, token: string, redirectTo: string) => {
       clearStudentReadCache();
+      clearApiReadCache();
       setAuthToken(token);
       setUser(authedUser);
       notify(`Welcome, ${authedUser.full_name}`);
@@ -655,6 +729,8 @@ export default function App() {
   const handleAdminAuthenticated = useCallback(
     (authedUser: Profile, token: string) => {
       clearStudentReadCache();
+      clearApiReadCache();
+      void import('./lib/adminApi.ts').then((m) => m.clearAdminReadCache()).catch(() => {});
       setAuthToken(token);
       setUser(authedUser);
       setAdminAuthModalOpen(false);
@@ -665,6 +741,8 @@ export default function App() {
 
   const handleSignOut = useCallback(() => {
     clearStudentReadCache();
+    clearApiReadCache();
+    void import('./lib/adminApi.ts').then((m) => m.clearAdminReadCache()).catch(() => {});
     prefetchedCbtSessionRef.current = null;
     setAuthToken(null);
     setUser(null);
@@ -866,6 +944,7 @@ export default function App() {
           user={user}
           currentPath={route.pathname}
           onNavigate={(p) => navigate(p)}
+          onPrefetch={prefetchRoute}
           onSignOut={handleSignOut}
         />
 
@@ -1006,6 +1085,7 @@ export default function App() {
         user={user}
         currentPath={route.pathname}
         onNavigate={(p) => navigate(p)}
+        onPrefetch={prefetchRoute}
         onSignOut={handleSignOut}
       >
         <Suspense fallback={<RouteFallback />}>
