@@ -19,9 +19,7 @@ interface StoredAttemptLifecycle {
   updated_at: string;
 }
 
-const DATA_DIR = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'kinesis-data')
-  : path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.join(os.tmpdir(), 'tpe-runtime-data');
 const LIFECYCLE_PATH = path.resolve(DATA_DIR, 'cbt-lifecycle.json');
 
 if (!LIFECYCLE_PATH.startsWith(DATA_DIR + path.sep)) {
@@ -56,7 +54,7 @@ class AttemptLifecycleStore {
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const tempPath = `${LIFECYCLE_PATH}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(this.records, null, 2), 'utf8');
+      fs.writeFileSync(tempPath, JSON.stringify(this.records), 'utf8');
       fs.renameSync(tempPath, LIFECYCLE_PATH);
     } catch {
       // Non-fatal in read-only sandboxes

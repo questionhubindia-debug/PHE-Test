@@ -53,14 +53,23 @@ interface PersistedData {
   catalog_reset_uptgt_subfolders_v5?: boolean;
 }
 
-const DATA_DIR = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'kinesis-data')
-  : path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.join(os.tmpdir(), 'tpe-runtime-data');
 const STORE_PATH = path.resolve(DATA_DIR, 'cbt-store.json');
 
 // Verify path confinement inside DATA_DIR
 if (!STORE_PATH.startsWith(DATA_DIR + path.sep)) {
   throw new Error('Invalid store file path resolution');
+}
+
+function isSupabaseEnvConfigured(): boolean {
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const key = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+  return Boolean(url && key);
 }
 
 // Runtime session signing secret: prefer SESSION_SECRET, else derive deterministically
@@ -352,7 +361,7 @@ class CbtStore {
 
   private loadInitialState(): PersistedData {
     try {
-      if (fs.existsSync(STORE_PATH)) {
+      if (!isSupabaseEnvConfigured() && fs.existsSync(STORE_PATH)) {
         const raw = fs.readFileSync(STORE_PATH, 'utf8');
         const parsed = JSON.parse(raw) as PersistedData;
         if (parsed?.db?.exams && Array.isArray(parsed.db.questions)) {
@@ -372,10 +381,11 @@ class CbtStore {
   }
 
   private persist(data: PersistedData = this.state): void {
+    if (isSupabaseEnvConfigured()) return;
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const tempPath = `${STORE_PATH}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf8');
+      fs.writeFileSync(tempPath, JSON.stringify(data), 'utf8');
       fs.renameSync(tempPath, STORE_PATH);
     } catch {
       // Non-fatal in read-only sandboxes; runtime state remains active in memory

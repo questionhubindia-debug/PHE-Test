@@ -63,9 +63,7 @@ interface ReferralPersistedState {
   processed_order_referral_bonuses: Record<string, number>;
 }
 
-const DATA_DIR = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'kinesis-data')
-  : path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.join(os.tmpdir(), 'tpe-runtime-data');
 const REFERRAL_FILE = path.resolve(DATA_DIR, 'referral-coins-state.json');
 
 if (!REFERRAL_FILE.startsWith(DATA_DIR + path.sep)) {
@@ -176,50 +174,53 @@ class ReferralStore {
 
   private load(): ReferralPersistedState {
     const defaults = buildDefaultState();
-    try {
-      if (fs.existsSync(REFERRAL_FILE)) {
-        const raw = fs.readFileSync(REFERRAL_FILE, 'utf8');
-        const parsed = JSON.parse(raw) as Partial<ReferralPersistedState>;
-        if (parsed && typeof parsed === 'object') {
-          return {
-            config: { ...defaults.config, ...(parsed.config ?? {}) },
-            wallets: parsed.wallets && typeof parsed.wallets === 'object' ? parsed.wallets : {},
-            code_to_user_id:
-              parsed.code_to_user_id && typeof parsed.code_to_user_id === 'object'
-                ? parsed.code_to_user_id
-                : {},
-            attributions: Array.isArray(parsed.attributions) ? parsed.attributions : [],
-            ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
-            ip_signup_events: Array.isArray(parsed.ip_signup_events) ? parsed.ip_signup_events : [],
-            processed_order_coin_debits:
-              parsed.processed_order_coin_debits && typeof parsed.processed_order_coin_debits === 'object'
-                ? parsed.processed_order_coin_debits
-                : {},
-            processed_order_referral_bonuses:
-              parsed.processed_order_referral_bonuses &&
-              typeof parsed.processed_order_referral_bonuses === 'object'
-                ? parsed.processed_order_referral_bonuses
-                : {},
-          };
+    if (!isSupabaseConfigured()) {
+      try {
+        if (fs.existsSync(REFERRAL_FILE)) {
+          const raw = fs.readFileSync(REFERRAL_FILE, 'utf8');
+          const parsed = JSON.parse(raw) as Partial<ReferralPersistedState>;
+          if (parsed && typeof parsed === 'object') {
+            return {
+              config: { ...defaults.config, ...(parsed.config ?? {}) },
+              wallets: parsed.wallets && typeof parsed.wallets === 'object' ? parsed.wallets : {},
+              code_to_user_id:
+                parsed.code_to_user_id && typeof parsed.code_to_user_id === 'object'
+                  ? parsed.code_to_user_id
+                  : {},
+              attributions: Array.isArray(parsed.attributions) ? parsed.attributions : [],
+              ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
+              ip_signup_events: Array.isArray(parsed.ip_signup_events) ? parsed.ip_signup_events : [],
+              processed_order_coin_debits:
+                parsed.processed_order_coin_debits && typeof parsed.processed_order_coin_debits === 'object'
+                  ? parsed.processed_order_coin_debits
+                  : {},
+              processed_order_referral_bonuses:
+                parsed.processed_order_referral_bonuses &&
+                typeof parsed.processed_order_referral_bonuses === 'object'
+                  ? parsed.processed_order_referral_bonuses
+                  : {},
+            };
+          }
         }
+      } catch {
+        // Fallback to defaults
       }
-    } catch {
-      // Fallback to defaults
     }
     return defaults;
   }
 
   private saveLocal(): void {
+    // Trim IP events older than 48h to keep state lean
+    const cutoff = Date.now() - 48 * 3_600_000;
+    this.state.ip_signup_events = this.state.ip_signup_events
+      .filter((e) => e.at >= cutoff)
+      .slice(-1000);
+    if (isSupabaseConfigured()) return;
     try {
       if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
       }
-      // Trim IP events older than 48h to keep blob lean
-      const cutoff = Date.now() - 48 * 3_600_000;
-      this.state.ip_signup_events = this.state.ip_signup_events
-        .filter((e) => e.at >= cutoff)
-        .slice(-1000);
-      fs.writeFileSync(REFERRAL_FILE, JSON.stringify(this.state, null, 2), 'utf8');
+      fs.writeFileSync(REFERRAL_FILE, JSON.stringify(this.state), 'utf8');
     } catch {
       // Non-fatal in serverless read-only environments
     }

@@ -29,9 +29,7 @@ interface PremiumPersistedState {
   pass_up_tgt_279?: boolean;
 }
 
-const DATA_DIR = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'kinesis-data')
-  : path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.join(os.tmpdir(), 'tpe-runtime-data');
 const PREMIUM_FILE = path.resolve(DATA_DIR, 'premium-store.json');
 
 if (!PREMIUM_FILE.startsWith(DATA_DIR + path.sep)) {
@@ -553,10 +551,11 @@ class PremiumStore {
   }
 
   private save(state = this.state): void {
+    if (isSupabaseConfigured()) return;
     try {
       if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
       const tmpFile = `${PREMIUM_FILE}.${process.pid}.tmp`;
-      fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf8');
+      fs.writeFileSync(tmpFile, JSON.stringify(state), 'utf8');
       fs.renameSync(tmpFile, PREMIUM_FILE);
     } catch {
       // Ignore write failures in read-only runtimes

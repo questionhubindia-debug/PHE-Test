@@ -46,11 +46,12 @@ import {
   TestCard,
 } from './StudentUiKit.tsx';
 
-import posterIndiaFirst from '../../assets/images/poster_india_first_cbt_1796553405514.jpg';
-import posterUpTgt from '../../assets/images/poster_up_tgt_pricing_1796553407457.jpg';
-import posterFreeMock from '../../assets/images/poster_free_125q_mock_1796553408513.jpg';
-import posterUgcNet from '../../assets/images/poster_ugc_net_paper2_1796553408502.jpg';
-import posterKvsNvs from '../../assets/images/poster_kvs_nvs_entrances_1796553409580.jpg';
+import posterFounderNis from '../../assets/images/poster_founder_nis_clean_1796753869760.jpg';
+import posterIndiaFirst from '../../assets/images/poster_india_first_founder_1796753814407.jpg';
+import posterUpTgt from '../../assets/images/poster_up_tgt_founder_1796753823277.jpg';
+import posterFreeMock from '../../assets/images/poster_free_mock_founder_1796753817547.jpg';
+import posterUgcNet from '../../assets/images/poster_ugc_net_founder_1796753829905.jpg';
+import posterKvsNvs from '../../assets/images/poster_kvs_nvs_founder_1796753831332.jpg';
 
 const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 const FREE_MOCK_CATEGORY_ID = '22222222-2222-4222-8222-222222222214';
@@ -185,11 +186,9 @@ export function PublicHomePage({
   const [error, setError] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [loadedSlides, setLoadedSlides] = useState<Record<number, boolean>>({ 0: true });
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [mobileQuickGroup, setMobileQuickGroup] = useState(0);
-  const [failedPosters, setFailedPosters] = useState<Record<string, boolean>>({});
 
   const loadHome = useCallback(async () => {
     setLoading(true);
@@ -288,33 +287,44 @@ export function PublicHomePage({
     return links;
   })();
 
+  const liveTotalTests = totalLiveTests > 0 ? totalLiveTests : 26;
+  const liveApprovedMcqs = approvedCount > 0 ? approvedCount : 1333;
+  const liveUpTgtTests = upTgtCount > 0 ? upTgtCount : liveTotalTests;
+  const liveFreeTestsCount = Math.max(freeTestsCount, allFreeTests.length, 4);
+  const liveTotalFreeQuestions = totalFreeQuestions > 0 ? totalFreeQuestions : 120;
+  const liveNinetyCount = featuredNinetyMock?.question_count ?? 90;
+  const liveTenSetCount = tenQuestionFreeSets.length > 0 ? tenQuestionFreeSets.length : 3;
+
   const heroSlides = [
     {
+      id: 'nis-patiala-conference',
+      tabLabel: '1. Founder · NS NIS Patiala',
+      gradient: 'from-[#141736] via-[#2E1A5B] to-[#8A1C7C]',
+      posterImage: posterFounderNis,
+      posterAlt:
+        'Founder Khilesh Sethiya at the NS NIS Patiala International Conference on Integrating Yoga with Sports Science for Peak Performance (SAI, Khelo India, Ministry of Youth Affairs and Sports, Fit India)',
+      eyebrow: 'Founder Khilesh Sethiya · NS NIS Patiala (SAI · Khelo India · Fit India)',
+      highlightTop: 'Founded by Khilesh Sethiya',
+      highlightAccent: 'Sports Science & Real CBT Platform',
+      subtitle:
+        `Led by Founder Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar, UGC NET Qualified) at NS NIS Patiala — practice ${liveTotalTests} live bilingual CBT mock tests & ${liveApprovedMcqs.toLocaleString('en-IN')}+ verified MCQs.`,
+      ctaLabel: 'Start Free CBT Mock Test',
+      ctaHref: leadFreeSetPath,
+      secondaryLabel: 'Meet Our Founder',
+      secondaryHref: '/about-us',
+    },
+    {
       id: 'india-first',
-      tabLabel: '1. India’s First',
+      tabLabel: '2. India’s 1st PE CBT',
       gradient: 'from-[#141736] via-[#4C1566] to-[#8A1C7C]',
       posterImage: posterIndiaFirst,
       posterAlt:
-        'Physical Education India — The Physical Education Real NTA CBT Mock Test Series poster with English & Hindi support',
-      eyebrow: 'Physical Education India · Real NTA CBT Platform · English & हिन्दी',
+        'India’s 1st Physical Education CBT Platform poster featuring Founder Khilesh Sethiya, 1,333+ verified bilingual MCQs, 26 live mock tests, and ₹279 All-Access Pass',
+      eyebrow: `Physical Education India · ${liveTotalTests} Live Tests · ${liveApprovedMcqs.toLocaleString('en-IN')}+ MCQs`,
       highlightTop: 'Physical Education India',
-      highlightAccent: 'Real CBT Mock Test Series',
+      highlightAccent: 'Real NTA CBT Mock Test Series',
       subtitle:
-        'India’s first dedicated Physical Education CBT test series platform — practice UP TGT (+3/-1), UGC NET, KVS, NVS, DSSSB, RPSC PTI & B.P.Ed./M.P.Ed. mocks in English & हिन्दी.',
-      cardTitle: 'Real CBT Exam Experience',
-      cardMeta: totalLiveTests > 0 ? `${totalLiveTests} Live Tests` : 'Real NTA CBT Format',
-      cardRows: [
-        {
-          label: 'Live Series',
-          value: totalLiveTests > 0 ? `${totalLiveTests} Active Mocks` : 'UP TGT Structured Series',
-        },
-        { label: 'Exam Interface', value: 'Real NTA CBT UI' },
-        {
-          label: 'Question Medium',
-          value: approvedCount > 0 ? `${approvedCount} Bilingual MCQs` : 'English & हिन्दी',
-        },
-        { label: 'Scoring Engine', value: 'Server-Verified' },
-      ],
+        `India’s first dedicated Physical Education CBT test series platform founded by Khilesh Sethiya — featuring ${liveTotalTests} live mock tests, ${liveApprovedMcqs.toLocaleString('en-IN')}+ bilingual MCQs, and daily coin rewards.`,
       ctaLabel: 'Start Real CBT Mock Test',
       ctaHref: freeMockPath,
       secondaryLabel: 'Explore All Test Series',
@@ -322,77 +332,50 @@ export function PublicHomePage({
     },
     {
       id: 'up-tgt',
-      tabLabel: '2. UP TGT (+3 / -1)',
+      tabLabel: '3. UP TGT ₹279 Offer',
       gradient: 'from-[#2B0C38] via-[#6E1463] to-[#9D174D]',
       posterImage: posterUpTgt,
       posterAlt:
-        'UP TGT Physical Education Mock Test Series poster featuring +3 / -1 official marking pattern, Topic Wise Tests, Full Mock Tests, and Practice Sets',
-      eyebrow: 'Primary Focus · UP TGT Physical Education Folder',
+        'UP TGT Physical Education Mock Test Series poster featuring Founder Khilesh Sethiya, +3 / -1 official marking pattern, ₹279 Offer Price (MRP ₹999), and Single Set Just ₹21',
+      eyebrow: `Realtime Catalog · ${liveUpTgtTests} Live UP TGT Tests · +3 / -1 Marking`,
       highlightTop: 'UP TGT Physical Education',
-      highlightAccent: 'Topic Wise · Full Mock · Practice Sets',
+      highlightAccent: 'All-Access ₹279 · Single Test ₹21',
       subtitle:
-        'Dedicated UP TGT folder built on the official +3 marks per question and -1 negative marking pattern — systematically structured into Topic Wise Tests, Full Mock Tests, and Practice Sets.',
-      cardTitle: 'UP TGT Test Series',
-      cardMeta: '₹999 MRP · ₹279 Offer',
-      cardRows: [
-        {
-          label: 'UP TGT Catalog',
-          value: upTgtCount > 0 ? `${upTgtCount} Published` : '3 Organized Folders',
-        },
-        { label: 'Subfolders', value: 'Topic · Full · Practice' },
-        { label: 'Marking Scheme', value: '+3 / -1 Pattern' },
-        { label: 'Unlock All UP TGT', value: 'Just ₹279' },
-      ],
-      ctaLabel: 'Open UP TGT Folder',
-      ctaHref: '/mock-tests?segment=up-tgt',
-      secondaryLabel: 'Browse All Subfolders',
-      secondaryHref: '/mock-tests',
+        `Unlock all ${liveUpTgtTests} UP TGT Physical Education bilingual CBT tests across Topic Wise, Full Mock, and Practice Set folders for ₹279 (MRP ₹999) or unlock any individual test for ₹21.`,
+      ctaLabel: 'Unlock UP TGT Pass (₹279)',
+      ctaHref: '/pricing',
+      secondaryLabel: 'Open UP TGT Folder',
+      secondaryHref: '/mock-tests?segment=up-tgt',
     },
     {
       id: 'free-mock',
-      tabLabel: '3. Free 125-Q Mock',
+      tabLabel: `4. Free ${liveNinetyCount}-Q + 10-Q Mocks`,
       gradient: 'from-[#1A1D3D] via-[#53175E] to-[#8A1C7C]',
       posterImage: posterFreeMock,
       posterAlt:
-        '125 Questions Free Mock Test poster featuring 120 minutes Real NTA CBT interface, instant English & Hindi switch, mark for review palette, and bilingual explanations',
-      eyebrow: 'All-India Bilingual CBT Mock · Free Access',
-      highlightTop: '125-Question Full-Length',
-      highlightAccent: 'Free Bilingual CBT Mock Test',
+        '90-Q Free UP TGT Mock + 3 Free 10-Q Practice Sets poster featuring Founder Khilesh Sethiya, 120+ free bilingual MCQs, and Real NTA CBT interface',
+      eyebrow: `Realtime Free Pack · ${liveFreeTestsCount} Free CBT Mock Tests (${liveTotalFreeQuestions} MCQs)`,
+      highlightTop: `${liveNinetyCount}-Q Free UP TGT Mock`,
+      highlightAccent: `+ ${liveTenSetCount} Free 10-Question Sets`,
       subtitle:
-        'Experience a complete 120-minute NTA-style Computer-Based Test with instant English & हिन्दी language switching, review palette, and detailed explanations.',
-      cardTitle: 'Live CBT Exam Blueprint',
-      cardMeta: 'Free Mock · Bilingual',
-      cardRows: [
-        { label: 'Total Questions', value: `${flagshipTest?.question_count ?? 125} MCQs` },
-        { label: 'Exam Duration', value: `${flagshipTest?.duration_minutes ?? 120} Minutes` },
-        { label: 'Marking Scheme', value: '+3 / -1' },
-        { label: 'Medium', value: 'English & हिन्दी' },
-      ],
-      ctaLabel: 'Attempt Mock Test Now',
-      ctaHref: freeMockPath,
-      secondaryLabel: 'Browse All Tests',
-      secondaryHref: '/mock-tests',
+        `Attempt ${liveFreeTestsCount} full NTA-format bilingual mock tests (${liveTotalFreeQuestions} verified MCQs) completely free with instant scorecard, bilingual explanations, and question feedback.`,
+      ctaLabel: 'Attempt Free Mock Now',
+      ctaHref: leadFreeSetPath,
+      secondaryLabel: 'View All Free Sets',
+      secondaryHref: '/mock-tests?pricing=free',
     },
     {
       id: 'ugc-net',
-      tabLabel: '4. UGC NET Paper 2',
+      tabLabel: '5. UGC NET Paper 2',
       gradient: 'from-[#101935] via-[#1E3A8A] to-[#2563EB]',
       posterImage: posterUgcNet,
       posterAlt:
-        'UGC NET & State SET Physical Education Paper 2 poster featuring all 10 units complete test series, anatomy, kinesiology, biomechanics, sports psychology, and instant analytics',
+        'UGC NET & State SET Physical Education Paper 2 poster featuring Founder Khilesh Sethiya (UGC NET Qualified), All 10 Units Complete Test Series, and ₹279 Full Pass',
       eyebrow: 'UGC NET & State SET · Paper 2 Physical Education',
       highlightTop: 'UGC NET Physical Education',
       highlightAccent: 'All 10 Units Structured Prep',
       subtitle:
-        'Master Anatomy, Exercise Physiology, Kinesiology, Biomechanics, Sports Psychology, Training Methods, and Test & Measurement with section analytics.',
-      cardTitle: 'Paper 2 Syllabus Highlights',
-      cardMeta: '10 Units · NTA Format',
-      cardRows: [
-        { label: 'Core Units', value: '10 Complete Units' },
-        { label: 'Exam Interface', value: 'Authentic NTA CBT' },
-        { label: 'Response Safety', value: 'Auto-Save & Resume' },
-        { label: 'Score Reports', value: 'Instant Explanations' },
-      ],
+        'Designed by UGC NET qualified Founder Khilesh Sethiya — master all 10 Paper 2 Physical Education units with authentic NTA CBT simulation and bilingual explanations.',
       ctaLabel: 'Read Exam & Syllabus Guide',
       ctaHref: '/physical-education-exams',
       secondaryLabel: 'Start Practice MCQs',
@@ -400,27 +383,16 @@ export function PublicHomePage({
     },
     {
       id: 'entrances-practice',
-      tabLabel: '5. KVS · NVS · B.P.Ed.',
+      tabLabel: '6. KVS · NVS · B.P.Ed.',
       gradient: 'from-[#0F2A2E] via-[#115E59] to-[#0F766E]',
       posterImage: posterKvsNvs,
       posterAlt:
-        'KVS, NVS, DSSSB, B.P.Ed. & M.P.Ed. topic-wise bilingual question bank poster featuring 1,333+ verified MCQs and free practice access',
+        'KVS, NVS, DSSSB, B.P.Ed. & M.P.Ed. topic-wise bilingual question bank poster featuring Founder Khilesh Sethiya, 1,333+ verified MCQs, daily challenge coins, and ₹279 Full Pass',
       eyebrow: 'KVS · NVS · DSSSB · B.P.Ed. & M.P.Ed. Entrances',
       highlightTop: 'Recruitment & Entrance Exams',
       highlightAccent: 'Topic-Wise Bilingual MCQ Bank',
       subtitle:
-        'Sharpen accuracy and speed for central & state Physical Education teacher recruitment and university entrance tests across India.',
-      cardTitle: 'Topic-Wise Question Bank',
-      cardMeta: 'Instant Answer Check',
-      cardRows: [
-        {
-          label: 'Question Bank',
-          value: approvedCount > 0 ? `${approvedCount}+ Verified` : 'Bilingual PE MCQs',
-        },
-        { label: 'Subject Coverage', value: `${data?.subjects.length ?? 4}+ Core Domains` },
-        { label: 'Practice Mode', value: 'Instant Answer Check' },
-        { label: 'Access', value: 'Free to Start' },
-      ],
+        `Sharpen accuracy across ${data?.subjects.length ?? 4}+ core Physical Education domains with ${liveApprovedMcqs.toLocaleString('en-IN')}+ verified bilingual questions, daily coin challenges, and affordable CBT mocks.`,
       ctaLabel: 'Open Practice Questions',
       ctaHref: '/practice-questions',
       secondaryLabel: 'Meet Our Founder',
@@ -434,6 +406,7 @@ export function PublicHomePage({
     '-translate-x-[200%]',
     '-translate-x-[300%]',
     '-translate-x-[400%]',
+    '-translate-x-[500%]',
   ] as const;
 
   const goToPrevSlide = useCallback(() => {
@@ -443,15 +416,6 @@ export function PublicHomePage({
   const goToNextSlide = useCallback(() => {
     setActiveSlide((prev) => (prev + 1) % heroSlides.length);
   }, [heroSlides.length]);
-
-  useEffect(() => {
-    setLoadedSlides((prev) => (prev[activeSlide] ? prev : { ...prev, [activeSlide]: true }));
-    const nextIdx = (activeSlide + 1) % heroSlides.length;
-    const warmTimer = window.setTimeout(() => {
-      setLoadedSlides((prev) => (prev[nextIdx] ? prev : { ...prev, [nextIdx]: true }));
-    }, 1800);
-    return () => window.clearTimeout(warmTimer);
-  }, [activeSlide, heroSlides.length]);
 
   useEffect(() => {
     if (carouselPaused) return;
@@ -589,7 +553,6 @@ export function PublicHomePage({
               {heroSlides.map((slide, idx) => {
                 const isActive = activeSlide === idx;
                 const HeadingTag = idx === 0 ? 'h1' : 'h2';
-                const posterFailed = Boolean(failedPosters[slide.id]);
                 return (
                   <div
                     key={slide.id}
@@ -642,7 +605,7 @@ export function PublicHomePage({
                         </div>
                       </div>
 
-                      {/* 16:9 YouTube-Thumbnail Promotional Poster Showcase (Primary Visual on Mobile & Desktop) */}
+                      {/* 16:9 Promotional Poster Showcase */}
                       <div className="order-1 min-w-0 lg:order-2 lg:col-span-7">
                         <CrawlLink
                           href={slide.ctaHref}
@@ -651,48 +614,17 @@ export function PublicHomePage({
                           className="group block overflow-hidden rounded-xl border border-white/20 bg-white shadow-[0_12px_32px_rgba(0,0,0,0.28)] transition duration-200 hover:border-[#FACC15] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]"
                         >
                           <div className="relative aspect-video w-full overflow-hidden bg-[#141736]">
-                            {!posterFailed && (idx === activeSlide || loadedSlides[idx]) ? (
-                              <img
-                                src={slide.posterImage}
-                                alt={slide.posterAlt}
-                                width={1376}
-                                height={768}
-                                decoding="async"
-                                fetchPriority={idx === 0 ? 'high' : 'low'}
-                                referrerPolicy="no-referrer"
-                                loading={idx === 0 ? 'eager' : 'lazy'}
-                                onError={() =>
-                                  setFailedPosters((prev) => ({ ...prev, [slide.id]: true }))
-                                }
-                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full flex-col justify-between bg-white p-5 text-[#1A1D3D] sm:p-7">
-                                <div>
-                                  <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#8A1C7C]">
-                                    {slide.cardTitle} · {slide.cardMeta}
-                                  </div>
-                                  <div className="mt-1.5 text-lg font-extrabold leading-tight sm:text-2xl">
-                                    {slide.highlightTop} — {slide.highlightAccent}
-                                  </div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-2">
-                                  {slide.cardRows.map((row) => (
-                                    <div
-                                      key={row.label}
-                                      className="rounded-lg border border-[#EAECEF] bg-[#F7F8FC] px-3 py-2"
-                                    >
-                                      <div className="text-[10.5px] font-medium text-[#6B7280]">
-                                        {row.label}
-                                      </div>
-                                      <div className="text-xs font-bold text-[#1A1D3D] tabular-nums sm:text-sm">
-                                        {row.value}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
+                            <img
+                              src={slide.posterImage}
+                              alt={slide.posterAlt}
+                              width={1376}
+                              height={768}
+                              decoding="async"
+                              fetchPriority={idx === 0 ? 'high' : 'low'}
+                              referrerPolicy="no-referrer"
+                              loading={idx === 0 ? 'eager' : 'lazy'}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+                            />
                           </div>
                         </CrawlLink>
                       </div>

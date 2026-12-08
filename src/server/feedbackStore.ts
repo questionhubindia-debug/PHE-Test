@@ -69,9 +69,7 @@ const VALID_STATUSES: QuestionFeedbackStatus[] = [
   'dismissed',
 ];
 
-const DATA_DIR = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'kinesis-data')
-  : path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.join(os.tmpdir(), 'tpe-runtime-data');
 const FEEDBACK_FILE = path.resolve(DATA_DIR, 'question-feedback-state.json');
 
 if (!FEEDBACK_FILE.startsWith(DATA_DIR + path.sep)) {
@@ -188,32 +186,35 @@ class QuestionFeedbackStore {
   }
 
   private loadLocal(): FeedbackPersistedState {
-    try {
-      if (!fs.existsSync(DATA_DIR)) {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
-      }
-      if (fs.existsSync(FEEDBACK_FILE)) {
-        const parsed = JSON.parse(fs.readFileSync(FEEDBACK_FILE, 'utf8')) as {
-          items?: Array<Record<string, unknown>>;
-        };
-        if (parsed && Array.isArray(parsed.items)) {
-          return {
-            items: parsed.items.map(normalizeRecord).filter((r) => Boolean(r.question_id)),
-          };
+    if (!isSupabaseConfigured()) {
+      try {
+        if (!fs.existsSync(DATA_DIR)) {
+          fs.mkdirSync(DATA_DIR, { recursive: true });
         }
+        if (fs.existsSync(FEEDBACK_FILE)) {
+          const parsed = JSON.parse(fs.readFileSync(FEEDBACK_FILE, 'utf8')) as {
+            items?: Array<Record<string, unknown>>;
+          };
+          if (parsed && Array.isArray(parsed.items)) {
+            return {
+              items: parsed.items.map(normalizeRecord).filter((r) => Boolean(r.question_id)),
+            };
+          }
+        }
+      } catch {
+        // Ignore corrupt local file and use empty state
       }
-    } catch {
-      // Ignore corrupt local file and use empty state
     }
     return { items: [] };
   }
 
   private persistLocal(): void {
+    if (isSupabaseConfigured()) return;
     try {
       if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
       }
-      fs.writeFileSync(FEEDBACK_FILE, JSON.stringify(this.state, null, 2), 'utf8');
+      fs.writeFileSync(FEEDBACK_FILE, JSON.stringify(this.state), 'utf8');
     } catch {
       // Serverless / read-only FS fallback
     }

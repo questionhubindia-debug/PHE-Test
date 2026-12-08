@@ -48,9 +48,7 @@ const FREE_SECTION_ONLY_EXAM_IDS = new Set([
   '33333333-3333-4333-8333-333333331090',
 ]);
 
-const DATA_DIR = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'kinesis-data')
-  : path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.join(os.tmpdir(), 'tpe-runtime-data');
 const PHASE3_FILE = path.join(DATA_DIR, 'admin-phase3.json');
 
 function slugify(value: string): string {
@@ -619,50 +617,52 @@ class AdminPhase3Store {
   }
 
   private load(): Phase3PersistedState {
-    try {
-      if (fs.existsSync(PHASE3_FILE)) {
-        const raw = fs.readFileSync(PHASE3_FILE, 'utf8');
-        const parsed = JSON.parse(raw) as Partial<Phase3PersistedState>;
-        const defaults = buildDefaultState();
-        const rawTestMeta = parsed.test_meta ?? {};
-        const cleanedTestMeta: Record<string, TestSeriesMeta> = {};
-        const deprecatedIds = new Set([
-          '33333333-3333-4333-8333-333333333300',
-          '33333333-3333-4333-8333-333333333301',
-          '33333333-3333-4333-8333-333333333302',
-          '33333333-3333-4333-8333-333333333303',
-        ]);
-        for (const [k, v] of Object.entries(rawTestMeta)) {
-          if (!deprecatedIds.has(k)) cleanedTestMeta[k] = v;
+    if (!isSupabaseConfigured()) {
+      try {
+        if (fs.existsSync(PHASE3_FILE)) {
+          const raw = fs.readFileSync(PHASE3_FILE, 'utf8');
+          const parsed = JSON.parse(raw) as Partial<Phase3PersistedState>;
+          const defaults = buildDefaultState();
+          const rawTestMeta = parsed.test_meta ?? {};
+          const cleanedTestMeta: Record<string, TestSeriesMeta> = {};
+          const deprecatedIds = new Set([
+            '33333333-3333-4333-8333-333333333300',
+            '33333333-3333-4333-8333-333333333301',
+            '33333333-3333-4333-8333-333333333302',
+            '33333333-3333-4333-8333-333333333303',
+          ]);
+          for (const [k, v] of Object.entries(rawTestMeta)) {
+            if (!deprecatedIds.has(k)) cleanedTestMeta[k] = v;
+          }
+          const hasV5Reset = Boolean(parsed.catalog_reset_uptgt_subfolders_v5);
+          const mergedSettings = { ...defaults.settings, ...(parsed.settings ?? {}) };
+          const mergedCategoryMeta: Record<string, CategoryHierarchyMeta> = {
+            ...DEFAULT_CATEGORY_HIERARCHY,
+            ...(parsed.category_meta && typeof parsed.category_meta === 'object'
+              ? parsed.category_meta
+              : {}),
+          };
+          return {
+            subjects: Array.isArray(parsed.subjects) && parsed.subjects.length > 0 ? parsed.subjects : defaults.subjects,
+            topics: Array.isArray(parsed.topics) && parsed.topics.length > 0 ? parsed.topics : defaults.topics,
+            category_meta: mergedCategoryMeta,
+            question_meta: hasV5Reset ? (parsed.question_meta ?? {}) : {},
+            json_imports: hasV5Reset && Array.isArray(parsed.json_imports) ? parsed.json_imports : [],
+            test_meta: hasV5Reset ? cleanedTestMeta : {},
+            student_meta: parsed.student_meta ?? {},
+            admin_tiers: parsed.admin_tiers ?? {},
+            audit_logs: Array.isArray(parsed.audit_logs) ? parsed.audit_logs : [],
+            settings: mergedSettings,
+            catalog_organized_up_tgt_v1: true,
+            catalog_moved_to_up_tgt_v2: true,
+            pricing_up_tgt_49_v3: true,
+            pricing_up_tgt_21_v4: true,
+            catalog_reset_uptgt_subfolders_v5: hasV5Reset,
+          };
         }
-        const hasV5Reset = Boolean(parsed.catalog_reset_uptgt_subfolders_v5);
-        const mergedSettings = { ...defaults.settings, ...(parsed.settings ?? {}) };
-        const mergedCategoryMeta: Record<string, CategoryHierarchyMeta> = {
-          ...DEFAULT_CATEGORY_HIERARCHY,
-          ...(parsed.category_meta && typeof parsed.category_meta === 'object'
-            ? parsed.category_meta
-            : {}),
-        };
-        return {
-          subjects: Array.isArray(parsed.subjects) && parsed.subjects.length > 0 ? parsed.subjects : defaults.subjects,
-          topics: Array.isArray(parsed.topics) && parsed.topics.length > 0 ? parsed.topics : defaults.topics,
-          category_meta: mergedCategoryMeta,
-          question_meta: hasV5Reset ? (parsed.question_meta ?? {}) : {},
-          json_imports: hasV5Reset && Array.isArray(parsed.json_imports) ? parsed.json_imports : [],
-          test_meta: hasV5Reset ? cleanedTestMeta : {},
-          student_meta: parsed.student_meta ?? {},
-          admin_tiers: parsed.admin_tiers ?? {},
-          audit_logs: Array.isArray(parsed.audit_logs) ? parsed.audit_logs : [],
-          settings: mergedSettings,
-          catalog_organized_up_tgt_v1: true,
-          catalog_moved_to_up_tgt_v2: true,
-          pricing_up_tgt_49_v3: true,
-          pricing_up_tgt_21_v4: true,
-          catalog_reset_uptgt_subfolders_v5: hasV5Reset,
-        };
+      } catch {
+        // Fallback to default state if corrupted
       }
-    } catch {
-      // Fallback to default state if corrupted
     }
     const fresh = buildDefaultState();
     this.save(fresh);
@@ -670,9 +670,10 @@ class AdminPhase3Store {
   }
 
   private save(state = this.state): void {
+    if (isSupabaseConfigured()) return;
     try {
       if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-      fs.writeFileSync(PHASE3_FILE, JSON.stringify(state, null, 2), 'utf8');
+      fs.writeFileSync(PHASE3_FILE, JSON.stringify(state), 'utf8');
     } catch {
       // Non-fatal in read-only sandboxes
     }
