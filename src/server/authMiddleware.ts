@@ -105,12 +105,15 @@ async function resolveProfileFromToken(token: string): Promise<Profile | null> {
       payload.role === 'admin' &&
       Boolean(process.env.ADMIN_PASSCODE?.trim())
     ) {
-      const adminProfile = buildPasscodeAdminProfile();
+      const adminProfile = isSupabaseConfigured()
+        ? await supabaseStore.ensureSupabaseProfile(buildPasscodeAdminProfile()).catch(() => buildPasscodeAdminProfile())
+        : buildPasscodeAdminProfile();
       setCachedTokenProfile(token, adminProfile, LOCAL_TOKEN_CACHE_TTL_MS);
       return adminProfile;
     }
     const profile = isSupabaseConfigured()
-      ? (await supabaseStore.getProfileById(payload.sub)) ?? cbtStore.getProfileById(payload.sub)
+      ? (await supabaseStore.getProfileById(payload.sub)) ??
+        (await supabaseStore.ensureProfileFromAuthId(payload.sub).catch(() => null))
       : cbtStore.getProfileById(payload.sub);
     if (profile) {
       setCachedTokenProfile(token, profile, LOCAL_TOKEN_CACHE_TTL_MS);

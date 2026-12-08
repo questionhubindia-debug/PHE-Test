@@ -19,9 +19,11 @@ import type { Profile } from '../../types/database.ts';
 import type {
   DailyChallengePayload,
   DailyChallengeResultSummary,
+  StudentQuestionFeedbackItem,
   WeeklyLeaderboardEntry,
   WeeklyLeaderboardPayload,
 } from '../../types/student.ts';
+import { QuestionFeedbackButton } from './QuestionFeedbackWidget.tsx';
 
 type LangMode = 'both' | 'en' | 'hi';
 
@@ -55,8 +57,31 @@ export function DailyChallengePage({
   const [result, setResult] = useState<DailyChallengeResultSummary | null>(null);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'correct' | 'incorrect'>('all');
   const [practiceReplay, setPracticeReplay] = useState(false);
+  const [myReports, setMyReports] = useState<StudentQuestionFeedbackItem[]>([]);
 
   const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!user || !result) return;
+    let cancelled = false;
+    studentApi
+      .getMyQuestionFeedback()
+      .then((res) => {
+        if (!cancelled) setMyReports(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.user_id, Boolean(result)]);
+
+  const reportByQuestionId = useMemo(() => {
+    const map = new Map<string, StudentQuestionFeedbackItem>();
+    for (const r of myReports) {
+      if (!map.has(r.question_id)) map.set(r.question_id, r);
+    }
+    return map;
+  }, [myReports]);
 
   const loadChallenge = async (forceRefresh = false) => {
     setLoading(true);
@@ -517,6 +542,24 @@ export function DailyChallengePage({
                               )}
                             </div>
                           )}
+
+                          <QuestionFeedbackButton
+                            questionId={item.question_id}
+                            questionText={item.question_text}
+                            options={item.options}
+                            correctOptionId={item.correct_option_id}
+                            source="daily_challenge"
+                            examName={`Daily Challenge (${payload.date_label})`}
+                            user={user}
+                            existingFeedback={reportByQuestionId.get(item.question_id) ?? null}
+                            onSubmitted={(created) =>
+                              setMyReports((prev) => [created, ...prev])
+                            }
+                            onRequireAuth={() =>
+                              onNavigate(`/login?next=${encodeURIComponent('/daily-challenge')}`)
+                            }
+                            onNotify={onNotify}
+                          />
                         </div>
                       ))}
                     </div>

@@ -7,6 +7,7 @@ import { adminPhase3Store } from './adminPhase3Store.ts';
 import { registerAdminPhase3Routes } from './adminRoutes.ts';
 import { createBaseExpressApp, requireAdmin, type AuthenticatedRequest } from './authMiddleware.ts';
 import { invalidateCatalogCaches } from './cache.ts';
+import { registerAdminFeedbackRoutes } from './feedbackRoutes.ts';
 import { registerAdminPremiumRoutes } from './premiumRoutes.ts';
 import { registerAdminReferralRoutes } from './referralRoutes.ts';
 import { cbtStore } from './store.ts';
@@ -260,6 +261,7 @@ export function registerAdminBundleRoutes(app: Express): void {
   registerAdminPhase3Routes(app, requireAdmin);
   registerAdminPremiumRoutes(app, requireAdmin);
   registerAdminReferralRoutes(app, requireAdmin);
+  registerAdminFeedbackRoutes(app, requireAdmin);
 }
 
 export function createAdminApiApp(): Express {

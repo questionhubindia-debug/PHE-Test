@@ -7,14 +7,18 @@ import type {
   PublicHomePayload,
   StudentDashboardPayload,
   StudentEntitlementsPayload,
+  StudentMyFeedbackPayload,
   StudentPracticePayload,
   StudentPricingPayload,
   StudentProfilePayload,
+  StudentQuestionFeedbackItem,
   StudentReferralPayload,
   StudentResultsPayload,
   StudentTestDetailPayload,
   StudentTestsListPayload,
   WeeklyLeaderboardPayload,
+  QuestionFeedbackIssueType,
+  QuestionFeedbackSource,
 } from '../types/student.ts';
 
 async function studentRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -91,7 +95,8 @@ export function clearStudentReadCache(onlyUserData = false): void {
       key.includes('/api/student/entitlements') ||
       key.includes('/api/student/pricing') ||
       key.includes('/api/student/daily-challenge') ||
-      key.includes('/api/student/leaderboard')
+      key.includes('/api/student/leaderboard') ||
+      key.includes('/api/student/question-feedback')
     ) {
       readCache.delete(key);
     }
@@ -441,5 +446,37 @@ export const studentApi = {
     clearStudentReadCache(true);
     return res;
   },
+
+  // Question Answer Correctness Feedback
+  getMyQuestionFeedback: (options?: { includeQuestions?: boolean; forceRefresh?: boolean }) => {
+    if (options?.forceRefresh) clearStudentReadCache(true);
+    const qs = options?.includeQuestions ? '?include_questions=1' : '';
+    return cachedStudentGet<StudentMyFeedbackPayload>(
+      `/api/student/question-feedback/mine${qs}`,
+      options?.forceRefresh ? 0 : 10_000
+    );
+  },
+
+  submitQuestionFeedback: async (body: {
+    question_id: string;
+    source: QuestionFeedbackSource;
+    attempt_id?: string | null;
+    exam_id?: string | null;
+    exam_name?: string | null;
+    issue_type: QuestionFeedbackIssueType;
+    suggested_option_id?: string | null;
+    comment: string;
+  }) => {
+    const res = await studentRequest<{
+      feedback: StudentQuestionFeedbackItem;
+      message: string;
+    }>('/api/student/question-feedback', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    clearStudentReadCache(true);
+    return res;
+  },
 };
+
 

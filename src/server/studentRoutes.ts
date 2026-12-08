@@ -1035,7 +1035,7 @@ export function registerStudentPlatformRoutes(
           let session;
           try {
             session = isSupabaseConfigured()
-              ? await supabaseStore.startOrResumeAttempt(user.user_id, exam.exam_id, false)
+              ? await supabaseStore.startOrResumeAttempt(user.user_id, exam.exam_id, false, user)
               : cbtStore.startOrResumeAttempt(user.user_id, exam.exam_id, false);
           } catch (err) {
             if (isSupabaseConfigured() && isSchemaMissingError(err)) {

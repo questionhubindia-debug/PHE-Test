@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Flag,
   Flame,
   Gift,
   HelpCircle,
@@ -425,6 +426,7 @@ const STUDENT_NAV_ITEMS = [
   { label: 'Subscriptions', path: '/subscriptions', icon: Layers, exact: false },
   { label: 'Practice Questions', path: '/practice-questions', icon: BookOpen, exact: false },
   { label: 'My Results', path: '/results', icon: BarChart3, exact: false },
+  { label: 'Question Feedback', path: '/feedback', icon: Flag, exact: false },
   { label: 'My Profile', path: '/profile', icon: UserIcon, exact: false },
 ];
 

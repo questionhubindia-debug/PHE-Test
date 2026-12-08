@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, BarChart3, Coins, FileJson, Flame, Gift, Layers, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  Coins,
+  FileJson,
+  Flame,
+  Gift,
+  Layers,
+  MessageSquareWarning,
+  Users,
+} from 'lucide-react';
 import { adminApi } from '../../lib/adminApi.ts';
 import type { AdminDashboardSummary } from '../../types/admin.ts';
 
@@ -11,6 +21,7 @@ export type AdminModuleTab =
   | 'categories'
   | 'premium'
   | 'referrals'
+  | 'feedback'
   | 'students'
   | 'settings';
 
@@ -117,8 +128,8 @@ export function AdminDashboardModule({
         </div>
       </div>
 
-      {/* Daily Challenge & Refer & Earn Live Snapshot */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-4">
+      {/* Daily Challenge, Refer & Earn, and Question Feedback Live Snapshot */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
         <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#5F6368] sm:text-xs">
             <span>Daily Challenge (Today IST)</span>
@@ -167,6 +178,30 @@ export function AdminDashboardModule({
               className="font-semibold text-[#8A1C7C] hover:underline cursor-pointer"
             >
               Manage IDs →
+            </button>
+          </div>
+        </div>
+
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#5F6368] sm:text-xs">
+              <span>Open Question Reports</span>
+              <MessageSquareWarning className="h-4 w-4 shrink-0 text-[#B45309]" />
+            </div>
+            <div className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-[#1A1D3D] tabular-nums sm:mt-2 sm:text-2xl">
+              {summary.question_feedback?.unresolved ?? 0}
+            </div>
+          </div>
+          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+            <span className="text-[#5F6368] tabular-nums">
+              {summary.question_feedback?.total ?? 0} total comments
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('feedback')}
+              className="font-semibold text-[#8A1C7C] hover:underline cursor-pointer"
+            >
+              Monitor →
             </button>
           </div>
         </div>
@@ -223,6 +258,19 @@ export function AdminDashboardModule({
               <span className="inline-flex min-w-0 items-center gap-2">
                 <Gift className="h-4 w-4 shrink-0 text-[#8A1C7C]" />
                 <span className="truncate">Refer &amp; Earn &amp; Referral IDs</span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#5F6368]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('feedback')}
+              className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-3 text-left text-xs font-semibold text-[#1A1D3D] hover:bg-[#FFFBEB] hover:border-[#FDE68A] cursor-pointer sm:px-4"
+            >
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <MessageSquareWarning className="h-4 w-4 shrink-0 text-[#B45309]" />
+                <span className="truncate">
+                  Question Answer Feedback ({summary.question_feedback?.unresolved ?? 0} open)
+                </span>
               </span>
               <ArrowRight className="h-4 w-4 shrink-0 text-[#5F6368]" />
             </button>

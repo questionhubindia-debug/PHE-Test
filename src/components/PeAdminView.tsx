@@ -10,6 +10,7 @@ import {
   Layers,
   LayoutDashboard,
   Lock,
+  MessageSquareWarning,
   ShieldCheck,
   SlidersHorizontal,
   Tag,
@@ -19,6 +20,7 @@ import { AdminAnalyticsModule } from './admin/AdminAnalyticsModule.tsx';
 import { AdminCategoriesModule } from './admin/AdminCategoriesModule.tsx';
 import { AdminCustomizationModule } from './admin/AdminCustomizationModule.tsx';
 import { AdminDashboardModule, type AdminModuleTab } from './admin/AdminDashboardAndTaxonomy.tsx';
+import { AdminFeedbackModule } from './admin/AdminFeedbackModule.tsx';
 import { AdminJsonUploadModule } from './admin/AdminJsonUploadModule.tsx';
 import { AdminStudentsModule } from './admin/AdminOperationsModules.tsx';
 import { AdminPremiumModule } from './admin/AdminPremiumModule.tsx';
@@ -46,6 +48,7 @@ const ADMIN_TABS: Array<{
   { id: 'categories', label: 'Categories', icon: FolderTree },
   { id: 'premium', label: 'Subscriptions & Pricing', icon: Tag },
   { id: 'referrals', label: 'Refer & Earn', icon: Gift },
+  { id: 'feedback', label: 'Question Feedback', icon: MessageSquareWarning },
   { id: 'students', label: 'Students', icon: Users },
   { id: 'settings', label: 'Customize', icon: SlidersHorizontal },
 ];
@@ -276,6 +279,13 @@ export function PeAdminView({
       {(activeTab === 'premium' || activeTab === 'referrals') && (
         <AdminPremiumModule
           initialSubTab={activeTab === 'referrals' ? 'referrals' : 'subscriptions'}
+          onCatalogChanged={onCatalogChanged}
+          onNotify={onNotify}
+        />
+      )}
+
+      {activeTab === 'feedback' && (
+        <AdminFeedbackModule
           onCatalogChanged={onCatalogChanged}
           onNotify={onNotify}
         />

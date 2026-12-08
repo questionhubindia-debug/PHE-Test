@@ -3,6 +3,8 @@ import type {
   AdminAuditLog,
   AdminDashboardSummary,
   AdminPermissionRole,
+  AdminQuestionFeedbackItem,
+  AdminQuestionFeedbackOverview,
   AdminStudentRecord,
   AdminSubject,
   AdminTopic,
@@ -427,6 +429,37 @@ export const adminApi = {
     }>('/api/admin/referrals/sync-all-users', {
       method: 'POST',
     }),
+
+  // Question Answer Feedback Monitoring
+  getQuestionFeedback: (params?: { status?: string; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set('status', params.status);
+    if (params?.search) qs.set('search', params.search);
+    const query = qs.toString();
+    return adminRequest<AdminQuestionFeedbackOverview>(
+      `/api/admin/feedback${query ? `?${query}` : ''}`
+    );
+  },
+  updateQuestionFeedback: (
+    feedbackId: string,
+    body: {
+      status: 'pending' | 'under_review' | 'resolved_fixed' | 'dismissed';
+      admin_note?: string;
+      apply_question_fix?: {
+        question_text?: string;
+        options?: [string, string, string, string];
+        correct_index?: number;
+        explanation?: string;
+      };
+    }
+  ) =>
+    adminRequest<{ feedback: AdminQuestionFeedbackItem; applied_live_fix: boolean }>(
+      `/api/admin/feedback/${encodeURIComponent(feedbackId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }
+    ),
 };
 
 export interface AdminReferralWalletRow {

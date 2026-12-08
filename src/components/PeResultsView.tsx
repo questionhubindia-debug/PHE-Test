@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { studentApi } from '../lib/studentApi.ts';
 import type { AttemptHistoryItem, AttemptReviewPayload, Profile } from '../types/database.ts';
+import type { StudentQuestionFeedbackItem } from '../types/student.ts';
+import { QuestionFeedbackButton } from './student/QuestionFeedbackWidget.tsx';
 
 interface PeResultsViewProps {
   user: Profile | null;
@@ -37,7 +40,30 @@ export function PeResultsView({
   onNotify,
 }: PeResultsViewProps) {
   const [showKey, setShowKey] = useState(true);
+  const [myReports, setMyReports] = useState<StudentQuestionFeedbackItem[]>([]);
   const submittedAttempts = attempts.filter((a) => a.status === 'submitted');
+
+  useEffect(() => {
+    if (!user || !review) return;
+    let cancelled = false;
+    studentApi
+      .getMyQuestionFeedback()
+      .then((res) => {
+        if (!cancelled) setMyReports(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.user_id, review?.attempt.attempt_id]);
+
+  const reportByQuestionId = useMemo(() => {
+    const map = new Map<string, StudentQuestionFeedbackItem>();
+    for (const r of myReports) {
+      if (!map.has(r.question_id)) map.set(r.question_id, r);
+    }
+    return map;
+  }, [myReports]);
 
   function handleDownloadReport() {
     if (!review) {
@@ -320,14 +346,31 @@ export function PeResultsView({
                         {correctOpt ? correctOpt.option_text : '—'}
                       </span>
                     </div>
-                    {q.explanation && (
-                      <div style={{ marginTop: 6, color: 'var(--muted)', lineHeight: 1.5 }}>
-                        <strong>Explanation:</strong> {q.explanation}
-                      </div>
-                    )}
+                      {q.explanation && (
+                        <div style={{ marginTop: 6, color: 'var(--muted)', lineHeight: 1.5 }}>
+                          <strong>Explanation:</strong> {q.explanation}
+                        </div>
+                      )}
+                    </div>
+                    <QuestionFeedbackButton
+                      questionId={q.question_id}
+                      questionText={q.question_text}
+                      options={q.options}
+                      correctOptionId={q.correct_option_id}
+                      source="mock_test"
+                      attemptId={review.attempt.attempt_id}
+                      examId={review.exam.exam_id}
+                      examName={review.exam.exam_name}
+                      user={user}
+                      existingFeedback={reportByQuestionId.get(q.question_id) ?? null}
+                      onSubmitted={(item) =>
+                        setMyReports((prev) => [item, ...prev])
+                      }
+                      onRequireAuth={onRequireAuth}
+                      onNotify={onNotify}
+                    />
                   </div>
-                </div>
-              );
+                );
             })}
           </div>
         )}

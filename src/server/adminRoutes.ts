@@ -3,6 +3,7 @@ import { adminPhase3Store } from './adminPhase3Store.ts';
 import { invalidateCatalogCaches } from './cache.ts';
 import { dailyChallengeStore, getIstDateAndWeekInfo } from './dailyChallengeStore.ts';
 import { fetchGa4AnalyticsOverview, sanitizePropertyId } from './ga4Analytics.ts';
+import { feedbackStore } from './feedbackStore.ts';
 import { normalizeJsonImportPayload } from './jsonImport.ts';
 import { premiumStore } from './premiumStore.ts';
 import { referralStore } from './referralStore.ts';
@@ -268,6 +269,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
         adminPhase3Store.ensureHydrated(),
         referralStore.ensureHydrated(),
         dailyChallengeStore.ensureHydrated(),
+        feedbackStore.ensureHydrated(),
       ]);
       const [questionsRaw, exams, profilesAndAttempts] = await Promise.all([
         listLiveQuestions(),
@@ -338,6 +340,7 @@ export function registerAdminPhase3Routes(app: Express, requireAdmin: AuthMiddle
           is_enabled: referralConfig.is_enabled,
           ...referralQuick,
         },
+        question_feedback: feedbackStore.getQuickSummary(),
         recent_imports: adminPhase3Store.listJsonImports().slice(0, 8),
         recent_activity: adminPhase3Store.listAuditLogs({ limit: 8 }),
         recent_attempts: recentAttempts,

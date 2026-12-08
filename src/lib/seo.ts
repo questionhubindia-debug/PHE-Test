@@ -829,6 +829,12 @@ export const ROUTE_SEO: Record<string, PageSeoConfig> = {
     path: '/results',
     robots: 'noindex, nofollow',
   },
+  student_feedback: {
+    title: 'Question Feedback & Answer Reports – The Physical Education India',
+    description: 'Submit answer correctness feedback and track admin resolutions on The Physical Education.',
+    path: '/feedback',
+    robots: 'noindex, nofollow',
+  },
   student_subscriptions: {
     title: 'My Subscriptions – The Physical Education India',
     description: 'View your subscribed Physical Education mock tests, active batch pass, and payment history.',

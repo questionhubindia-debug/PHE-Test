@@ -14,6 +14,7 @@ import {
 import { getOrSetCached } from './cache.ts';
 import { registerCbtRoutes } from './cbt/cbtRoutes.ts';
 import { registerEngagementRoutes } from './engagementRoutes.ts';
+import { registerStudentFeedbackRoutes } from './feedbackRoutes.ts';
 import { registerStudentPremiumRoutes } from './premiumRoutes.ts';
 import { premiumStore } from './premiumStore.ts';
 import { registerStudentReferralRoutes } from './referralRoutes.ts';
@@ -311,16 +312,26 @@ export function registerHotApiRoutes(app: Express): void {
     }
   });
 
-  app.post('/api/auth/admin-passcode', (req: Request, res: Response) => {
+  app.post('/api/auth/admin-passcode', async (req: Request, res: Response) => {
     const { passcode } = req.body ?? {};
     if (typeof passcode !== 'string' || !passcode) {
       res.status(400).json({ error: 'Admin passcode is required.' });
       return;
     }
-    const profile = cbtStore.loginAdminWithPasscode(passcode);
+    let profile = cbtStore.loginAdminWithPasscode(passcode);
     if (!profile) {
       res.status(401).json({ error: 'Invalid admin passcode.' });
       return;
+    }
+    if (isSupabaseConfigured()) {
+      try {
+        profile = await supabaseStore.ensureSupabaseProfile(profile);
+      } catch (err) {
+        if (!isSchemaMissingError(err)) {
+          res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to sync admin profile.' });
+          return;
+        }
+      }
     }
     const token = setSessionCookie(req, res, profile);
     res.json({ user: profile, token });
@@ -445,8 +456,12 @@ export function registerHotApiRoutes(app: Express): void {
         res.status(400).json({ error: 'exam_id is required.' });
         return;
       }
-      await premiumStore.ensureUserHydrated(req.user!.user_id);
-      const access = premiumStore.checkExamAccess(req.user, exam_id.trim(), true);
+      const cleanExamId = exam_id.trim();
+      await Promise.all([
+        adminPhase3Store.ensureHydrated(),
+        premiumStore.ensureUserHydrated(req.user!.user_id),
+      ]);
+      const access = premiumStore.checkExamAccess(req.user, cleanExamId, true);
       if (!access.allowed) {
         res.status(402).json({
           error: 'This is a premium mock test. Unlock it with a coupon code or online payment to begin.',
@@ -454,15 +469,25 @@ export function registerHotApiRoutes(app: Express): void {
         });
         return;
       }
+      const meta = adminPhase3Store.getTestMeta(cleanExamId, true);
+      const nowMs = Date.now();
+      if (meta.start_time && Date.parse(meta.start_time) > nowMs) {
+        res.status(400).json({ error: 'This test is not yet open for attempts.' });
+        return;
+      }
+      if (meta.end_time && Date.parse(meta.end_time) <= nowMs) {
+        res.status(400).json({ error: 'The availability window for this test has ended.' });
+        return;
+      }
       let session;
       try {
         session = isSupabaseConfigured()
-          ? await supabaseStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new))
-          : cbtStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new));
+          ? await supabaseStore.startOrResumeAttempt(req.user!.user_id, cleanExamId, Boolean(force_new), req.user)
+          : cbtStore.startOrResumeAttempt(req.user!.user_id, cleanExamId, Boolean(force_new));
       } catch (err) {
         if (isSupabaseConfigured() && isSchemaMissingError(err)) {
           cbtStore.ensureProfile(req.user!);
-          session = cbtStore.startOrResumeAttempt(req.user!.user_id, exam_id, Boolean(force_new));
+          session = cbtStore.startOrResumeAttempt(req.user!.user_id, cleanExamId, Boolean(force_new));
         } else {
           throw err;
         }
@@ -631,6 +656,7 @@ export function registerHotApiRoutes(app: Express): void {
         'Disallow: /admin',
         'Disallow: /dashboard',
         'Disallow: /results',
+        'Disallow: /feedback',
         'Disallow: /subscriptions',
         'Disallow: /profile',
         'Disallow: /exam/',
@@ -759,6 +785,7 @@ ${urlsXml}
   registerStudentPlatformRoutes(app, requireAuth, getAppOrigin);
   registerStudentPremiumRoutes(app, requireAuth);
   registerStudentReferralRoutes(app, requireAuth);
+  registerStudentFeedbackRoutes(app, requireAuth);
   registerEngagementRoutes(app);
   registerCbtRoutes(app, requireAuth);
 }

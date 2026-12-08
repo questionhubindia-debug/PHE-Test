@@ -312,6 +312,14 @@ export interface AdminDashboardSummary {
     converted_referrals: number;
     total_coins_circulating: number;
   };
+  question_feedback?: {
+    total: number;
+    pending: number;
+    under_review: number;
+    resolved_fixed: number;
+    dismissed: number;
+    unresolved: number;
+  };
   recent_imports: JsonImportHistoryItem[];
   recent_activity: AdminAuditLog[];
   recent_attempts: Array<{
@@ -326,3 +334,68 @@ export interface AdminDashboardSummary {
   }>;
   supabase_connected: boolean;
 }
+
+export interface AdminQuestionFeedbackItem {
+  feedback_id: string;
+  question_id: string;
+  user_id: string | null;
+  user_name: string;
+  user_email: string;
+  source: 'mock_test' | 'daily_challenge' | 'student_section';
+  attempt_id: string | null;
+  exam_id: string | null;
+  exam_name: string | null;
+  issue_type:
+    | 'wrong_answer_key'
+    | 'wrong_explanation'
+    | 'question_error'
+    | 'translation_issue'
+    | 'other';
+  suggested_option_id: string | null;
+  suggested_option_label: string | null;
+  comment: string;
+  question_snapshot: {
+    question_text: string;
+    topic: string;
+    options: Array<{ option_id: string; option_text: string; option_order: number }>;
+    correct_option_id: string;
+    explanation: string;
+  };
+  live_question?: {
+    question_id: string;
+    question_text: string;
+    topic: string;
+    difficulty: 'Easy' | 'Medium' | 'Hard';
+    options: Array<{ option_id: string; option_text: string; option_order: number }>;
+    correct_option_id: string;
+    correct_index: number;
+    explanation: string;
+    is_active: boolean;
+  } | null;
+  status: 'pending' | 'under_review' | 'resolved_fixed' | 'dismissed';
+  admin_note: string;
+  resolved_by: string | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface AdminQuestionFeedbackOverview {
+  database_status: {
+    sql_table_ready: boolean;
+    storage_mode: 'supabase_sql_table' | 'supabase_config_blob' | 'local_json';
+    migration_file: string;
+    row_count: number | null;
+  };
+  summary: {
+    total: number;
+    pending: number;
+    under_review: number;
+    resolved_fixed: number;
+    dismissed: number;
+    unresolved: number;
+    unique_questions_flagged: number;
+  };
+  items: AdminQuestionFeedbackItem[];
+}
+

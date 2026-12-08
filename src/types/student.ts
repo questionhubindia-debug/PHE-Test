@@ -548,4 +548,73 @@ export interface StudentReferralPayload {
   transactions: CoinTransactionItem[];
 }
 
+export type QuestionFeedbackIssueType =
+  | 'wrong_answer_key'
+  | 'wrong_explanation'
+  | 'question_error'
+  | 'translation_issue'
+  | 'other';
+
+export type QuestionFeedbackSource = 'mock_test' | 'daily_challenge' | 'student_section';
+
+export type QuestionFeedbackStatus =
+  | 'pending'
+  | 'under_review'
+  | 'resolved_fixed'
+  | 'dismissed';
+
+export interface QuestionFeedbackSnapshot {
+  question_text: string;
+  topic: string;
+  options: Array<{ option_id: string; option_text: string; option_order: number }>;
+  correct_option_id: string;
+  explanation: string;
+}
+
+export interface StudentQuestionFeedbackItem {
+  feedback_id: string;
+  question_id: string;
+  source: QuestionFeedbackSource;
+  attempt_id: string | null;
+  exam_id: string | null;
+  exam_name: string | null;
+  issue_type: QuestionFeedbackIssueType;
+  suggested_option_id: string | null;
+  suggested_option_label: string | null;
+  comment: string;
+  question_snapshot: QuestionFeedbackSnapshot;
+  status: QuestionFeedbackStatus;
+  admin_note: string;
+  resolved_by: string | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface ReportableQuestionItem {
+  question_id: string;
+  question_text: string;
+  topic: string;
+  source: QuestionFeedbackSource;
+  exam_id: string | null;
+  exam_name: string;
+  attempt_id: string | null;
+  options: Array<{ option_id: string; option_text: string; option_order: number }>;
+  correct_option_id: string;
+  explanation: string;
+}
+
+export interface StudentMyFeedbackPayload {
+  items: StudentQuestionFeedbackItem[];
+  counts: {
+    total: number;
+    pending: number;
+    under_review: number;
+    resolved_fixed: number;
+    dismissed: number;
+  };
+  reportable_questions: ReportableQuestionItem[];
+}
+
+
 

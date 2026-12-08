@@ -83,6 +83,7 @@ function getLegacyRedirectPath(rawPath: string, originalUrl: string): string | n
   if (rawPath === '/student/results') return `/results${qs}`;
   if (rawPath === '/student/subscriptions') return `/subscriptions${qs}`;
   if (rawPath === '/student/profile') return `/profile${qs}`;
+  if (rawPath === '/student/feedback') return `/feedback${qs}`;
   if (rawPath === '/refer-and-earn') return `/refer${qs}`;
 
   const legacyInstr = rawPath.match(/^\/student\/tests\/([^/]+)\/instructions$/);
@@ -566,6 +567,7 @@ export async function resolveServerSeo(req: Request): Promise<ResolvedServerSeo>
   if (rawPath === '/results') return { statusCode: 200, config: ROUTE_SEO.student_results, origin };
   if (rawPath === '/subscriptions') return { statusCode: 200, config: ROUTE_SEO.student_subscriptions, origin };
   if (rawPath === '/profile') return { statusCode: 200, config: ROUTE_SEO.student_profile, origin };
+  if (rawPath === '/feedback') return { statusCode: 200, config: ROUTE_SEO.student_feedback, origin };
   if (rawPath === '/admin' || rawPath.startsWith('/admin/')) {
     return { statusCode: 200, config: ROUTE_SEO.admin, origin };
   }

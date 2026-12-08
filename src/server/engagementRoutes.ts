@@ -53,7 +53,7 @@ async function loadPricingCatalogSummary(): Promise<{
   };
 }
 
-async function getDailyChallengePool(dateIst: string): Promise<AdminQuestionRecord[]> {
+export async function getDailyChallengePool(dateIst: string): Promise<AdminQuestionRecord[]> {
   return getOrSetCached<AdminQuestionRecord[]>(`catalog:daily_pool:${dateIst}`, 3_600_000, async () => {
     if (isSupabaseConfigured()) {
       try {

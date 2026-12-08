@@ -44,7 +44,11 @@ import {
   QUESTION_STIMULI,
 } from './seedData.ts';
 import { buildFreeTenMarkSeedRecords, RETIRED_FREE_MOCK_EXAM_IDS } from './freeTenMarkMocks.ts';
-import { validateSafeImageUrl } from './store.ts';
+import {
+  buildPasscodeAdminProfile,
+  PASSCODE_ADMIN_USER_ID,
+  validateSafeImageUrl,
+} from './store.ts';
 
 export const BLUEPRINT_TABLE_NAMES: Array<keyof TableRowCounts> = [
   'profiles',
@@ -746,17 +750,164 @@ export class SupabaseCbtStore {
       created_at: new Date().toISOString(),
     };
 
-    const { data: inserted, error: insertErr } = await client
-      .from('profiles')
-      .upsert(newProfile, { onConflict: 'user_id' })
-      .select()
-      .single();
-
-    const resolved = insertErr ? newProfile : (inserted as Profile);
+    const resolved = await this.ensureSupabaseProfile(newProfile);
     invalidateUserAuthCaches(resolved.user_id);
     invalidateAttemptCaches();
     setCachedTokenProfile(accessToken, resolved, 300_000);
     return resolved;
+  }
+
+  private inFlightProfileEnsures = new Map<string, Promise<Profile>>();
+
+  public async ensureSupabaseProfile(profile: Profile): Promise<Profile> {
+    const existing = await this.getProfileById(profile.user_id);
+    if (existing && (profile.role !== 'admin' || existing.role === 'admin')) {
+      return existing;
+    }
+
+    const inFlight = this.inFlightProfileEnsures.get(profile.user_id);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const work = (async () => {
+      const admin = getAdminClient();
+
+      const { data: dbRow } = await admin
+        .from('profiles')
+        .select('*')
+        .eq('user_id', profile.user_id)
+        .maybeSingle();
+
+      if (dbRow) {
+        const typed = dbRow as Profile;
+        if (profile.role === 'admin' && typed.role !== 'admin') {
+          const { data: promoted, error: promoteErr } = await admin
+            .from('profiles')
+            .update({ role: 'admin', full_name: profile.full_name })
+            .eq('user_id', profile.user_id)
+            .select()
+            .single();
+          if (promoteErr || !promoted) {
+            throw new Error(promoteErr?.message || 'Unable to synchronize admin role.');
+          }
+          invalidateUserAuthCaches(profile.user_id);
+          return promoted as Profile;
+        }
+        invalidateUserAuthCaches(profile.user_id);
+        return typed;
+      }
+
+      const normalizedEmail =
+        (profile.email || '').trim().toLowerCase() || `${profile.user_id}@users.local`;
+      let targetEmail = normalizedEmail;
+
+      const { data: authLookup, error: authLookupErr } = await admin.auth.admin.getUserById(
+        profile.user_id
+      );
+      if (authLookupErr || !authLookup?.user) {
+        const createRes = await admin.auth.admin.createUser({
+          id: profile.user_id,
+          email: targetEmail,
+          email_confirm: true,
+          user_metadata: {
+            full_name: profile.full_name,
+            synthetic_passcode_admin: profile.user_id === PASSCODE_ADMIN_USER_ID,
+          },
+        });
+
+        if (createRes.error) {
+          const errMsg = createRes.error.message.toLowerCase();
+          const alreadySameId = errMsg.includes('already') && errMsg.includes('id');
+          if (!alreadySameId) {
+            targetEmail = `${profile.user_id}@system.thephysicaleducation.in`;
+            const retryRes = await admin.auth.admin.createUser({
+              id: profile.user_id,
+              email: targetEmail,
+              email_confirm: true,
+              user_metadata: {
+                full_name: profile.full_name,
+                synthetic_passcode_admin: profile.user_id === PASSCODE_ADMIN_USER_ID,
+              },
+            });
+            if (retryRes.error) {
+              const { data: afterRace } = await admin.auth.admin.getUserById(profile.user_id);
+              if (!afterRace?.user) {
+                throw new Error(retryRes.error.message || 'Unable to provision user identity.');
+              }
+            }
+          }
+        }
+      } else if (authLookup.user.email) {
+        targetEmail = authLookup.user.email.trim().toLowerCase() || targetEmail;
+      }
+
+      const candidateProfile: Profile = {
+        user_id: profile.user_id,
+        full_name: profile.full_name.trim() || 'Student',
+        email: targetEmail,
+        role: profile.role,
+        created_at: profile.created_at || new Date().toISOString(),
+      };
+
+      let { data: upserted, error: upsertErr } = await admin
+        .from('profiles')
+        .upsert(candidateProfile, { onConflict: 'user_id' })
+        .select()
+        .single();
+
+      if (upsertErr && /profiles_email_key|duplicate key|unique/i.test(upsertErr.message)) {
+        const fallbackEmail = `${profile.user_id}@system.thephysicaleducation.in`;
+        const retryUpsert = await admin
+          .from('profiles')
+          .upsert({ ...candidateProfile, email: fallbackEmail }, { onConflict: 'user_id' })
+          .select()
+          .single();
+        upserted = retryUpsert.data;
+        upsertErr = retryUpsert.error;
+      }
+
+      if (upsertErr || !upserted) {
+        throw new Error(upsertErr?.message || 'Unable to synchronize user profile in database.');
+      }
+
+      invalidateUserAuthCaches(profile.user_id);
+      invalidateAttemptCaches(profile.user_id);
+      return upserted as Profile;
+    })().finally(() => {
+      this.inFlightProfileEnsures.delete(profile.user_id);
+    });
+
+    this.inFlightProfileEnsures.set(profile.user_id, work);
+    return work;
+  }
+
+  public async ensureProfileFromAuthId(userId: string): Promise<Profile | null> {
+    if (userId === PASSCODE_ADMIN_USER_ID && Boolean(getEnvTrimmed('ADMIN_PASSCODE'))) {
+      return this.ensureSupabaseProfile(buildPasscodeAdminProfile());
+    }
+    const existing = await this.getProfileById(userId);
+    if (existing) return existing;
+
+    const admin = getAdminClient();
+    const { data, error } = await admin.auth.admin.getUserById(userId);
+    if (error || !data?.user) return null;
+
+    const authUser = data.user;
+    const email = (authUser.email || '').trim().toLowerCase();
+    const meta = authUser.user_metadata || {};
+    const fullName =
+      (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+      (typeof meta.name === 'string' && meta.name.trim()) ||
+      (email ? email.split('@')[0] : 'Student');
+
+    return this.ensureSupabaseProfile({
+      user_id: authUser.id,
+      full_name: fullName,
+      email: email || `${authUser.id}@users.local`,
+      role: 'student',
+      created_at: authUser.created_at || new Date().toISOString(),
+    });
   }
 
   public async registerStudent(
@@ -785,7 +936,12 @@ export class SupabaseCbtStore {
       role: 'student',
       created_at: new Date().toISOString(),
     };
-    await admin.from('profiles').upsert(profile, { onConflict: 'user_id' });
+    const { error: profErr } = await admin.from('profiles').upsert(profile, { onConflict: 'user_id' });
+    if (profErr) {
+      await admin.auth.admin.deleteUser(created.user.id).catch(() => {});
+      throw new Error(profErr.message || 'Unable to create student profile.');
+    }
+    invalidateUserAuthCaches(profile.user_id);
     invalidateAttemptCaches();
 
     const { data: signedIn, error: signInErr } = await anon.auth.signInWithPassword({
@@ -1331,7 +1487,12 @@ export class SupabaseCbtStore {
     };
   }
 
-  public async startOrResumeAttempt(userId: string, examId: string, forceNew = false): Promise<AttemptSessionPayload> {
+  public async startOrResumeAttempt(
+    userId: string,
+    examId: string,
+    forceNew = false,
+    fallbackProfile?: Profile
+  ): Promise<AttemptSessionPayload> {
     const client = getAdminClient();
     const [paper, existingRes] = await Promise.all([
       this.getCachedExamPaper(examId),
@@ -1356,7 +1517,28 @@ export class SupabaseCbtStore {
     let isBrandNew = false;
 
     if (!attempt) {
-      const { data: created, error: createErr } = await client
+      const ensureParentProfile = async (forceRefresh = false) => {
+        if (forceRefresh) {
+          invalidateUserAuthCaches(userId);
+        }
+        const existingProfile = forceRefresh ? null : await this.getProfileById(userId);
+        if (!existingProfile) {
+          if (userId === PASSCODE_ADMIN_USER_ID && Boolean(getEnvTrimmed('ADMIN_PASSCODE'))) {
+            await this.ensureSupabaseProfile(buildPasscodeAdminProfile());
+          } else if (fallbackProfile) {
+            await this.ensureSupabaseProfile(fallbackProfile);
+          } else {
+            const repaired = await this.ensureProfileFromAuthId(userId);
+            if (!repaired) {
+              throw new Error('Account profile could not be verified. Please sign out and sign in again.');
+            }
+          }
+        }
+      };
+
+      await ensureParentProfile(false);
+
+      let { data: created, error: createErr } = await client
         .from('exam_attempts')
         .insert({
           user_id: userId,
@@ -1365,6 +1547,22 @@ export class SupabaseCbtStore {
         })
         .select()
         .single();
+
+      if (createErr && /exam_attempts_user_id_fkey|foreign key constraint/i.test(createErr.message)) {
+        await ensureParentProfile(true);
+        const retryInsert = await client
+          .from('exam_attempts')
+          .insert({
+            user_id: userId,
+            exam_id: examId,
+            status: 'in_progress',
+          })
+          .select()
+          .single();
+        created = retryInsert.data;
+        createErr = retryInsert.error;
+      }
+
       if (createErr || !created) throw new Error(createErr?.message || 'Unable to start attempt.');
       attempt = created as ExamAttempt;
       isBrandNew = true;
@@ -2587,6 +2785,7 @@ export class SupabaseCbtStore {
       | 'premium-global-config.json'
       | 'daily-challenge-state.json'
       | 'referral-coins-state.json'
+      | 'question-feedback-state.json'
   ): Promise<T | null> {
     if (!isSupabaseConfigured()) return null;
     try {
@@ -2606,7 +2805,8 @@ export class SupabaseCbtStore {
       | 'admin-phase3-config.json'
       | 'premium-global-config.json'
       | 'daily-challenge-state.json'
-      | 'referral-coins-state.json',
+      | 'referral-coins-state.json'
+      | 'question-feedback-state.json',
     payload: unknown
   ): Promise<void> {
     if (!isSupabaseConfigured()) return;
@@ -2828,6 +3028,107 @@ export class SupabaseCbtStore {
           created_at: tx.created_at,
         }));
         await upsertInChunks('referral_coin_ledger', ledgerRows, 'tx_id');
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // ---- Student Question Answer Feedback SQL Integration (Migration 005) ----
+
+  public async lookupAdminQuestionById(questionId: string): Promise<AdminQuestionRecord | null> {
+    if (!isSupabaseConfigured() || !questionId.trim()) return null;
+    try {
+      const client = getAdminClient();
+      const { data: qRow, error } = await client
+        .from('questions')
+        .select('*')
+        .eq('question_id', questionId.trim())
+        .maybeSingle();
+      if (error || !qRow) return null;
+      const [hydrated] = await this.hydrateQuestionsByIds([qRow as Question]);
+      return hydrated ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async getQuestionFeedbackTableStatus(): Promise<{
+    ready: boolean;
+    row_count: number | null;
+  }> {
+    if (!isSupabaseConfigured()) {
+      return { ready: false, row_count: null };
+    }
+    try {
+      const admin = getAdminClient();
+      const { count, error } = await admin
+        .from('question_feedback')
+        .select('*', { count: 'exact', head: true });
+      if (error) return { ready: false, row_count: null };
+      return { ready: true, row_count: count ?? 0 };
+    } catch {
+      return { ready: false, row_count: null };
+    }
+  }
+
+  public async loadQuestionFeedbackRows(): Promise<{
+    tableReady: boolean;
+    rows: Array<Record<string, unknown>>;
+  }> {
+    if (!isSupabaseConfigured()) {
+      return { tableReady: false, rows: [] };
+    }
+    try {
+      const admin = getAdminClient();
+      const { data, error } = await admin
+        .from('question_feedback')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(5000);
+      if (error) {
+        return { tableReady: false, rows: [] };
+      }
+      return {
+        tableReady: true,
+        rows: (data as Array<Record<string, unknown>> | null) ?? [],
+      };
+    } catch {
+      return { tableReady: false, rows: [] };
+    }
+  }
+
+  public async upsertQuestionFeedbackRow(row: Record<string, unknown>): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    try {
+      const admin = getAdminClient();
+      const { error } = await admin
+        .from('question_feedback')
+        .upsert(row, { onConflict: 'feedback_id' });
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  public async syncQuestionFeedbackSnapshot(
+    rows: Array<Record<string, unknown>>
+  ): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    try {
+      const admin = getAdminClient();
+      const probe = await admin
+        .from('question_feedback')
+        .select('*', { count: 'exact', head: true });
+      if (probe.error) return false;
+      for (let i = 0; i < rows.length; i += 200) {
+        const chunk = rows.slice(i, i + 200);
+        if (chunk.length === 0) continue;
+        const { error } = await admin
+          .from('question_feedback')
+          .upsert(chunk, { onConflict: 'feedback_id' });
+        if (error) return false;
       }
       return true;
     } catch {

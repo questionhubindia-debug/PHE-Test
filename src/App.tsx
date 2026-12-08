@@ -69,6 +69,11 @@ const StudentSubscriptionsPage = lazy(() =>
     default: m.StudentSubscriptionsPage,
   }))
 );
+const StudentFeedbackPage = lazy(() =>
+  import('./components/student/QuestionFeedbackWidget.tsx').then((m) => ({
+    default: m.StudentFeedbackPage,
+  }))
+);
 const AboutUsPage = lazy(() =>
   import('./components/student/PublicContentPages.tsx').then((m) => ({ default: m.AboutUsPage }))
 );
@@ -157,6 +162,7 @@ type RouteKind =
   | 'student_dashboard'
   | 'student_exam'
   | 'student_results'
+  | 'student_feedback'
   | 'student_subscriptions'
   | 'student_profile'
   | 'admin'
@@ -218,6 +224,7 @@ function parseLocation(fullUrl: string): ParsedRoute {
   if (rawPath === '/reset-password') return { pathname: rawPath, search, kind: 'reset_password' };
   if (rawPath === '/dashboard') return { pathname: rawPath, search, kind: 'student_dashboard' };
   if (rawPath === '/results') return { pathname: rawPath, search, kind: 'student_results' };
+  if (rawPath === '/feedback') return { pathname: rawPath, search, kind: 'student_feedback' };
   if (rawPath === '/subscriptions') return { pathname: rawPath, search, kind: 'student_subscriptions' };
   if (rawPath === '/profile') return { pathname: rawPath, search, kind: 'student_profile' };
   if (rawPath === '/admin' || rawPath.startsWith('/admin/')) {
@@ -285,6 +292,14 @@ function parseLocation(fullUrl: string): ParsedRoute {
       search,
       kind: 'student_results',
       canonicalRedirect: `/results${qs}`,
+    };
+  }
+  if (rawPath === '/student/feedback') {
+    return {
+      pathname: '/feedback',
+      search,
+      kind: 'student_feedback',
+      canonicalRedirect: `/feedback${qs}`,
     };
   }
   if (rawPath === '/student/subscriptions') {
@@ -551,6 +566,7 @@ export default function App() {
     route.kind === 'mock_test_instructions' ||
     route.kind === 'student_exam' ||
     route.kind === 'student_results' ||
+    route.kind === 'student_feedback' ||
     route.kind === 'student_subscriptions' ||
     route.kind === 'student_profile';
 
@@ -1080,6 +1096,14 @@ export default function App() {
                 navigate('/results');
               }}
               onResumeAttempt={handleResumeAttempt}
+              onNavigate={(p) => navigate(p)}
+              onNotify={notify}
+            />
+          )}
+
+          {route.kind === 'student_feedback' && user && (
+            <StudentFeedbackPage
+              user={user}
               onNavigate={(p) => navigate(p)}
               onNotify={notify}
             />
