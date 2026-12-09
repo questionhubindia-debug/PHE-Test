@@ -146,14 +146,19 @@ export const cbtApi = {
   submitAttempt(
     attemptId: string,
     token: string,
-    reason: 'manual' | 'timer_expired' = 'manual'
+    reason: 'manual' | 'timer_expired' = 'manual',
+    answers?: Array<{
+      question_id: string;
+      selected_option_id: string | null;
+      marked_for_review: boolean;
+    }>
   ): Promise<SubmitAttemptResponse> {
     return cbtRequest<SubmitAttemptResponse>(
       `/api/student/attempts/${encodeURIComponent(attemptId)}/submit`,
       token,
       {
         method: 'POST',
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({ reason, answers }),
       }
     );
   },

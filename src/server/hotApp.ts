@@ -524,13 +524,8 @@ export function registerHotApiRoutes(app: Express): void {
           throw err;
         }
       }
-      await premiumStore.ensureUserHydrated(req.user!.user_id);
-      const access = premiumStore.checkExamAccess(req.user, session.exam.exam_id, session.exam.is_published);
-      if (!access.allowed) {
-        res.status(402).json({
-          error: 'This is a premium mock test. Unlock it with a coupon code or online payment to continue.',
-          code: 'PAYMENT_REQUIRED',
-        });
+      if (session.attempt.user_id !== req.user!.user_id && req.user!.role !== 'admin') {
+        res.status(403).json({ error: 'Forbidden: You can only access your own attempt.' });
         return;
       }
       res.json(session);

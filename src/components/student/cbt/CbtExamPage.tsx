@@ -322,9 +322,44 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
       setSubmitting(true);
       setSubmitError(null);
       try {
-        await flushPendingMutations();
-        const submitRes = await cbtApi.submitAttempt(attemptId, token, reason);
+        // Cancel any in-flight option debounce timers so final state is captured
+        for (const timerId of Object.values(optionDebounceTimersRef.current)) {
+          window.clearTimeout(timerId);
+        }
+        optionDebounceTimersRef.current = {};
+
+        // Merge local state + pending recovery mutations into a single atomic batch for submitAttempt
+        const recovery = readCbtRecovery(attemptId);
+        const finalAnswerMap = new Map<
+          string,
+          { question_id: string; selected_option_id: string | null; marked_for_review: boolean }
+        >();
+        for (const ans of Object.values(answers)) {
+          if (ans.selected_option_id !== null || ans.marked_for_review) {
+            finalAnswerMap.set(ans.question_id, {
+              question_id: ans.question_id,
+              selected_option_id: ans.selected_option_id,
+              marked_for_review: Boolean(ans.marked_for_review),
+            });
+          }
+        }
+        for (const pending of Object.values(recovery.pending)) {
+          finalAnswerMap.set(pending.question_id, {
+            question_id: pending.question_id,
+            selected_option_id: pending.selected_option_id,
+            marked_for_review: Boolean(pending.marked_for_review),
+          });
+        }
+
+        const submitRes = await cbtApi.submitAttempt(
+          attemptId,
+          token,
+          reason,
+          Array.from(finalAnswerMap.values())
+        );
         clearCbtRecovery(attemptId);
+        setPendingCount(0);
+        setSyncState('saved');
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -347,7 +382,7 @@ export const CbtExamPage: React.FC<CbtExamPageProps> = ({
         }
       }
     },
-    [attemptId, flushPendingMutations, notify, submitting, token]
+    [answers, attemptId, notify, submitting, token]
   );
 
   // Authoritative countdown + per-question elapsed seconds tick

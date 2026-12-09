@@ -7,7 +7,6 @@ import type {
   Profile,
 } from '../../types/database.ts';
 import { adminPhase3Store } from '../adminPhase3Store.ts';
-import { premiumStore } from '../premiumStore.ts';
 import { QUESTION_STIMULI } from '../seedData.ts';
 import { cbtStore } from '../store.ts';
 import { isSupabaseConfigured, supabaseStore } from '../supabaseStore.ts';
@@ -255,14 +254,10 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
         const attemptId = String(req.params.attemptId || '').trim();
         const [raw] = await Promise.all([
           fetchRawSessionSafe(attemptId, user.user_id, user.role === 'admin'),
-          premiumStore.ensureUserHydrated(user.user_id),
+          adminPhase3Store.ensureHydrated(),
         ]);
-        const access = premiumStore.checkExamAccess(user, raw.exam.exam_id, raw.exam.is_published);
-        if (!access.allowed) {
-          res.status(402).json({
-            error: 'This is a premium mock test. Unlock it with a coupon code or online payment to access the exam.',
-            code: 'PAYMENT_REQUIRED',
-          });
+        if (raw.attempt.user_id !== user.user_id && user.role !== 'admin') {
+          res.status(403).json({ error: 'Forbidden: You can only view your own attempt.' });
           return;
         }
         const nowMs = Date.now();
@@ -311,14 +306,12 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        const [header] = await Promise.all([
+          fetchAttemptHeaderSafe(attemptId, user.user_id, false),
+          adminPhase3Store.ensureHydrated(),
+        ]);
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only update your own attempt.' });
-          return;
-        }
-        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
-        if (!access.allowed) {
-          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
           return;
         }
 
@@ -423,14 +416,12 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        const [header] = await Promise.all([
+          fetchAttemptHeaderSafe(attemptId, user.user_id, false),
+          adminPhase3Store.ensureHydrated(),
+        ]);
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only update your own attempt.' });
-          return;
-        }
-        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
-        if (!access.allowed) {
-          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
           return;
         }
 
@@ -500,14 +491,12 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
           return;
         }
 
-        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        const [header] = await Promise.all([
+          fetchAttemptHeaderSafe(attemptId, user.user_id, false),
+          adminPhase3Store.ensureHydrated(),
+        ]);
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: Attempt belongs to another student.' });
-          return;
-        }
-        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
-        if (!access.allowed) {
-          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
           return;
         }
 
@@ -568,15 +557,13 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        const [header] = await Promise.all([
+          fetchAttemptHeaderSafe(attemptId, user.user_id, false),
+          adminPhase3Store.ensureHydrated(),
+        ]);
 
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only pause your own attempt.' });
-          return;
-        }
-        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
-        if (!access.allowed) {
-          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
           return;
         }
 
@@ -619,15 +606,13 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        const [header] = await Promise.all([
+          fetchAttemptHeaderSafe(attemptId, user.user_id, false),
+          adminPhase3Store.ensureHydrated(),
+        ]);
 
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only resume your own attempt.' });
-          return;
-        }
-        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
-        if (!access.allowed) {
-          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
           return;
         }
 
@@ -656,7 +641,7 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
     }
   );
 
-  // 7. Idempotent Submit & Server-Side Scoring
+  // 7. Idempotent Submit & Server-Side Scoring (with optional atomic final answer flush)
   app.post(
     '/api/student/attempts/:attemptId/submit',
     requireAuth,
@@ -664,16 +649,41 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const header = await fetchAttemptHeaderSafe(attemptId, user.user_id, false);
+        const [header] = await Promise.all([
+          fetchAttemptHeaderSafe(attemptId, user.user_id, false),
+          adminPhase3Store.ensureHydrated(),
+        ]);
 
         if (header.attempt.user_id !== user.user_id) {
           res.status(403).json({ error: 'Forbidden: You can only submit your own attempt.' });
           return;
         }
-        const access = premiumStore.checkExamAccess(user, header.attempt.exam_id, header.is_published);
-        if (!access.allowed) {
-          res.status(402).json({ error: 'Premium test access required.', code: 'PAYMENT_REQUIRED' });
-          return;
+
+        // If the client bundled pending/unsynced answers with the submit request, persist them before scoring
+        if (header.attempt.status === 'in_progress' && Array.isArray(req.body?.answers)) {
+          const validBatch = (req.body.answers as Array<Record<string, unknown>>).filter(
+            (item) =>
+              item &&
+              typeof item.question_id === 'string' &&
+              header.question_ids.has(item.question_id) &&
+              (item.selected_option_id === null ||
+                item.selected_option_id === undefined ||
+                typeof item.selected_option_id === 'string')
+          );
+          if (validBatch.length > 0) {
+            await Promise.all(
+              validBatch.map((item) =>
+                upsertAnswerSafe(
+                  attemptId,
+                  user.user_id,
+                  String(item.question_id),
+                  typeof item.selected_option_id === 'string' ? item.selected_option_id : null,
+                  Boolean(item.marked_for_review),
+                  header.attempt
+                ).catch(() => null)
+              )
+            );
+          }
         }
 
         const expiredFlag = Boolean(req.body?.reason === 'timer_expired');
@@ -707,7 +717,10 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const review = await fetchReviewSafe(attemptId, user.user_id, user.role === 'admin');
+        const [review] = await Promise.all([
+          fetchReviewSafe(attemptId, user.user_id, user.role === 'admin'),
+          adminPhase3Store.ensureHydrated(),
+        ]);
         const policy = checkReviewPolicy(
           review.exam.exam_id,
           review.attempt.status,
@@ -736,7 +749,10 @@ export function registerCbtRoutes(app: Express, requireAuth: MiddlewareFn): void
       try {
         const user = req.user!;
         const attemptId = String(req.params.attemptId || '').trim();
-        const review = await fetchReviewSafe(attemptId, user.user_id, user.role === 'admin');
+        const [review] = await Promise.all([
+          fetchReviewSafe(attemptId, user.user_id, user.role === 'admin'),
+          adminPhase3Store.ensureHydrated(),
+        ]);
         const policy = checkReviewPolicy(
           review.exam.exam_id,
           review.attempt.status,

@@ -53,6 +53,24 @@ import posterFreeMock from '../../assets/images/poster_free_mock_founder_1796753
 import posterUgcNet from '../../assets/images/poster_ugc_net_founder_1796753829905.jpg';
 import posterKvsNvs from '../../assets/images/poster_kvs_nvs_founder_1796753831332.jpg';
 
+const HERO_POSTER_IMAGES = [
+  posterIndiaFirst,
+  posterUpTgt,
+  posterFreeMock,
+  posterUgcNet,
+  posterKvsNvs,
+  posterFounderNis,
+] as const;
+
+if (typeof window !== 'undefined') {
+  for (const src of HERO_POSTER_IMAGES) {
+    const img = new window.Image();
+    img.decoding = 'sync';
+    img.src = src;
+    img.decode?.().catch(() => {});
+  }
+}
+
 const FLAGSHIP_EXAM_ID = '33333333-3333-4333-8333-333333333304';
 const FREE_MOCK_CATEGORY_ID = '22222222-2222-4222-8222-222222222214';
 const FREE_NINETY_EXAM_ID = '33333333-3333-4333-8333-333333331090';
@@ -297,25 +315,8 @@ export function PublicHomePage({
 
   const heroSlides = [
     {
-      id: 'nis-patiala-conference',
-      tabLabel: '1. Founder · NS NIS Patiala',
-      gradient: 'from-[#141736] via-[#2E1A5B] to-[#8A1C7C]',
-      posterImage: posterFounderNis,
-      posterAlt:
-        'Founder Khilesh Sethiya at the NS NIS Patiala International Conference on Integrating Yoga with Sports Science for Peak Performance (SAI, Khelo India, Ministry of Youth Affairs and Sports, Fit India)',
-      eyebrow: 'Founder Khilesh Sethiya · NS NIS Patiala (SAI · Khelo India · Fit India)',
-      highlightTop: 'Founded by Khilesh Sethiya',
-      highlightAccent: 'Sports Science & Real CBT Platform',
-      subtitle:
-        `Led by Founder Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar, UGC NET Qualified) at NS NIS Patiala — practice ${liveTotalTests} live bilingual CBT mock tests & ${liveApprovedMcqs.toLocaleString('en-IN')}+ verified MCQs.`,
-      ctaLabel: 'Start Free CBT Mock Test',
-      ctaHref: leadFreeSetPath,
-      secondaryLabel: 'Meet Our Founder',
-      secondaryHref: '/about-us',
-    },
-    {
       id: 'india-first',
-      tabLabel: '2. India’s 1st PE CBT',
+      tabLabel: '1. India’s 1st PE CBT',
       gradient: 'from-[#141736] via-[#4C1566] to-[#8A1C7C]',
       posterImage: posterIndiaFirst,
       posterAlt:
@@ -332,7 +333,7 @@ export function PublicHomePage({
     },
     {
       id: 'up-tgt',
-      tabLabel: '3. UP TGT ₹279 Offer',
+      tabLabel: '2. UP TGT ₹279 Offer',
       gradient: 'from-[#2B0C38] via-[#6E1463] to-[#9D174D]',
       posterImage: posterUpTgt,
       posterAlt:
@@ -349,7 +350,7 @@ export function PublicHomePage({
     },
     {
       id: 'free-mock',
-      tabLabel: `4. Free ${liveNinetyCount}-Q + 10-Q Mocks`,
+      tabLabel: `3. Free ${liveNinetyCount}-Q + 10-Q Mocks`,
       gradient: 'from-[#1A1D3D] via-[#53175E] to-[#8A1C7C]',
       posterImage: posterFreeMock,
       posterAlt:
@@ -366,7 +367,7 @@ export function PublicHomePage({
     },
     {
       id: 'ugc-net',
-      tabLabel: '5. UGC NET Paper 2',
+      tabLabel: '4. UGC NET Paper 2',
       gradient: 'from-[#101935] via-[#1E3A8A] to-[#2563EB]',
       posterImage: posterUgcNet,
       posterAlt:
@@ -383,7 +384,7 @@ export function PublicHomePage({
     },
     {
       id: 'entrances-practice',
-      tabLabel: '6. KVS · NVS · B.P.Ed.',
+      tabLabel: '5. KVS · NVS · B.P.Ed.',
       gradient: 'from-[#0F2A2E] via-[#115E59] to-[#0F766E]',
       posterImage: posterKvsNvs,
       posterAlt:
@@ -398,7 +399,33 @@ export function PublicHomePage({
       secondaryLabel: 'Meet Our Founder',
       secondaryHref: '/about-us',
     },
+    {
+      id: 'nis-patiala-conference',
+      tabLabel: '6. Founder · NS NIS Patiala',
+      gradient: 'from-[#141736] via-[#2E1A5B] to-[#8A1C7C]',
+      posterImage: posterFounderNis,
+      posterAlt:
+        'Founder Khilesh Sethiya at the NS NIS Patiala International Conference on Integrating Yoga with Sports Science for Peak Performance (SAI, Khelo India, Ministry of Youth Affairs and Sports, Fit India)',
+      eyebrow: 'Founder Khilesh Sethiya · NS NIS Patiala (SAI · Khelo India · Fit India)',
+      highlightTop: 'Founded by Khilesh Sethiya',
+      highlightAccent: 'Sports Science & Real CBT Platform',
+      subtitle:
+        `Led by Founder Khilesh Sethiya (B.P.Ed., M.P.Ed., Ph.D. Scholar, UGC NET Qualified) at NS NIS Patiala — practice ${liveTotalTests} live bilingual CBT mock tests & ${liveApprovedMcqs.toLocaleString('en-IN')}+ verified MCQs.`,
+      ctaLabel: 'Start Free CBT Mock Test',
+      ctaHref: leadFreeSetPath,
+      secondaryLabel: 'Meet Our Founder',
+      secondaryHref: '/about-us',
+    },
   ];
+
+  useEffect(() => {
+    for (const src of HERO_POSTER_IMAGES) {
+      const img = new window.Image();
+      img.decoding = 'sync';
+      img.src = src;
+      img.decode?.().catch(() => {});
+    }
+  }, []);
 
   const SLIDE_TRANSLATE_CLASSES = [
     'translate-x-0',
@@ -619,10 +646,10 @@ export function PublicHomePage({
                               alt={slide.posterAlt}
                               width={1376}
                               height={768}
-                              decoding="async"
-                              fetchPriority={idx === 0 ? 'high' : 'low'}
+                              decoding="sync"
+                              fetchPriority={idx <= 1 ? 'high' : 'auto'}
                               referrerPolicy="no-referrer"
-                              loading={idx === 0 ? 'eager' : 'lazy'}
+                              loading="eager"
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
                             />
                           </div>
